@@ -97,6 +97,18 @@ namespace KnotLoose
             return Vector2.Lerp(Points[i], Points[i + 1], t);
         }
 
+        /// <summary>The arc length of the point nearest <paramref name="p"/>, searching from <paramref name="from"/> onwards.</summary>
+        public float ArcNear(Vector2 p, float from)
+        {
+            float best = from, bestD = float.MaxValue;
+            for (int i = Index(Mathf.Max(0, from)); i < Points.Count; i++)
+            {
+                float d = (Points[i] - p).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = Arc[i]; }
+            }
+            return best;
+        }
+
         /// <summary>The curve between two arc lengths, as points (both ends interpolated).</summary>
         public void Slice(float from, float to, List<Vector2> into)
         {
@@ -106,11 +118,11 @@ namespace KnotLoose
             into.Add(At(to));
         }
 
-        /// <summary>Shortest distance from a point to the rope's own curve (not its lane).</summary>
+        /// <summary>Shortest distance from a point to the rope's own curve as it lies (slid <paramref name="offset"/> along).</summary>
         public float DistanceTo(Vector2 p, float offset = 0)
         {
             float best = float.MaxValue;
-            for (int i = 0; i < Points.Count - 1 && Arc[i] <= Length; i++)
+            for (int i = Index(Mathf.Max(0, offset)); i < Points.Count - 1 && Arc[i] <= Length + offset; i++)
             {
                 Vector2 a = Points[i], b = Points[i + 1];
                 Vector2 ab = b - a;

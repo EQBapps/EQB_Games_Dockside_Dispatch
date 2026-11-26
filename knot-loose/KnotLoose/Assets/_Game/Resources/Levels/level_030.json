@@ -241,7 +241,7 @@
             "y": 3,
             "top": 6,
             "under": 4,
-            "tied": true
+            "tied": false
         },
         {
             "x": 7,
@@ -290,7 +290,7 @@
             "y": 3,
             "top": 0,
             "under": 4,
-            "tied": false
+            "tied": true
         }
     ],
     "pegs": [
@@ -299,5 +299,10 @@
         2,
         2
     ],
-    "hatches": []
+    "hatches": [],
+    "links": [
+        5,
+        9
+    ],
+    "tarps": []
 }

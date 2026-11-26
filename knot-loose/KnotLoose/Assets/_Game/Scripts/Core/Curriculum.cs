@@ -15,9 +15,11 @@ namespace KnotLoose.Core
         public const int PegsFrom = 8;
         /// <summary>Tied ropes, hatches and wet ropes (GDD: "Mechanics and when they arrive"; <see cref="LevelElements"/>).</summary>
         public const int TiesFrom = 16, HatchesFrom = 36, WetFrom = 46;   // the GDD table says 15, 35, 45: all Hard levels, so one later
+        public const int LinksFrom = 26, TarpsFrom = 61, PulleysFrom = 76;   // 25, 60 and 75 in the GDD, also Hard levels
 
         /// <summary>The level that brings in a new element, and the one after it, are a little easier.</summary>
-        public static bool Introduces(int level) => level == PegsFrom || level == TiesFrom || level == HatchesFrom || level == WetFrom;
+        public static bool Introduces(int level) => level == PegsFrom || level == TiesFrom || level == HatchesFrom || level == WetFrom ||
+                                                    level == LinksFrom || level == TarpsFrom || level == PulleysFrom;
 
         public static readonly string[] Ports = { "Seto Harbour", "Lantern Bay", "Kujira Point", "Hoshi Reef" };
 
@@ -97,7 +99,10 @@ namespace KnotLoose.Core
             }
 
             double target = TargetWinRate(level);
-            // If the full settings won't build, ease off a step at a time: fewer crossings first, then fewer ropes.
+            // If the full settings won't build, or only build boards far harder than the target (the elements add up),
+            // ease off a step at a time: fewer crossings first, then fewer ropes. The closest board wins.
+            LevelData overall = null;
+            double overallScore = double.MaxValue;
             for (int relax = 0; relax < 8; relax++)
             {
                 var p = Params(level);
@@ -116,12 +121,14 @@ namespace KnotLoose.Core
                     if (score < bestScore) { bestScore = score; best = data; }
                 }
                 if (best == null) continue;
-                best.number = level;
-                best.hard = IsHard(level);
-                best.knot = KnotIndex(level);
-                return best;
+                if (bestScore < overallScore) { overallScore = bestScore; overall = best; }
+                if (overallScore <= 0.15) break;
             }
-            return null;
+            if (overall == null) return null;
+            overall.number = level;
+            overall.hard = IsHard(level);
+            overall.knot = KnotIndex(level);
+            return overall;
         }
     }
 }

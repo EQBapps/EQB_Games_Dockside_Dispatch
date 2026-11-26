@@ -48,6 +48,26 @@ namespace KnotLoose
 
         public bool Focused { set => _focus = value ? 1 : 0; }
 
+        /// <summary>How far the rope has slid along its path (dragged by a linked rope, or being pulled).</summary>
+        public float Offset => _offset;
+
+        /// <summary>The rope's middle as it lies now.</summary>
+        public Vector2 Middle => Path.At(_offset + Path.Length * 0.5f);
+
+        /// <summary>A linked rope's tail is tied to its leader, not looped over a bollard.</summary>
+        public bool OnBollard { set { _onBollard = value; Rebuild(); } }
+
+        /// <summary>Dragged along its path by its leader: slides to <paramref name="toOffset"/> with a tug.</summary>
+        public IEnumerator Drag(float toOffset)
+        {
+            Busy = true;
+            float from = _offset;
+            yield return Tween.Run(0.35f, e => { _offset = Mathf.LerpUnclamped(from, toOffset, e); Rebuild(); }, Tween.EaseOutBack);
+            _offset = toOffset;
+            Rebuild();
+            Busy = false;
+        }
+
         /// <summary>A wet rope (from level 46): bluer, with drops of water along it.</summary>
         public bool Wet { set { if (_wet != value) { _wet = value; Rebuild(); } } }
 
@@ -125,16 +145,20 @@ namespace KnotLoose
             _mb.Polygon(new[] { basePt + dir * length, basePt + n * width * 0.5f, basePt - n * width * 0.5f }, c);
         }
 
-        /// <summary>Slides off along its path and out of its lane, then fades. <paramref name="done"/> runs as it leaves.</summary>
-        public IEnumerator Pull(float boardExitDistance, Action done)
+        /// <summary>
+        /// Slides off along its path and out of its lane, then fades. <paramref name="done"/> runs as it leaves.
+        /// <paramref name="backwards"/>: tail first, out past its bollard (a pulley ahead).
+        /// </summary>
+        public IEnumerator Pull(float boardExitDistance, Action done, bool backwards = false)
         {
             Busy = true;
             _onBollard = false;
-            float travel = Path.Length + boardExitDistance + 1.5f;
-            float duration = Mathf.Clamp(0.35f + travel * 0.025f, 0.4f, 0.75f);
+            float start = _offset;
+            float travel = backwards ? -(Path.Length + boardExitDistance + 1.5f) : Path.Length + boardExitDistance + 1.5f - start;
+            float duration = Mathf.Clamp(0.35f + Mathf.Abs(travel) * 0.025f, 0.4f, 0.75f);
             yield return Tween.Run(duration, e =>
             {
-                _offset = travel * e;
+                _offset = start + travel * e;
                 _fade = 1f - Mathf.InverseLerp(0.7f, 1f, e);
                 Rebuild();
             }, Tween.EaseInCubic);
@@ -147,14 +171,15 @@ namespace KnotLoose
         {
             Busy = true;
             const float reach = 0.32f;
-            yield return Tween.Run(0.09f, e => { _offset = reach * e; Rebuild(); }, Tween.EaseOutCubic);
+            float rest = _offset;
+            yield return Tween.Run(0.09f, e => { _offset = rest + reach * e; Rebuild(); }, Tween.EaseOutCubic);
             yield return Tween.Run(0.32f, e =>
             {
                 // Damped spring back to rest.
-                _offset = reach * Mathf.Exp(-5f * e) * Mathf.Cos(e * Mathf.PI * 2.5f);
+                _offset = rest + reach * Mathf.Exp(-5f * e) * Mathf.Cos(e * Mathf.PI * 2.5f);
                 Rebuild();
             }, t => t);
-            _offset = 0;
+            _offset = rest;
             Rebuild();
             Busy = false;
         }

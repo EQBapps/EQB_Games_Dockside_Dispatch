@@ -13,13 +13,14 @@ namespace KnotLoose
     {
         /// <summary>Space kept round the board for arrowheads, bollards and the rope loops, in cells.</summary>
         public const float Margin = 0.45f;
-        private const int BackgroundOrder = 0, RopeOrderBase = 100, PostOrder = 1000, KnotOrder = 1050;
+        private const int BackgroundOrder = 0, RopeOrderBase = 100, PostOrder = 1000, TarpOrder = 1020, KnotOrder = 1050, LinkOrder = 1040;
 
         public Board Board { get; private set; }
         public readonly Dictionary<int, RopeView> Ropes = new Dictionary<int, RopeView>();
 
         private Camera _cam;
-        private Mesh _background, _posts, _knots;
+        private Mesh _background, _posts, _knots, _links, _tarps;
+        private float[] _tarpAlpha = new float[0];
 
         public void Build(Board board, Camera cam)
         {
@@ -31,6 +32,11 @@ namespace KnotLoose
             _background = MakeLayer("Deck", BackgroundOrder, BuildDeck);
             _posts = MakeLayer("Posts", PostOrder, BuildPosts);
             _knots = MakeLayer("Knots", KnotOrder, mb => { });
+            _links = MakeLayer("Links", LinkOrder, mb => { });
+            _tarps = MakeLayer("Tarps", TarpOrder, mb => { });
+            _tarpAlpha = new float[board.Level.TarpCount];
+            for (int i = 0; i < _tarpAlpha.Length; i++) _tarpAlpha[i] = 1;
+            BuildTarps();
 
             var depth = DepthOrder(board);
             float runOff = Mathf.Max(board.Width, board.Height) + 4f;
@@ -40,6 +46,7 @@ namespace KnotLoose
                 go.transform.SetParent(transform, false);
                 var view = go.AddComponent<RopeView>();
                 view.Init(r, new RopePath(board.Paths[r], board.TipDirs[r], runOff), board.Level.ropes[r].color, RopeOrderBase + depth[r] * 2);
+                if (board.LeaderOf[r] >= 0) view.OnBollard = false;
                 Ropes[r] = view;
             }
         }
@@ -127,6 +134,23 @@ namespace KnotLoose
                 }
             }
 
+            // Pulleys: an iron wheel with spokes, on a block.
+            for (int i = 0; i < Board.Level.PulleyCount; i++)
+            {
+                var c = RopePath.Centre(Board.Level.Pulley(i));
+                mb.Disc(c + new Vector2(Art.ShadowOffset, -Art.ShadowOffset), 0.4f, Art.WithAlpha(Art.Ink, 0.25f));
+                mb.Disc(c, 0.4f, Art.Ink);
+                mb.Disc(c, 0.33f, Art.Hex("8C93A6"));
+                mb.Ring(c, 0.18f, 0.24f, Art.Ink);
+                for (int k = 0; k < 3; k++)
+                {
+                    float a = k * Mathf.PI / 3f;
+                    var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * 0.3f;
+                    mb.Strip(new[] { c - d, c + d }, 0.06f, Art.Ink);
+                }
+                mb.Disc(c, 0.09f, Art.Gold);
+            }
+
             // The rail along the top of the deck.
             mb.Rect(new Rect(-far, railY, w + far * 2, 0.32f), Art.Rail, Art.Rail);
             mb.Rect(new Rect(-far, railY + 0.26f, w + far * 2, 0.06f), Art.Ink, Art.Ink);
@@ -135,9 +159,96 @@ namespace KnotLoose
         private void BuildPosts(MeshBuilder mb)
         {
             for (int r = 0; r < Board.RopeCount; r++)
-                Post(mb, RopePath.Centre(Board.Paths[r][0]), Art.BollardRadius, Art.Bollard, Art.BollardTop);
+            {
+                if (Board.LeaderOf[r] < 0)   // a linked rope's tail is tied to its leader's, not to a bollard
+                    Post(mb, RopePath.Centre(Board.Paths[r][0]), Art.BollardRadius, Art.Bollard, Art.BollardTop);
+                if (!Board.Reversed[r]) continue;
+                // A rope that leaves tail first (a pulley ahead): a small arrow behind its bollard, pointing the way out.
+                var tail = RopePath.Centre(Board.Paths[r][0]);
+                var step = Board.Paths[r][0] - Board.Paths[r][1];
+                var dir = new Vector2(step.X, step.Y);
+                var n = new Vector2(-dir.y, dir.x);
+                var tip = tail + dir * 0.62f;
+                mb.Polygon(new[] { tip + dir * 0.12f, tip - dir * 0.2f + n * 0.24f, tip - dir * 0.2f - n * 0.24f }, Art.Ink);
+                mb.Polygon(new[] { tip + dir * 0.04f, tip - dir * 0.15f + n * 0.16f, tip - dir * 0.15f - n * 0.16f }, Art.Rope(Board.Level.ropes[r].color));
+            }
             for (int i = 0; i < Board.Level.PegCount; i++)
                 Post(mb, RopePath.Centre(Board.Level.Peg(i)), Art.PegRadius, Art.Peg, Art.PegTop);
+        }
+
+        /// <summary>
+        /// Linked ropes: a short cord from the leader's bollard to the follower's tail, with a little knot at each end,
+        /// for as long as both are on the deck.
+        /// </summary>
+        public void RefreshLinks(GameSession session)
+        {
+            var mb = new MeshBuilder();
+            for (int l = 0; l < Board.RopeCount; l++)
+            {
+                int f = Board.FollowerOf[l];
+                if (f < 0 || !session.OnDeck[l] || !session.OnDeck[f] || !Ropes.TryGetValue(f, out var fv) || !fv) continue;
+                var a = RopePath.Centre(Board.Paths[l][0]);
+                var b = fv.Path.At(fv.Offset);
+                var mid = (a + b) * 0.5f + new Vector2(0, -0.25f);   // the cord sags a little
+                var pts = new System.Collections.Generic.List<Vector2>();
+                for (int k = 0; k <= 12; k++)
+                {
+                    float t = k / 12f;
+                    pts.Add((1 - t) * (1 - t) * a + 2 * (1 - t) * t * mid + t * t * b);
+                }
+                var colour = Art.Rope(Board.Level.ropes[f].color);
+                mb.Strip(pts, 0.2f, Art.Ink);
+                mb.Strip(pts, 0.11f, colour, Board.Level.ropes[f].color % Art.Ropes.Length);
+                mb.Disc(b, 0.17f, Art.Ink);
+                mb.Disc(b, 0.11f, colour);
+            }
+            mb.ApplyTo(_links);
+        }
+
+        /// <summary>Tarps lifted on the last move fade away; the rest stay over their crossings.</summary>
+        public System.Collections.IEnumerator LiftTarps(System.Collections.Generic.List<int> lifted)
+        {
+            if (lifted.Count == 0) yield break;
+            yield return Tween.Run(0.45f, e =>
+            {
+                foreach (int i in lifted) _tarpAlpha[i] = 1 - e;
+                BuildTarps();
+            }, Tween.EaseOutCubic);
+        }
+
+        /// <summary>A canvas tarp over each covered area: stitched edges, a rope tie at each corner.</summary>
+        private void BuildTarps()
+        {
+            var mb = new MeshBuilder();
+            var level = Board.Level;
+            var canvas = Art.Hex("E9D9B0");
+            var shade = Art.Hex("D6C190");
+            for (int i = 0; i < level.TarpCount; i++)
+            {
+                float a = _tarpAlpha[i];
+                if (a <= 0.01f) continue;
+                var t = level.Tarp(i);
+                var r = new Rect(t.x + 0.05f, t.y + 0.05f, t.w - 0.1f, t.h - 0.1f);
+                mb.Rect(new Rect(r.x + 0.1f, r.y - 0.12f, r.width, r.height), Art.WithAlpha(Art.Ink, 0.25f * a), Art.WithAlpha(Art.Ink, 0.25f * a));
+                mb.Rect(new Rect(r.x - 0.06f, r.y - 0.06f, r.width + 0.12f, r.height + 0.12f), Art.WithAlpha(Art.Ink, a), Art.WithAlpha(Art.Ink, a));
+                mb.Rect(r, Art.WithAlpha(shade, a), Art.WithAlpha(canvas, a));
+                // Folds and stitching.
+                for (float y = r.yMin + 0.7f; y < r.yMax - 0.3f; y += 0.9f)
+                    mb.Rect(new Rect(r.xMin + 0.15f, y, r.width - 0.3f, 0.05f), Art.WithAlpha(shade, a), Art.WithAlpha(shade, a));
+                var inner = new Rect(r.x + 0.14f, r.y + 0.14f, r.width - 0.28f, r.height - 0.28f);
+                for (float x = inner.xMin; x < inner.xMax - 0.1f; x += 0.24f)
+                {
+                    mb.Rect(new Rect(x, inner.yMin, 0.12f, 0.035f), Art.WithAlpha(Art.Ink, 0.45f * a), Art.WithAlpha(Art.Ink, 0.45f * a));
+                    mb.Rect(new Rect(x, inner.yMax - 0.035f, 0.12f, 0.035f), Art.WithAlpha(Art.Ink, 0.45f * a), Art.WithAlpha(Art.Ink, 0.45f * a));
+                }
+                foreach (var c in new[] { new Vector2(r.xMin + 0.15f, r.yMin + 0.15f), new Vector2(r.xMax - 0.15f, r.yMin + 0.15f),
+                                          new Vector2(r.xMin + 0.15f, r.yMax - 0.15f), new Vector2(r.xMax - 0.15f, r.yMax - 0.15f) })
+                {
+                    mb.Disc(c, 0.13f, Art.WithAlpha(Art.Ink, a));
+                    mb.Disc(c, 0.08f, Art.WithAlpha(Art.Red, a));
+                }
+            }
+            mb.ApplyTo(_tarps);
         }
 
         /// <summary>
@@ -152,6 +263,7 @@ namespace KnotLoose
             {
                 var x = level.crossings[i];
                 if (!session.Knotted[i] || !session.OnDeck[x.top] || !session.OnDeck[x.under]) continue;
+                if (session.Hidden(x.Cell)) continue;   // under a tarp: the knot is hidden too
                 var c = RopePath.Centre(x.Cell);
                 var a = c + new Vector2(-0.15f, 0.13f);
                 var b = c + new Vector2(0.15f, -0.13f);
@@ -229,7 +341,7 @@ namespace KnotLoose
             foreach (var kv in Ropes)
             {
                 if (!onDeck[kv.Key] || kv.Value == null || kv.Value.Busy) continue;
-                float d = kv.Value.Path.DistanceTo(p);
+                float d = kv.Value.Path.DistanceTo(p, kv.Value.Offset);
                 if (d > reach) continue;
                 int order = kv.Value.GetComponent<MeshRenderer>().sortingOrder;
                 bool clearlyNearer = d < bestD - 0.12f;
@@ -247,11 +359,20 @@ namespace KnotLoose
         /// <summary>How far past its tip a rope must slide to be off the board (its lane plus the margin).</summary>
         public float ExitDistance(int rope) => Board.Lanes[rope].Length + Margin + 0.5f;
 
+        /// <summary>Where a pulled rope leaves the board (for the sparkle): past its tip, or behind its tail if it backs out.</summary>
+        public Vector2 ExitPoint(int rope, RopeView view)
+        {
+            float lane = Board.Lanes[rope].Length + 0.5f;
+            return Board.Reversed[rope] ? view.Path.At(-lane) : view.Path.At(view.Path.Length + lane);
+        }
+
         private void OnDestroy()
         {
             if (_background) Destroy(_background);
             if (_posts) Destroy(_posts);
             if (_knots) Destroy(_knots);
+            if (_links) Destroy(_links);
+            if (_tarps) Destroy(_tarps);
         }
     }
 }

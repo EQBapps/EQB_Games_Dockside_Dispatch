@@ -112,11 +112,11 @@ A new element arrives about every 8–12 levels. It always comes with a Kamo car
 | 1 | Over/under crossings | Only a rope with nothing on top can move | The core read |
 | 8 | Pegs | Fixed posts on the deck. A rope's path bends round them, and a peg in an exit lane blocks it. | Route matters, not just order |
 | 16 | Tied ropes | Two ropes knotted together where they cross. The first tap on either rope loosens the knot (no heart); after that each rope pulls as normal. | One extra move per tie |
-| 25 | Linked ropes | Pulling a rope drags the rope tied to its tail 2 cells along its own path | Can free or block others. The first real order puzzles. |
+| 26 | Linked ropes | Pulling a rope drags the rope tied to its tail 2 cells along its own path | Can free or block others. The first real order puzzles. |
 | 36 | Hatches | A hatch in an exit lane lets only ropes of its colour through | Colour gates on exit lanes |
 | 46 | Wet ropes | A counter shows N moves. If the rope is still on deck when it reaches 0, it swells: 1 heart is lost and the counter starts again. | A gentle move-based timer that never makes a level unwinnable |
-| 60 | Tarps | A tarp hides the crossings under it until a rope next to it is gone | Hidden information |
-| 75 | Pulleys | A rope whose exit lane meets a pulley leaves in the opposite direction | Reverses an exit |
+| 61 | Tarps | A tarp hides the crossings under it until a rope next to it is gone | Hidden information |
+| 76 | Pulleys | A rope whose exit lane meets a pulley leaves the other way: tail first, out past its bollard, so the lane behind its tail must be clear. A small arrow behind the bollard shows it. | Reverses an exit |
 
 **Boosters** use the same three slots as Dockside, so the economy code carries over:
 - **Snip:** cut and remove any one rope.

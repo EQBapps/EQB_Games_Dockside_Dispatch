@@ -94,6 +94,7 @@ namespace KnotLoose
             _session = new GameSession(_level);
             _board.Build(_session.Board, _cam);
             _board.RefreshKnots(_session);
+            _board.RefreshLinks(_session);
             BuildWetBadges();
             _pulls = 0;
             _snipArmed = false;
@@ -128,6 +129,12 @@ namespace KnotLoose
                 _hud.ShowBanner("Tied ropes!", $"Two ropes are knotted together. {NavInput.Tap} one to loosen the knot first: it costs no heart.", "kamo_thinking");
             else if (_levelNumber == Curriculum.HatchesFrom)
                 _hud.ShowBanner("Hatches!", "A hatch only lets a rope of its own colour slide through.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.LinksFrom)
+                _hud.ShowBanner("Linked ropes!", "A cord ties two ropes. Pull one and it drags the other along: watch where it ends up.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.PulleysFrom)
+                _hud.ShowBanner("Pulleys!", "A pulley ahead turns a rope round: it backs out tail first, so check the way behind it.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.TarpsFrom)
+                _hud.ShowBanner("Tarps!", "A tarp hides the crossings under it. It lifts once a rope that runs under it is gone.", "kamo_thinking");
             else if (_levelNumber == Curriculum.WetFrom)
                 _hud.ShowBanner("Wet ropes!", "The number counts your moves. Free a wet rope before it reaches 0, or it swells and costs a heart.", "kamo_thinking");
             else if (_level.hard)
@@ -184,6 +191,7 @@ namespace KnotLoose
                 _snipArmed = false;
                 UseBooster(BoosterType.Snip);
                 _session.Snip(rope);
+                AfterMove();
                 Sfx.Play("snip");
                 StartCoroutine(view.Cut(() => AfterRemoval()));
                 ShowLevelBanner();
@@ -210,14 +218,16 @@ namespace KnotLoose
                 Haptics.Light();
                 var path = view.Path;
                 _fx.SpeedLines(path.At(path.Length), path.TipDir);
-                var exit = path.At(path.Length + _session.Board.Lanes[rope].Length + 0.5f);
+                var exit = _board.ExitPoint(rope, view);
+                bool backwards = _session.Board.Reversed[rope];
                 StartCoroutine(view.Pull(_board.ExitDistance(rope), () =>
                 {
                     Sfx.Play("pop", 0.6f);
                     _fx.Sparkle(exit, 0.8f, 6, Art.Rope(view.ColorIndex));
                     AfterRemoval();
-                }));
+                }, backwards));
                 _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
+                AfterMove();
                 if (_session.Won) StartCoroutine(WinAfterPull());
                 else if (_session.Lost) StartCoroutine(LoseAfterSnap());   // a wet rope swelled on this move
             }
@@ -281,8 +291,7 @@ namespace KnotLoose
                 bool show = _session.OnDeck[kv.Key] && view != null && !view.Busy && _knotScreen == null;
                 root.gameObject.SetActive(show);
                 if (!show) continue;
-                var middle = view.Path.At(view.Path.Length * 0.5f);
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, _board.BoardToScreen(middle), null, out var local);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, _board.BoardToScreen(view.Middle), null, out var local);
                 root.anchoredPosition = local;
                 text.text = _session.WetLeft[kv.Key].ToString();
                 var fill = root.GetChild(0).GetComponent<UnityEngine.UI.Image>();
@@ -292,9 +301,37 @@ namespace KnotLoose
 
         private void LateUpdate() => UpdateWetBadges();
 
+        /// <summary>After a rope leaves: its follower is dragged along, tarps over it lift, cords and knots update.</summary>
+        private void AfterMove()
+        {
+            int f = _session.LastDragged;
+            if (f >= 0 && _board.Ropes.TryGetValue(f, out var fv) && fv)
+            {
+                var b = _session.Board;
+                int s = _session.Shift[f];
+                var cell = s < b.Paths[f].Length ? b.Paths[f][s] : b.Lanes[f][s - b.Paths[f].Length];
+                StartCoroutine(DragThenRefresh(fv, fv.Path.ArcNear(RopePath.Centre(cell), fv.Offset)));
+                Sfx.PlayPitched("swish", 0.5f, 0.7f);
+            }
+            if (_session.LastLifted.Count > 0)
+            {
+                StartCoroutine(_board.LiftTarps(new List<int>(_session.LastLifted)));
+                _board.RefreshKnots(_session);
+                Sfx.Play("peek", 0.6f);
+            }
+            _board.RefreshLinks(_session);
+        }
+
+        private IEnumerator DragThenRefresh(RopeView view, float to)
+        {
+            yield return view.Drag(to);
+            _board.RefreshLinks(_session);
+        }
+
         private void AfterRemoval()
         {
             _board.RefreshKnots(_session);
+            _board.RefreshLinks(_session);
             _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
             if (_session.Won && !_ending) StartCoroutine(WinAfterPull());
         }

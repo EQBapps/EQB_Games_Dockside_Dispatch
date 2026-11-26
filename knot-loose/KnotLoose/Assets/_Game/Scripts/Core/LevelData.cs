@@ -39,6 +39,14 @@ namespace KnotLoose.Core
         public Pt Cell => new Pt(x, y);
     }
 
+    /// <summary>A rectangle of cells (x, y the bottom-left cell). The core has no Unity types.</summary>
+    public readonly struct RectInt
+    {
+        public readonly int x, y, w, h;
+        public RectInt(int x, int y, int w, int h) { this.x = x; this.y = y; this.w = w; this.h = h; }
+        public bool Contains(Pt p) => p.X >= x && p.Y >= y && p.X < x + w && p.Y < y + h;
+    }
+
     /// <summary>A level as baked to Resources/Levels/level_NNN.json.</summary>
     [Serializable]
     public class LevelData
@@ -60,6 +68,27 @@ namespace KnotLoose.Core
 
         /// <summary>Hatches (from level 35), flat x, y, colour triples: only ropes of the hatch's colour can slide through.</summary>
         public int[] hatches = Array.Empty<int>();
+
+        /// <summary>
+        /// Linked ropes (from level 26), flat leader, follower pairs: the follower's tail is tied to the leader's tail
+        /// (it has no bollard of its own). When the leader is pulled off, it drags the follower 2 cells along its path.
+        /// </summary>
+        public int[] links = Array.Empty<int>();
+        public int LinkCount => links == null ? 0 : links.Length / 2;
+
+        /// <summary>Tarps (from level 61), flat x, y, width, height: they hide the crossings under them until a rope
+        /// running under the tarp has gone.</summary>
+        public int[] tarps = Array.Empty<int>();
+        public int TarpCount => tarps == null ? 0 : tarps.Length / 4;
+        public RectInt Tarp(int i) => new RectInt(tarps[i * 4], tarps[i * 4 + 1], tarps[i * 4 + 2], tarps[i * 4 + 3]);
+
+        /// <summary>
+        /// Pulleys (from level 76), flat x, y pairs. A rope whose exit lane meets a pulley leaves the other way: tail
+        /// first, out past its bollard, so the lane behind its tail must be clear instead.
+        /// </summary>
+        public int[] pulleys = Array.Empty<int>();
+        public int PulleyCount => pulleys == null ? 0 : pulleys.Length / 2;
+        public Pt Pulley(int i) => new Pt(pulleys[i * 2], pulleys[i * 2 + 1]);
 
         public int HatchCount => hatches == null ? 0 : hatches.Length / 3;
         public Pt Hatch(int i) => new Pt(hatches[i * 3], hatches[i * 3 + 1]);
@@ -128,6 +157,24 @@ namespace KnotLoose.Core
                 var h = Hatch(i);
                 if (!In(h)) return $"hatch off the board at {h}";
                 if (owners.ContainsKey(h)) return $"a rope runs through the hatch at {h}";
+            }
+            for (int i = 0; i < PulleyCount; i++)
+            {
+                var q = Pulley(i);
+                if (!In(q)) return $"pulley off the board at {q}";
+                if (owners.ContainsKey(q)) return $"a rope runs through the pulley at {q}";
+            }
+            var followers = new HashSet<int>();
+            for (int i = 0; i < LinkCount; i++)
+            {
+                int a = links[i * 2], b = links[i * 2 + 1];
+                if (a < 0 || b < 0 || a >= ropes.Count || b >= ropes.Count || a == b) return $"link {i} names a missing rope";
+                if (!followers.Add(b)) return $"rope {b} follows two ropes";
+            }
+            for (int i = 0; i < TarpCount; i++)
+            {
+                var t = Tarp(i);
+                if (t.x < 0 || t.y < 0 || t.x + t.w > width || t.y + t.h > height || t.w < 1 || t.h < 1) return $"tarp {i} is off the board";
             }
             var tiedRopes = new HashSet<int>();
             foreach (var x in crossings ?? new List<CrossingSpec>())

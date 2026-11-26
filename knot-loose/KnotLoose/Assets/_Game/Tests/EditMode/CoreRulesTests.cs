@@ -289,4 +289,112 @@ namespace KnotLoose.Tests
             }
         }
     }
+
+    public class LinkAndTarpTests
+    {
+        private static RopeSpec Rope(int color, params (int x, int y)[] cells) =>
+            RopeSpec.From(cells.Select(c => new Pt(c.x, c.y)).ToList(), color);
+
+        [Test]
+        public void Leader_DragsFollower_StoppingAtWhatIsInTheWay()
+        {
+            // 6 x 4. Leader: row 0, tip right. Follower: row 2, tip right at (2,2), lane (3,2), (4,2), (5,2).
+            // A third rope stands up column 4 (rows 1-3): the follower can slide 1 cell, then (4,2) is taken.
+            var level = new LevelData { width = 6, height = 4 };
+            level.ropes.Add(Rope(0, (0, 0), (1, 0), (2, 0)));
+            level.ropes.Add(Rope(1, (0, 2), (1, 2), (2, 2)));
+            level.ropes.Add(Rope(2, (4, 1), (4, 2), (4, 3)));
+            level.links = new[] { 0, 1 };
+            Assert.IsNull(level.Validate());
+            var s = new GameSession(level);
+            Assert.IsFalse(s.Board.IsPost(new Pt(0, 2)), "a follower's tail has no bollard");
+            Assert.AreEqual(PullResult.Pulled, s.Pull(0));
+            Assert.AreEqual(1, s.LastDragged);
+            Assert.AreEqual(1, s.Shift[1], "dragged one cell, then stopped by the rope in column 4");
+            Assert.IsFalse(s.CanPull(1), "rope 2 is still in its lane");
+            Assert.AreEqual(PullResult.Pulled, s.Pull(2));
+            Assert.IsTrue(s.CanPull(1));
+        }
+
+        [Test]
+        public void DraggedTip_BlocksAnotherLane()
+        {
+            // The follower's tip slides into the exit lane of a rope pointing up through it.
+            var level = new LevelData { width = 5, height = 5 };
+            level.ropes.Add(Rope(0, (0, 4), (1, 4), (2, 4)));             // leader, along the top
+            level.ropes.Add(Rope(1, (0, 2), (1, 2)));                     // follower: tip (1,2), lane (2,2), (3,2), (4,2)
+            level.ropes.Add(Rope(2, (3, 0), (3, 1)));                     // tip (3,1) pointing up: lane (3,2), (3,3), (3,4)
+            level.links = new[] { 0, 1 };
+            var s = new GameSession(level);
+            Assert.IsTrue(s.CanPull(2), "before the drag its lane is clear");
+            s.Pull(0);
+            Assert.AreEqual(2, s.Shift[1]);
+            Assert.IsFalse(s.CanPull(2), "the dragged follower now lies across its lane");
+        }
+
+        [Test]
+        public void Tarp_HidesCrossings_UntilARopeUnderItLeaves()
+        {
+            var level = new LevelData { width = 5, height = 5 };
+            level.ropes.Add(Rope(0, (0, 2), (1, 2), (2, 2), (3, 2), (4, 2)));
+            level.ropes.Add(Rope(1, (2, 0), (2, 1), (2, 2), (2, 3), (2, 4)));
+            level.crossings.Add(new CrossingSpec { x = 2, y = 2, top = 0, under = 1 });
+            level.tarps = new[] { 1, 1, 3, 3 };
+            var s = new GameSession(level);
+            Assert.IsTrue(s.Hidden(new Pt(2, 2)));
+            Assert.IsTrue(s.LooksFree(1), "under the tarp, the crossing can't be seen");
+            Assert.IsFalse(s.CanPull(1), "but the rules still hold");
+            s.Pull(0);
+            Assert.AreEqual(1, s.LastLifted.Count);
+            Assert.IsFalse(s.Hidden(new Pt(2, 2)));
+        }
+
+        [Test]
+        public void LinkAndTarpLevels_AreValidAndSolvable()
+        {
+            foreach (int level in new[] { Curriculum.LinksFrom, 31, 56, Curriculum.TarpsFrom, 90 })
+            {
+                var data = Curriculum.Build(level);
+                Assert.IsNull(data.Validate(), $"level {level}: {data.Validate()}");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+                Assert.Greater(data.LinkCount, 0, $"level {level} has no linked ropes");
+                if (level >= Curriculum.TarpsFrom) Assert.Greater(data.TarpCount, 0, $"level {level} has no tarp");
+            }
+        }
+    }
+
+    public class PulleyTests
+    {
+        private static RopeSpec Rope(int color, params (int x, int y)[] cells) =>
+            RopeSpec.From(cells.Select(c => new Pt(c.x, c.y)).ToList(), color);
+
+        [Test]
+        public void Pulley_SendsTheRopeOutBackwards()
+        {
+            // 7 x 3: a rope along row 1 from (2,1) to (4,1), tip right; a pulley at (6,1) in its lane.
+            var level = new LevelData { width = 7, height = 3 };
+            level.ropes.Add(Rope(0, (2, 1), (3, 1), (4, 1)));
+            level.pulleys = new[] { 6, 1 };
+            Assert.IsNull(level.Validate());
+            var board = new Board(level);
+            Assert.IsTrue(board.Reversed[0]);
+            CollectionAssert.AreEqual(new[] { new Pt(1, 1), new Pt(0, 1) }, board.Lanes[0], "it leaves past its tail");
+            Assert.IsTrue(board.CanPull(0, new[] { true }));
+            // A peg behind it now blocks it, where it wouldn't have without the pulley.
+            level.pegs = new[] { 0, 1 };
+            Assert.IsFalse(new Board(level).CanPull(0, new[] { true }));
+        }
+
+        [Test]
+        public void PulleyLevels_AreValidAndSolvable()
+        {
+            foreach (int level in new[] { Curriculum.PulleysFrom, 90, 130 })
+            {
+                var data = Curriculum.Build(level);
+                Assert.IsNull(data.Validate(), $"level {level}: {data.Validate()}");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+                Assert.Greater(data.PulleyCount, 0, $"level {level} has no pulley");
+            }
+        }
+    }
 }

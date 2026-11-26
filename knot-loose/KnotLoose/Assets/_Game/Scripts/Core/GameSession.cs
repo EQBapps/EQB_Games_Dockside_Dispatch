@@ -56,6 +56,14 @@ namespace KnotLoose.Core
         public readonly int[] WetLeft;
         /// <summary>Wet ropes that swelled on the last move (each cost a heart).</summary>
         public readonly List<int> LastSwelled = new List<int>();
+        /// <summary>How far each rope has been dragged by its leader, in cells (linked ropes).</summary>
+        public readonly int[] Shift;
+        /// <summary>The rope dragged on the last move (-1: none).</summary>
+        public int LastDragged { get; private set; } = -1;
+        /// <summary>Tarps still covering their crossings.</summary>
+        public readonly bool[] TarpClosed;
+        /// <summary>Tarps lifted on the last move.</summary>
+        public readonly List<int> LastLifted = new List<int>();
 
         public GameSession(LevelData level) : this(new Board(level)) { }
 
@@ -69,9 +77,23 @@ namespace KnotLoose.Core
             for (int i = 0; i < Knotted.Length; i++) Knotted[i] = board.Level.crossings[i].tied;
             WetLeft = new int[board.RopeCount];
             for (int r = 0; r < WetLeft.Length; r++) WetLeft[r] = board.Level.ropes[r].wet;
+            Shift = new int[board.RopeCount];
+            TarpClosed = new bool[board.Level.TarpCount];
+            for (int i = 0; i < TarpClosed.Length; i++) TarpClosed[i] = true;
         }
 
-        public bool CanPull(int rope) => rope >= 0 && rope < OnDeck.Length && OnDeck[rope] && Board.CanPull(rope, OnDeck);
+        public bool CanPull(int rope) => rope >= 0 && rope < OnDeck.Length && OnDeck[rope] && Board.CanPull(rope, OnDeck, null, Shift);
+
+        /// <summary>A crossing hidden under a tarp that is still closed.</summary>
+        public bool Hidden(Pt cell)
+        {
+            for (int i = 0; i < TarpClosed.Length; i++)
+                if (TarpClosed[i] && Board.Level.Tarp(i).Contains(cell)) return true;
+            return false;
+        }
+
+        /// <summary>What a player can see: nothing visible lies on top of the rope.</summary>
+        public bool LooksFree(int rope) => Board.LooksFree(rope, OnDeck, Shift, Hidden);
 
         /// <summary>The knot (tied crossing) still holding this rope, or -1.</summary>
         public int KnotOn(int rope)
@@ -91,6 +113,8 @@ namespace KnotLoose.Core
         {
             LastBlocks.Clear();
             LastSwelled.Clear();
+            LastLifted.Clear();
+            LastDragged = -1;
             if (Over || rope < 0 || rope >= OnDeck.Length || !OnDeck[rope]) return PullResult.Ignored;
             Moves++;
             PullResult result;
@@ -100,7 +124,7 @@ namespace KnotLoose.Core
                 Knotted[knot] = false;
                 result = PullResult.Untied;
             }
-            else if (!Board.CanPull(rope, OnDeck, LastBlocks))
+            else if (!Board.CanPull(rope, OnDeck, LastBlocks, Shift))
             {
                 Hearts--;
                 HeartsLost++;
@@ -134,6 +158,8 @@ namespace KnotLoose.Core
         public bool Snip(int rope)
         {
             if (Over || rope < 0 || rope >= OnDeck.Length || !OnDeck[rope]) return false;
+            LastLifted.Clear();
+            LastDragged = -1;
             Remove(rope);
             return true;
         }
@@ -167,7 +193,7 @@ namespace KnotLoose.Core
         {
             var list = new List<int>();
             for (int r = 0; r < OnDeck.Length; r++)
-                if (OnDeck[r] && Board.CanPull(r, OnDeck)) list.Add(r);
+                if (OnDeck[r] && Board.CanPull(r, OnDeck, null, Shift)) list.Add(r);
             return list;
         }
 
@@ -175,6 +201,22 @@ namespace KnotLoose.Core
         {
             OnDeck[rope] = false;
             Remaining--;
+            // A linked rope is dragged along its own path (into its lane) by the rope leaving.
+            int f = Board.FollowerOf[rope];
+            if (f >= 0 && OnDeck[f])
+            {
+                int to = Board.Dragged(f, OnDeck, Shift);
+                if (to != Shift[f]) LastDragged = f;
+                Shift[f] = to;
+            }
+            // A tarp lifts once a rope that ran under it has gone.
+            for (int i = 0; i < TarpClosed.Length; i++)
+            {
+                if (!TarpClosed[i]) continue;
+                var t = Board.Level.Tarp(i);
+                foreach (var c in Board.Paths[rope])
+                    if (t.Contains(c)) { TarpClosed[i] = false; LastLifted.Add(i); break; }
+            }
             RopeRemoved?.Invoke(rope);
         }
     }
