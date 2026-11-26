@@ -8,6 +8,7 @@
     "ropes": [
         {
             "color": 0,
+            "wet": 0,
             "cells": [
                 2,
                 5,
@@ -21,6 +22,7 @@
         },
         {
             "color": 1,
+            "wet": 0,
             "cells": [
                 3,
                 5,
@@ -34,6 +36,7 @@
         },
         {
             "color": 5,
+            "wet": 0,
             "cells": [
                 2,
                 3,
@@ -45,6 +48,7 @@
         },
         {
             "color": 0,
+            "wet": 0,
             "cells": [
                 5,
                 3,
@@ -64,8 +68,10 @@
             "x": 4,
             "y": 5,
             "top": 1,
-            "under": 3
+            "under": 3,
+            "tied": false
         }
     ],
-    "pegs": []
+    "pegs": [],
+    "hatches": []
 }

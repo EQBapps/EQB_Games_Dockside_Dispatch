@@ -219,4 +219,74 @@ namespace KnotLoose.Tests
             }
         }
     }
+
+    public class ElementTests
+    {
+        private static RopeSpec Rope(int color, params (int x, int y)[] cells) =>
+            RopeSpec.From(cells.Select(c => new Pt(c.x, c.y)).ToList(), color);
+
+        /// <summary>The 5 x 5 crossing board: rope 0 across row 2 (tip right), rope 1 up column 2 (tip up), 0 on top.</summary>
+        private static LevelData Cross()
+        {
+            var level = new LevelData { width = 5, height = 5 };
+            level.ropes.Add(Rope(0, (0, 2), (1, 2), (2, 2), (3, 2), (4, 2)));
+            level.ropes.Add(Rope(1, (2, 0), (2, 1), (2, 2), (2, 3), (2, 4)));
+            level.crossings.Add(new CrossingSpec { x = 2, y = 2, top = 0, under = 1 });
+            return level;
+        }
+
+        [Test]
+        public void TiedRopes_FirstTapLoosens_NoHeart()
+        {
+            var level = Cross();
+            level.crossings[0].tied = true;
+            var s = new GameSession(level);
+            Assert.AreEqual(PullResult.Untied, s.Pull(1), "the first tap on either rope loosens the knot");
+            Assert.AreEqual(GameSession.MaxHearts, s.Hearts);
+            Assert.AreEqual(PullResult.Blocked, s.Pull(1), "then the rules are as usual: rope 1 is under rope 0");
+            Assert.AreEqual(PullResult.Pulled, s.Pull(0));
+            Assert.AreEqual(PullResult.Pulled, s.Pull(1));
+            Assert.IsTrue(s.Won);
+        }
+
+        [Test]
+        public void Hatch_LetsOnlyItsOwnColourThrough()
+        {
+            var level = new LevelData { width = 5, height = 3 };
+            level.ropes.Add(Rope(2, (0, 1), (1, 1), (2, 1)));   // tip at (2,1), lane (3,1), (4,1)
+            level.hatches = new[] { 4, 1, 3 };                    // a hatch of colour 3 in that lane
+            Assert.IsNull(level.Validate());
+            Assert.IsFalse(new Board(level).CanPull(0, new[] { true }), "another colour's hatch blocks");
+            level.hatches = new[] { 4, 1, 2 };
+            Assert.IsTrue(new Board(level).CanPull(0, new[] { true }), "its own colour's hatch lets it through");
+        }
+
+        [Test]
+        public void WetRope_SwellsAtZero_CostsAHeart_AndStartsAgain()
+        {
+            var level = Cross();
+            level.ropes[1].wet = 2;
+            var s = new GameSession(level);
+            s.Pull(1);   // blocked: a heart, and the counter goes 2 -> 1
+            Assert.AreEqual(1, s.WetLeft[1]);
+            Assert.AreEqual(GameSession.MaxHearts - 1, s.Hearts);
+            s.Pull(0);   // pulled: 1 -> 0, swells: another heart, counter back to 2
+            Assert.AreEqual(1, s.LastSwelled.Count);
+            Assert.AreEqual(2, s.WetLeft[1]);
+            Assert.AreEqual(GameSession.MaxHearts - 2, s.Hearts);
+        }
+
+        [Test]
+        public void ElementLevels_AreValidAndSolvable()
+        {
+            foreach (int level in new[] { Curriculum.TiesFrom, 20, Curriculum.HatchesFrom, 40, Curriculum.WetFrom, 60 })
+            {
+                var data = Curriculum.Build(level);
+                Assert.IsNull(data.Validate(), $"level {level}: {data.Validate()}");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+                Assert.AreEqual(LevelElements.Ties(level), data.crossings.Count(x => x.tied), $"level {level} ties");
+                Assert.AreEqual(LevelElements.WetRopes(level), data.ropes.Count(r => r.wet > 0), $"level {level} wet ropes");
+            }
+        }
+    }
 }

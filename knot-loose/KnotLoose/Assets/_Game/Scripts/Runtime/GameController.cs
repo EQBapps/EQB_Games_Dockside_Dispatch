@@ -31,6 +31,7 @@ namespace KnotLoose
         private bool _ending;
         private Vector2 _lastScreen;
         private MonoBehaviour _knotScreen;   // the knot lesson or Tie-it, while one is open
+        private readonly Dictionary<int, (RectTransform root, UnityEngine.UI.Text text)> _wetBadges = new Dictionary<int, (RectTransform, UnityEngine.UI.Text)>();
 
         public static GameController Instance { get; private set; }
         public GameSession Session => _session;
@@ -92,6 +93,8 @@ namespace KnotLoose
             _level = LevelRepository.Get(number);
             _session = new GameSession(_level);
             _board.Build(_session.Board, _cam);
+            _board.RefreshKnots(_session);
+            BuildWetBadges();
             _pulls = 0;
             _snipArmed = false;
             _hinted = _peeked = _focus = -1;
@@ -121,6 +124,12 @@ namespace KnotLoose
             }
             else if (_levelNumber == Curriculum.PegsFrom)
                 _hud.ShowBanner("Pegs!", "Pegs stay on the deck. A rope can't slide out past one.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.TiesFrom)
+                _hud.ShowBanner("Tied ropes!", $"Two ropes are knotted together. {NavInput.Tap} one to loosen the knot first: it costs no heart.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.HatchesFrom)
+                _hud.ShowBanner("Hatches!", "A hatch only lets a rope of its own colour slide through.", "kamo_thinking");
+            else if (_levelNumber == Curriculum.WetFrom)
+                _hud.ShowBanner("Wet ropes!", "The number counts your moves. Free a wet rope before it reaches 0, or it swells and costs a heart.", "kamo_thinking");
             else if (_level.hard)
                 _hud.ShowBanner("Hard level!", "Take your time: there's no timer, only hearts.", "kamo_thinking");
             else
@@ -182,6 +191,17 @@ namespace KnotLoose
             }
 
             var result = _session.Pull(rope);
+            HandleSwelled();
+            if (result == PullResult.Untied)
+            {
+                Sfx.PlayPitched("click", 0.9f, 1.3f);
+                Haptics.Light();
+                var knotCell = RopePath.Centre(_session.Board.Level.crossings[_session.Board.TieOf[rope]].Cell);
+                _fx.Sparkle(knotCell, 0.6f, 6, Art.Gold);
+                _board.RefreshKnots(_session);
+                if (_session.Lost) StartCoroutine(LoseAfterSnap());
+                return;
+            }
             if (result == PullResult.Pulled)
             {
                 if (_peeked == rope) _peeked = -1;
@@ -199,6 +219,7 @@ namespace KnotLoose
                 }));
                 _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
                 if (_session.Won) StartCoroutine(WinAfterPull());
+                else if (_session.Lost) StartCoroutine(LoseAfterSnap());   // a wet rope swelled on this move
             }
             else if (result == PullResult.Blocked)
             {
@@ -213,8 +234,67 @@ namespace KnotLoose
             }
         }
 
+        /// <summary>Wet ropes that swelled on the last move: each fattens, flashes and costs a heart.</summary>
+        private void HandleSwelled()
+        {
+            if (_session.LastSwelled.Count == 0) return;
+            foreach (int r in _session.LastSwelled)
+                if (_board.Ropes.TryGetValue(r, out var v) && v) StartCoroutine(v.Swell());
+            Sfx.Play("blocked", 0.8f);
+            Haptics.Heavy();
+            _hud.SetHearts(_session.Hearts);
+            Analytics.Event("wet_swell", ("level", _levelNumber));
+        }
+
+        private void BuildWetBadges()
+        {
+            foreach (var b in _wetBadges.Values) if (b.root) Destroy(b.root.gameObject);
+            _wetBadges.Clear();
+            for (int r = 0; r < _session.Board.RopeCount; r++)
+            {
+                if (_session.Board.Level.ropes[r].wet <= 0) continue;
+                if (_board.Ropes.TryGetValue(r, out var v) && v) v.Wet = true;
+                var root = UiFactory.Rect("Wet" + r, _hud.CanvasRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
+                var ink = root.gameObject.AddComponent<UnityEngine.UI.Image>();
+                ink.sprite = UiFactory.Disc; ink.color = Art.Ink; ink.raycastTarget = false;
+                var inner = UiFactory.Rect("Fill", root, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                UiFactory.Stretch(inner, 5);
+                var fill = inner.gameObject.AddComponent<UnityEngine.UI.Image>();
+                fill.sprite = UiFactory.Disc; fill.color = Art.Hex("3B8FD9"); fill.raycastTarget = false;
+                var text = Ui.Text("N", inner, "", 34, Color.white);
+                root.SetAsFirstSibling();   // under the HUD's panels and cards
+                _wetBadges[r] = (root, text);
+            }
+            UpdateWetBadges();
+        }
+
+        /// <summary>Each wet rope's move counter rides on the rope's middle.</summary>
+        private void UpdateWetBadges()
+        {
+            if (_wetBadges.Count == 0 || _session == null) return;
+            var canvas = (RectTransform)_hud.CanvasRoot;
+            foreach (var kv in _wetBadges)
+            {
+                var (root, text) = kv.Value;
+                if (!root) continue;
+                _board.Ropes.TryGetValue(kv.Key, out var view);
+                bool show = _session.OnDeck[kv.Key] && view != null && !view.Busy && _knotScreen == null;
+                root.gameObject.SetActive(show);
+                if (!show) continue;
+                var middle = view.Path.At(view.Path.Length * 0.5f);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, _board.BoardToScreen(middle), null, out var local);
+                root.anchoredPosition = local;
+                text.text = _session.WetLeft[kv.Key].ToString();
+                var fill = root.GetChild(0).GetComponent<UnityEngine.UI.Image>();
+                fill.color = _session.WetLeft[kv.Key] <= 2 ? Art.Red : Art.Hex("3B8FD9");
+            }
+        }
+
+        private void LateUpdate() => UpdateWetBadges();
+
         private void AfterRemoval()
         {
+            _board.RefreshKnots(_session);
             _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
             if (_session.Won && !_ending) StartCoroutine(WinAfterPull());
         }

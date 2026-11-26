@@ -11,6 +11,8 @@ namespace KnotLoose.Core
         Blocked,
         /// <summary>No such rope on the deck, or the level is already over: nothing happens.</summary>
         Ignored,
+        /// <summary>The rope was tied to another: this tap loosened the knot (no heart lost). It can be pulled next.</summary>
+        Untied,
     }
 
     /// <summary>The three boosters, in the same slots as Dockside's (so the economy code carries over).</summary>
@@ -48,6 +50,13 @@ namespace KnotLoose.Core
 
         public event Action<int> RopeRemoved;
 
+        /// <summary>Tied crossings still knotted (index into the level's crossings).</summary>
+        public readonly bool[] Knotted;
+        /// <summary>Moves left on each wet rope before it swells (0 for a dry rope).</summary>
+        public readonly int[] WetLeft;
+        /// <summary>Wet ropes that swelled on the last move (each cost a heart).</summary>
+        public readonly List<int> LastSwelled = new List<int>();
+
         public GameSession(LevelData level) : this(new Board(level)) { }
 
         public GameSession(Board board)
@@ -56,24 +65,69 @@ namespace KnotLoose.Core
             OnDeck = new bool[board.RopeCount];
             for (int i = 0; i < OnDeck.Length; i++) OnDeck[i] = true;
             Remaining = board.RopeCount;
+            Knotted = new bool[board.Level.crossings.Count];
+            for (int i = 0; i < Knotted.Length; i++) Knotted[i] = board.Level.crossings[i].tied;
+            WetLeft = new int[board.RopeCount];
+            for (int r = 0; r < WetLeft.Length; r++) WetLeft[r] = board.Level.ropes[r].wet;
         }
 
         public bool CanPull(int rope) => rope >= 0 && rope < OnDeck.Length && OnDeck[rope] && Board.CanPull(rope, OnDeck);
 
-        /// <summary>Tap on a rope: it slides off if nothing is in the way, otherwise it snaps back and costs a heart.</summary>
+        /// <summary>The knot (tied crossing) still holding this rope, or -1.</summary>
+        public int KnotOn(int rope)
+        {
+            int t = Board.TieOf[rope];
+            if (t < 0 || !Knotted[t]) return -1;
+            var x = Board.Level.crossings[t];
+            int other = x.top == rope ? x.under : x.top;
+            return OnDeck[other] ? t : -1;
+        }
+
+        /// <summary>
+        /// Tap on a rope: a rope still tied to another loosens its knot (no heart); otherwise it slides off if nothing
+        /// is in the way, or snaps back and costs a heart. Every tap counts down the wet ropes.
+        /// </summary>
         public PullResult Pull(int rope)
         {
             LastBlocks.Clear();
+            LastSwelled.Clear();
             if (Over || rope < 0 || rope >= OnDeck.Length || !OnDeck[rope]) return PullResult.Ignored;
             Moves++;
-            if (!Board.CanPull(rope, OnDeck, LastBlocks))
+            PullResult result;
+            int knot = KnotOn(rope);
+            if (knot >= 0)
+            {
+                Knotted[knot] = false;
+                result = PullResult.Untied;
+            }
+            else if (!Board.CanPull(rope, OnDeck, LastBlocks))
             {
                 Hearts--;
                 HeartsLost++;
-                return PullResult.Blocked;
+                result = PullResult.Blocked;
             }
-            Remove(rope);
-            return PullResult.Pulled;
+            else
+            {
+                Remove(rope);
+                result = PullResult.Pulled;
+            }
+            if (!Won) CountDownWet();
+            return result;
+        }
+
+        /// <summary>Each move, every wet rope still on the deck gets closer to swelling; at 0 it costs a heart and starts again.</summary>
+        private void CountDownWet()
+        {
+            for (int r = 0; r < WetLeft.Length; r++)
+            {
+                if (!OnDeck[r] || Board.Level.ropes[r].wet <= 0) continue;
+                if (--WetLeft[r] > 0) continue;
+                WetLeft[r] = Board.Level.ropes[r].wet;
+                if (Hearts <= 0) continue;
+                Hearts--;
+                HeartsLost++;
+                LastSwelled.Add(r);
+            }
         }
 
         /// <summary>Snip booster: cut any rope off the deck, blocked or not. Its bollard stays.</summary>

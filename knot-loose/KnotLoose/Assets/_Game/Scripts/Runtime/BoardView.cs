@@ -13,13 +13,13 @@ namespace KnotLoose
     {
         /// <summary>Space kept round the board for arrowheads, bollards and the rope loops, in cells.</summary>
         public const float Margin = 0.45f;
-        private const int BackgroundOrder = 0, RopeOrderBase = 100, PostOrder = 1000;
+        private const int BackgroundOrder = 0, RopeOrderBase = 100, PostOrder = 1000, KnotOrder = 1050;
 
         public Board Board { get; private set; }
         public readonly Dictionary<int, RopeView> Ropes = new Dictionary<int, RopeView>();
 
         private Camera _cam;
-        private Mesh _background, _posts;
+        private Mesh _background, _posts, _knots;
 
         public void Build(Board board, Camera cam)
         {
@@ -30,6 +30,7 @@ namespace KnotLoose
 
             _background = MakeLayer("Deck", BackgroundOrder, BuildDeck);
             _posts = MakeLayer("Posts", PostOrder, BuildPosts);
+            _knots = MakeLayer("Knots", KnotOrder, mb => { });
 
             var depth = DepthOrder(board);
             float runOff = Mathf.Max(board.Width, board.Height) + 4f;
@@ -108,6 +109,24 @@ namespace KnotLoose
                     mb.Rect(new Rect(x, y, plank, seam), Art.Seam, Art.Seam);
             }
 
+            // Hatches: a square trapdoor in the deck with slats in its rope's colour and pattern.
+            for (int i = 0; i < Board.Level.HatchCount; i++)
+            {
+                var c = RopePath.Centre(Board.Level.Hatch(i));
+                int colour = Board.Level.HatchColor(i);
+                const float hs = 0.42f;
+                mb.Rect(new Rect(c.x - hs + Art.ShadowOffset, c.y - hs - Art.ShadowOffset, hs * 2, hs * 2), Art.WithAlpha(Art.Ink, 0.25f), Art.WithAlpha(Art.Ink, 0.25f));
+                mb.Rect(new Rect(c.x - hs, c.y - hs, hs * 2, hs * 2), Art.Ink, Art.Ink);
+                mb.Rect(new Rect(c.x - hs + 0.06f, c.y - hs + 0.06f, hs * 2 - 0.12f, hs * 2 - 0.12f), Art.Rail, Art.Rail);
+                for (int k = 0; k < 3; k++)
+                {
+                    float y = c.y - 0.27f + k * 0.21f;
+                    var slat = new[] { new Vector2(c.x - 0.28f, y), new Vector2(c.x + 0.28f, y) };
+                    mb.Strip(slat, 0.15f, Art.Ink);
+                    mb.Strip(slat, 0.1f, Art.Rope(colour), colour % Art.Ropes.Length);
+                }
+            }
+
             // The rail along the top of the deck.
             mb.Rect(new Rect(-far, railY, w + far * 2, 0.32f), Art.Rail, Art.Rail);
             mb.Rect(new Rect(-far, railY + 0.26f, w + far * 2, 0.06f), Art.Ink, Art.Ink);
@@ -119,6 +138,42 @@ namespace KnotLoose
                 Post(mb, RopePath.Centre(Board.Paths[r][0]), Art.BollardRadius, Art.Bollard, Art.BollardTop);
             for (int i = 0; i < Board.Level.PegCount; i++)
                 Post(mb, RopePath.Centre(Board.Level.Peg(i)), Art.PegRadius, Art.Peg, Art.PegTop);
+        }
+
+        /// <summary>
+        /// The knots of tied ropes still knotted: two small interlocked rings in the two ropes' colours over their
+        /// crossing. Called whenever a knot is loosened or a rope leaves.
+        /// </summary>
+        public void RefreshKnots(GameSession session)
+        {
+            var mb = new MeshBuilder();
+            var level = Board.Level;
+            for (int i = 0; i < level.crossings.Count; i++)
+            {
+                var x = level.crossings[i];
+                if (!session.Knotted[i] || !session.OnDeck[x.top] || !session.OnDeck[x.under]) continue;
+                var c = RopePath.Centre(x.Cell);
+                var a = c + new Vector2(-0.15f, 0.13f);
+                var b = c + new Vector2(0.15f, -0.13f);
+                // A gold medallion behind, so the knot stands out from the ropes.
+                mb.Disc(c + new Vector2(Art.ShadowOffset, -Art.ShadowOffset), 0.5f, Art.WithAlpha(Art.Ink, 0.25f));
+                mb.Disc(c, 0.5f, Art.Ink);
+                mb.Disc(c, 0.43f, Art.Gold);
+                mb.Ring(a, 0.12f, 0.31f, Art.Ink);
+                mb.Ring(b, 0.12f, 0.31f, Art.Ink);
+                mb.Ring(a, 0.16f, 0.27f, Art.Rope(level.ropes[x.under].color));
+                mb.Ring(b, 0.16f, 0.27f, Art.Rope(level.ropes[x.top].color));
+                // ...linked: the first ring passes back over the second on one side.
+                var arc = new System.Collections.Generic.List<Vector2>();
+                for (int k = 0; k <= 6; k++)
+                {
+                    float t = Mathf.Lerp(-0.2f, 1.1f, k / 6f);
+                    arc.Add(a + new Vector2(Mathf.Cos(t), Mathf.Sin(t)) * 0.215f);
+                }
+                mb.Strip(arc, 0.19f, Art.Ink, -1, 0, default, false);
+                mb.Strip(arc, 0.11f, Art.Rope(level.ropes[x.under].color), -1, 0, default, false);
+            }
+            mb.ApplyTo(_knots);
         }
 
         private static void Post(MeshBuilder mb, Vector2 c, float radius, Color body, Color top)
@@ -196,6 +251,7 @@ namespace KnotLoose
         {
             if (_background) Destroy(_background);
             if (_posts) Destroy(_posts);
+            if (_knots) Destroy(_knots);
         }
     }
 }

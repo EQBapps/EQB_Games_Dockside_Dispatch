@@ -8,6 +8,7 @@
     "ropes": [
         {
             "color": 4,
+            "wet": 0,
             "cells": [
                 8,
                 2,
@@ -25,6 +26,7 @@
         },
         {
             "color": 1,
+            "wet": 0,
             "cells": [
                 8,
                 4,
@@ -52,6 +54,7 @@
         },
         {
             "color": 2,
+            "wet": 0,
             "cells": [
                 4,
                 1,
@@ -73,6 +76,7 @@
         },
         {
             "color": 2,
+            "wet": 0,
             "cells": [
                 4,
                 7,
@@ -92,6 +96,7 @@
         },
         {
             "color": 5,
+            "wet": 0,
             "cells": [
                 3,
                 3,
@@ -113,6 +118,7 @@
         },
         {
             "color": 3,
+            "wet": 0,
             "cells": [
                 5,
                 4,
@@ -130,6 +136,7 @@
         },
         {
             "color": 1,
+            "wet": 0,
             "cells": [
                 6,
                 10,
@@ -149,6 +156,7 @@
         },
         {
             "color": 5,
+            "wet": 0,
             "cells": [
                 3,
                 10,
@@ -168,35 +176,41 @@
             "x": 5,
             "y": 8,
             "top": 3,
-            "under": 6
+            "under": 6,
+            "tied": false
         },
         {
             "x": 7,
             "y": 9,
             "top": 3,
-            "under": 6
+            "under": 6,
+            "tied": false
         },
         {
             "x": 7,
             "y": 4,
             "top": 1,
-            "under": 0
+            "under": 0,
+            "tied": false
         },
         {
             "x": 5,
             "y": 3,
             "top": 1,
-            "under": 5
+            "under": 5,
+            "tied": false
         },
         {
             "x": 3,
             "y": 4,
             "top": 1,
-            "under": 4
+            "under": 4,
+            "tied": false
         }
     ],
     "pegs": [
         2,
         3
-    ]
+    ],
+    "hatches": []
 }

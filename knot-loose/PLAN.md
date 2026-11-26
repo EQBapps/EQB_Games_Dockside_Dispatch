@@ -104,7 +104,8 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ⬜ 🙋 Achievements (Play Games and Game Center): need the Play Games Services project in Play Console first.
 
 ### M7. Content and polish
-- ⬜ Elements: pegs, tied ropes, linked ropes (and the full solver), hatches, wet ropes, tarps, pulleys.
+- ✅ Elements, part 1 (`Core/LevelElements.cs`): pegs (8), tied ropes (16: a gold knot over the crossing; the first tap loosens it, no heart), hatches (36: colour gates in exit lanes, only where every lane through them is their colour), wet ropes (46: a move counter on the rope; at 0 it swells, costs a heart and starts again; long enough for a player who frees it early). Each arrives with Kamo's banner on an easier level; levels 1–40 re-baked; 4 new tests.
+- ⬜ Elements, part 2: linked ropes (25; needs the full-search solver), tarps (60), pulleys (75).
 - ⬜ 200 levels and 24 knots.
 - ✅ Logo with Kamo, app icon and TV banner; a vector Kamo for the in-game banner (`Tools/make_branding.py`, sources in `branding/knot-loose/`).
 - ⬜ Game scene polish (team, 26 Nov): richer deck and harbour around the board (water, boats, shadows, light), nicer rope ends and pull effects.

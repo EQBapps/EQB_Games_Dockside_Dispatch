@@ -12,6 +12,8 @@ namespace KnotLoose.Core
     {
         /// <summary>Index into the rope colours (each colour also has its own twist pattern).</summary>
         public int color;
+        /// <summary>Wet rope (from level 45): moves left before it swells and costs a heart (0 = dry).</summary>
+        public int wet;
         public int[] cells = Array.Empty<int>();
 
         public int Length => cells.Length / 2;
@@ -32,6 +34,8 @@ namespace KnotLoose.Core
     public class CrossingSpec
     {
         public int x, y, top, under;
+        /// <summary>Tied ropes (from level 15): the two ropes are knotted together here until a tap loosens the knot.</summary>
+        public bool tied;
         public Pt Cell => new Pt(x, y);
     }
 
@@ -53,6 +57,13 @@ namespace KnotLoose.Core
 
         public int PegCount => pegs.Length / 2;
         public Pt Peg(int i) => new Pt(pegs[i * 2], pegs[i * 2 + 1]);
+
+        /// <summary>Hatches (from level 35), flat x, y, colour triples: only ropes of the hatch's colour can slide through.</summary>
+        public int[] hatches = Array.Empty<int>();
+
+        public int HatchCount => hatches == null ? 0 : hatches.Length / 3;
+        public Pt Hatch(int i) => new Pt(hatches[i * 3], hatches[i * 3 + 1]);
+        public int HatchColor(int i) => hatches[i * 3 + 2];
 
         /// <summary>Null when the level follows every board rule, otherwise what is wrong with it.</summary>
         public string Validate()
@@ -112,6 +123,15 @@ namespace KnotLoose.Core
                 if (!In(p)) return $"peg off the board at {p}";
                 if (owners.ContainsKey(p)) return $"a rope runs through the peg at {p}";
             }
+            for (int i = 0; i < HatchCount; i++)
+            {
+                var h = Hatch(i);
+                if (!In(h)) return $"hatch off the board at {h}";
+                if (owners.ContainsKey(h)) return $"a rope runs through the hatch at {h}";
+            }
+            var tiedRopes = new HashSet<int>();
+            foreach (var x in crossings ?? new List<CrossingSpec>())
+                if (x.tied && (!tiedRopes.Add(x.top) || !tiedRopes.Add(x.under))) return $"a rope has two knots (at {x.Cell})";
             return null;
         }
 

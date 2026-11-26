@@ -27,6 +27,8 @@ namespace KnotLoose
         private float _focus;           // 0..1: gold ring (remote / keyboard cursor)
         private bool _shimmer;          // the "this one can move" hint
         private bool _onBollard = true;
+        private bool _wet;
+        private float _swell;           // 0..1: the wet rope just swelled (it fattens, then settles)
 
         public void Init(int index, RopePath path, int colorIndex, int sortingOrder)
         {
@@ -46,9 +48,21 @@ namespace KnotLoose
 
         public bool Focused { set => _focus = value ? 1 : 0; }
 
+        /// <summary>A wet rope (from level 46): bluer, with drops of water along it.</summary>
+        public bool Wet { set { if (_wet != value) { _wet = value; Rebuild(); } } }
+
+        /// <summary>The wet rope swelled: it fattens and flashes, then settles.</summary>
+        public IEnumerator Swell()
+        {
+            yield return Tween.Run(0.6f, e => { _swell = Mathf.Sin(e * Mathf.PI); _flash = 1f - e; Rebuild(); }, t => t);
+            _swell = 0;
+            _flash = 0;
+            Rebuild();
+        }
+
         private void Update()
         {
-            if (_shimmer || _flash > 0 || _focus > 0) Rebuild();
+            if (_shimmer || _flash > 0 || _focus > 0 || _swell > 0) Rebuild();
         }
 
         private void Rebuild()
@@ -61,6 +75,8 @@ namespace KnotLoose
             if (_flash > 0) ink = Color.Lerp(ink, Art.Red, _flash * (0.5f + 0.5f * Mathf.Sin(Time.time * 30f)));
             if (_shimmer && !MotionPrefs.Reduced)
                 color = Color.Lerp(color, Color.white, 0.25f * (0.5f + 0.5f * Mathf.Sin(Time.time * 4f)));
+            if (_wet) color = Color.Lerp(color, Art.Hex("3B8FD9"), 0.28f);
+            float fat = 1f + 0.35f * _swell;
             float a = _fade;
 
             // Soft shadow on the deck (and on any rope underneath), then the ink outline, then the coloured body.
@@ -72,7 +88,7 @@ namespace KnotLoose
                 _mb.Strip(_slice, Art.InkWidth + 0.34f, Art.WithAlpha(Art.Ink, 0.9f * a), -1);
                 _mb.Strip(_slice, Art.InkWidth + 0.26f, Art.WithAlpha(UiFactory.FocusColor, pulse * a), -1);
             }
-            _mb.Strip(_slice, Art.InkWidth, Art.WithAlpha(ink, a), -1);
+            _mb.Strip(_slice, Art.InkWidth * fat, Art.WithAlpha(ink, a), -1);
             if (_onBollard)
             {
                 // The tail's loop round its bollard (the bollard itself is drawn by the board, above every rope).
@@ -80,7 +96,18 @@ namespace KnotLoose
                 _mb.Ring(tail, Art.BollardRadius * 0.85f, Art.BollardRadius + 0.13f, Art.WithAlpha(ink, a));
                 _mb.Ring(tail, Art.BollardRadius, Art.BollardRadius + 0.08f, Art.WithAlpha(color, a));
             }
-            _mb.Strip(_slice, Art.BodyWidth, Art.WithAlpha(color, a), ColorIndex % Art.Ropes.Length, _offset);
+            _mb.Strip(_slice, Art.BodyWidth * fat, Art.WithAlpha(color, a), ColorIndex % Art.Ropes.Length, _offset);
+            if (_wet)
+            {
+                // Drops of water along the rope.
+                for (float s = 0.35f; s < len - 0.2f; s += 0.75f)
+                {
+                    var p = Path.At(_offset + s) + new Vector2(0.03f, 0.05f);
+                    _mb.Disc(p, 0.085f, Art.WithAlpha(Art.Ink, 0.8f * a), 12);
+                    _mb.Disc(p, 0.06f, Art.WithAlpha(Art.Hex("BFE6FF"), a), 12);
+                    _mb.Disc(p + new Vector2(-0.02f, 0.02f), 0.022f, Art.WithAlpha(Color.white, a), 8);
+                }
+            }
 
             // Arrowhead at the tip, pointing along the rope.
             var tip = _slice[_slice.Count - 1];

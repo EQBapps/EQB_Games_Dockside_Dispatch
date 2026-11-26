@@ -8,6 +8,7 @@
     "ropes": [
         {
             "color": 5,
+            "wet": 0,
             "cells": [
                 2,
                 6,
@@ -25,6 +26,7 @@
         },
         {
             "color": 0,
+            "wet": 0,
             "cells": [
                 5,
                 2,
@@ -42,6 +44,7 @@
         },
         {
             "color": 3,
+            "wet": 0,
             "cells": [
                 4,
                 7,
@@ -67,6 +70,7 @@
         },
         {
             "color": 4,
+            "wet": 0,
             "cells": [
                 3,
                 6,
@@ -86,6 +90,7 @@
         },
         {
             "color": 2,
+            "wet": 0,
             "cells": [
                 3,
                 4,
@@ -103,26 +108,31 @@
             "x": 2,
             "y": 2,
             "top": 1,
-            "under": 0
+            "under": 0,
+            "tied": false
         },
         {
             "x": 4,
             "y": 2,
             "top": 2,
-            "under": 1
+            "under": 1,
+            "tied": false
         },
         {
             "x": 4,
             "y": 6,
             "top": 3,
-            "under": 2
+            "under": 2,
+            "tied": false
         },
         {
             "x": 2,
             "y": 5,
             "top": 4,
-            "under": 0
+            "under": 0,
+            "tied": false
         }
     ],
-    "pegs": []
+    "pegs": [],
+    "hatches": []
 }

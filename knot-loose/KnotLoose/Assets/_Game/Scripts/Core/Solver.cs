@@ -58,42 +58,36 @@ namespace KnotLoose.Core
         /// <summary>
         /// Estimated share of casual players who clear the level without running out of hearts. The simulated player
         /// taps ropes that look free (nothing on top of them), but doesn't check exit lanes; after a blocked pull they
-        /// don't try that rope again until something on the board changes.
+        /// don't try that rope again until something on the board changes. Knots, hatches and wet ropes play out by the
+        /// game's own rules (<see cref="GameSession"/>).
         /// </summary>
         public static double CasualWinRate(Board board, int runs = 400, int seed = 1, int hearts = GameSession.MaxHearts)
         {
             var rng = new Random(seed);
-            var onDeck = new bool[board.RopeCount];
             var tried = new bool[board.RopeCount];
             var candidates = new List<int>();
             int wins = 0;
             for (int run = 0; run < runs; run++)
             {
-                for (int i = 0; i < onDeck.Length; i++) { onDeck[i] = true; tried[i] = false; }
-                int remaining = onDeck.Length, left = hearts;
-                while (remaining > 0 && left > 0)
+                var s = new GameSession(board);
+                Array.Clear(tried, 0, tried.Length);
+                while (!s.Won && s.Hearts > 0 && s.Hearts > GameSession.MaxHearts - hearts)
                 {
                     candidates.Clear();
-                    for (int r = 0; r < onDeck.Length; r++)
-                        if (onDeck[r] && !tried[r] && board.LooksFree(r, onDeck)) candidates.Add(r);
+                    for (int r = 0; r < s.OnDeck.Length; r++)
+                        if (s.OnDeck[r] && !tried[r] && board.LooksFree(r, s.OnDeck)) candidates.Add(r);
                     if (candidates.Count == 0)
-                        for (int r = 0; r < onDeck.Length; r++)
-                            if (onDeck[r] && !tried[r]) candidates.Add(r);
+                        for (int r = 0; r < s.OnDeck.Length; r++)
+                            if (s.OnDeck[r] && !tried[r]) candidates.Add(r);
                     if (candidates.Count == 0) break;
                     int pick = candidates[rng.Next(candidates.Count)];
-                    if (board.CanPull(pick, onDeck))
+                    switch (s.Pull(pick))
                     {
-                        onDeck[pick] = false;
-                        remaining--;
-                        Array.Clear(tried, 0, tried.Length);
-                    }
-                    else
-                    {
-                        left--;
-                        tried[pick] = true;
+                        case PullResult.Pulled: Array.Clear(tried, 0, tried.Length); break;
+                        case PullResult.Blocked: tried[pick] = true; break;
                     }
                 }
-                if (remaining == 0) wins++;
+                if (s.Won) wins++;
             }
             return (double)wins / runs;
         }

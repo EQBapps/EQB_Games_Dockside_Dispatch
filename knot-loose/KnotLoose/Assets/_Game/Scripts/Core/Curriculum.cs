@@ -13,6 +13,11 @@ namespace KnotLoose.Core
         public const int HintUntil = 19;
         /// <summary>Pegs (GDD: "Mechanics and when they arrive").</summary>
         public const int PegsFrom = 8;
+        /// <summary>Tied ropes, hatches and wet ropes (GDD: "Mechanics and when they arrive"; <see cref="LevelElements"/>).</summary>
+        public const int TiesFrom = 16, HatchesFrom = 36, WetFrom = 46;   // the GDD table says 15, 35, 45: all Hard levels, so one later
+
+        /// <summary>The level that brings in a new element, and the one after it, are a little easier.</summary>
+        public static bool Introduces(int level) => level == PegsFrom || level == TiesFrom || level == HatchesFrom || level == WetFrom;
 
         public static readonly string[] Ports = { "Seto Harbour", "Lantern Bay", "Kujira Point", "Hoshi Reef" };
 
@@ -72,6 +77,7 @@ namespace KnotLoose.Core
             double centre = 0.5 + 0.45 * Math.Exp(-level / 30.0);
             if (IsHard(level)) centre -= 0.15;
             else if (KnotIndex(level) >= 0) centre += 0.05;   // the knot level is the reward, not the wall
+            if (Introduces(level) || Introduces(level - 1)) centre += 0.1;   // a new element comes on an easy level
             return Math.Max(0.25, centre);
         }
 
@@ -103,6 +109,7 @@ namespace KnotLoose.Core
                 {
                     var data = LevelGenerator.Generate(p, level * 1000 + relax * 100 + i);
                     if (data == null) continue;
+                    LevelElements.Add(data, level, level * 1000 + relax * 100 + i);
                     var board = new Board(data);
                     if (!Solver.Solve(board).Solvable) continue;   // can't happen by construction: belt and braces
                     double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);

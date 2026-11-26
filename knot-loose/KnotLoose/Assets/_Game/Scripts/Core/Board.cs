@@ -11,6 +11,8 @@ namespace KnotLoose.Core
         LaneRope,
         /// <summary>A bollard or peg is in the exit lane.</summary>
         LanePost,
+        /// <summary>A hatch of another colour is in the exit lane.</summary>
+        LaneHatch,
     }
 
     public readonly struct Block
@@ -42,6 +44,10 @@ namespace KnotLoose.Core
 
         private readonly int[,] _first, _second;   // the ropes in each cell (-1: none)
         private readonly bool[,] _post;            // bollards (every rope's tail) and pegs
+        private readonly int[,] _hatch;            // hatch colour + 1 (0: none)
+
+        /// <summary>The tied crossing on each rope (-1: none), as an index into the level's crossings.</summary>
+        public readonly int[] TieOf;
 
         public Board(LevelData level)
         {
@@ -56,6 +62,9 @@ namespace KnotLoose.Core
             _first = new int[Width, Height];
             _second = new int[Width, Height];
             _post = new bool[Width, Height];
+            _hatch = new int[Width, Height];
+            TieOf = new int[RopeCount];
+            for (int r = 0; r < RopeCount; r++) TieOf[r] = -1;
             for (int x = 0; x < Width; x++)
             for (int y = 0; y < Height; y++)
                 _first[x, y] = _second[x, y] = -1;
@@ -83,6 +92,13 @@ namespace KnotLoose.Core
                 var p = level.Peg(i);
                 _post[p.X, p.Y] = true;
             }
+            for (int i = 0; i < level.HatchCount; i++)
+            {
+                var h = level.Hatch(i);
+                _hatch[h.X, h.Y] = level.HatchColor(i) + 1;
+            }
+            for (int i = 0; i < level.crossings.Count; i++)
+                if (level.crossings[i].tied) TieOf[level.crossings[i].top] = TieOf[level.crossings[i].under] = i;
 
             var crossingAt = new Dictionary<Pt, CrossingSpec>();
             foreach (var c in level.crossings) crossingAt[c.Cell] = c;
@@ -96,6 +112,9 @@ namespace KnotLoose.Core
 
         /// <summary>A bollard or peg stands in this cell. They stay after their rope has gone.</summary>
         public bool IsPost(Pt p) => _post[p.X, p.Y];
+
+        /// <summary>The colour of the hatch in a cell (-1: no hatch).</summary>
+        public int HatchAt(Pt p) => _hatch[p.X, p.Y] - 1;
 
         public bool IsPeg(Pt p)
         {
@@ -122,6 +141,13 @@ namespace KnotLoose.Core
                 {
                     ok = false;
                     blocks?.Add(new Block(BlockKind.LanePost, -1, cell));
+                    break;
+                }
+                int hatch = _hatch[cell.X, cell.Y] - 1;
+                if (hatch >= 0 && hatch != Level.ropes[rope].color)
+                {
+                    ok = false;
+                    blocks?.Add(new Block(BlockKind.LaneHatch, -1, cell));
                     break;
                 }
                 int a = _first[cell.X, cell.Y], b = _second[cell.X, cell.Y];
