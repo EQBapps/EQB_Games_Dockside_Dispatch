@@ -69,11 +69,12 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Sound effects: swish rising up a scale with each rope freed, pop, twang, horn and jingle (synthesised, `Tools/make_sfx.py`).
 - ✅ Analytics events: level start, complete and fail, blocked pulls, boosters, coins. GameAnalytics keys for Android are in; ⬜ 🙋 iOS keys.
 - ✅ Layout check captures at every target size (`captures/`).
-- ✅ Android test build (APK) for the team's phones (`Builds/Android/KnotLoose-0.1.0-1-testtools.apk`). ⬜ Try it on a phone and a TV.
+- ✅ Android test build (APK) for the team's phones (`Builds/Android/KnotLoose-0.1.0-1-testtools.apk`): tested on a phone by the team (26 Nov), looks good. ⬜ Try it on a TV.
 
 ### M4. Prototype A test
-- ⬜ 🙋 Play Console app (internal testing) and the store listing draft.
-- ⬜ 10+ ad creatives, captured from the build (Dockside's promo-video pipeline).
+- ⬜ 🙋 Play Console app (open testing, so it has an early-access store page). ✅ Store listing draft (`store/`): title, short and full descriptions (launch and early access), feature graphic, 6 captioned phone screenshots.
+- ✅ 11 ad creatives from the build (`store/ads/`, `Tools/promo/rec.py` + `make_ads.py`, adapted from Dockside): 6 hooks (top rope, fail, bowline, learn, hard, satisfying) in 9:16 and 1:1, plus a 16:9 listing video. The test plan is in `store/README.md`.
+- ⬜ A playable ad (an HTML5 level), if the video CTRs come in close to the bar.
 - ⬜ 🙋 US CPI/CTR campaign (about US$500) and a low-cost-market retention campaign (US$500–1,500).
 - ⬜ Go / no-go on the Prototype A pass bar.
 
@@ -98,6 +99,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ⬜ Elements: pegs, tied ropes, linked ropes (and the full solver), hatches, wet ropes, tarps, pulleys.
 - ⬜ 200 levels and 24 knots.
 - ✅ Logo with Kamo, app icon and TV banner; a vector Kamo for the in-game banner (`Tools/make_branding.py`, sources in `branding/knot-loose/`).
+- ⬜ Game scene polish (team, 26 Nov): richer deck and harbour around the board (water, boats, shadows, light), nicer rope ends and pull effects.
 - ⬜ 🙋 Final Kamo art (6 expressions, 3 outfits).
 - ⬜ 🙋 Music: one theme per port and a lesson theme.
 - ⬜ Japanese localisation. 🙋 Native-speaker review.
