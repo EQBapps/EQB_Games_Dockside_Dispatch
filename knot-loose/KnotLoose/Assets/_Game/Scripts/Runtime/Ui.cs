@@ -63,7 +63,7 @@ namespace KnotLoose
         {
             var rt = UiFactory.Rect("Icon_" + kind, parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, new Vector2(size, size));
             var img = rt.gameObject.AddComponent<Image>();
-            var tex = Resources.Load<Texture2D>("UI/" + kind);
+            var tex = Resources.Load<Texture2D>("UI/" + Cosmetics.Resolve(kind));
             if (tex != null) img.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             img.color = color;
             img.raycastTarget = false;
@@ -109,6 +109,16 @@ namespace KnotLoose
 
         public static RectTransform RootOf(Component c) => (RectTransform)c.transform.parent;
 
+        /// <summary>A short message in a pill near the bottom of <paramref name="parent"/> that fades after a couple of seconds.</summary>
+        public static void Toast(Transform parent, string message)
+        {
+            var fill = InkPanel("Toast", parent, Art.Ink);
+            var root = RootOf(fill);
+            Place(root, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 220), new Vector2(Mathf.Min(900, 40 + message.Length * 22), 100));
+            Text("Text", fill.transform, message, 34, Color.white);
+            root.gameObject.AddComponent<ToastFade>();
+        }
+
         /// <summary>Scales in from a little smaller with a slight overshoot (skipped with Reduce Motion).</summary>
         public static IEnumerator PopIn(Transform t, float duration = 0.25f)
         {
@@ -141,6 +151,26 @@ namespace KnotLoose
             var shift = new Vector2(0, down ? -Ui.ShadowDrop * 0.7f : 0);
             _border.anchoredPosition = shift;
             _fill.anchoredPosition = shift;
+        }
+    }
+
+    /// <summary>Holds a toast for a moment, fades it out and removes it.</summary>
+    public class ToastFade : MonoBehaviour
+    {
+        private float _t;
+        private CanvasGroup _group;
+
+        private void Awake()
+        {
+            _group = gameObject.AddComponent<CanvasGroup>();
+            _group.blocksRaycasts = false;
+        }
+
+        private void Update()
+        {
+            _t += Time.unscaledDeltaTime;
+            _group.alpha = _t < 2f ? 1f : Mathf.Clamp01(1f - (_t - 2f) / 0.4f);
+            if (_t > 2.4f) Destroy(gameObject);
         }
     }
 }

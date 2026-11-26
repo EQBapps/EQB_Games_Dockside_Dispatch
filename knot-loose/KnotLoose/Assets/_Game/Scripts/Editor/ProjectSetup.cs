@@ -18,8 +18,8 @@ namespace KnotLoose.EditorTools
         public const string CompanyName = "EQB Business Solutions";
         public const string ProductName = "Knot Loose";
         public const string BundleId = "com.eqbbusiness.knotloose";
-        public const string Version = "0.1.0";
-        public const int BuildNumber = 1;   // Android version code and iOS build number: up by one for every upload
+        public const string Version = "0.2.0";
+        public const int BuildNumber = 2;   // Android version code and iOS build number: up by one for every upload
 
         // LevelPlay (ads): Knot Loose's own apps. Empty = ads stay off on that platform.
         public const string LevelPlayAppKey = "29ecd9ccd";   // LevelPlay dashboard > Apps > Knot Loose (Android)
@@ -87,12 +87,55 @@ namespace KnotLoose.EditorTools
             ConfigureGameAnalytics();
             ConfigureBigScreensAndTv();
             ConfigureIos();
+            ConfigureNotifications();
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[KnotLoose] Project setup complete: scene {ScenePath}, bundle id {BundleId}, {Version} ({BuildNumber}).");
         }
 
         /// <summary>Boot splash: the EQB Games logo, then the game's logo, on the ink background; and the app icon (when the art exists).</summary>
+        private const string NotificationSmallIconPath = "Assets/_Game/Branding/Notification_Small.png";
+        private const string NotificationLargeIconPath = "Assets/_Game/Branding/Notification_Large.png";
+
+        /// <summary>
+        /// Mobile Notifications settings for Android: inexact scheduling (no exact-alarm permission, which Play restricts),
+        /// reminders restored after a phone restart, and the status-bar / large icons (Tools/make_notification_icons.py).
+        /// </summary>
+        [MenuItem("KnotLoose/Configure Notifications")]
+        public static void ConfigureNotifications()
+        {
+            Unity.Notifications.NotificationSettings.AndroidSettings.ExactSchedulingOption = 0;
+            Unity.Notifications.NotificationSettings.AndroidSettings.RescheduleOnDeviceRestart = true;
+            Unity.Notifications.NotificationSettings.iOSSettings.RequestAuthorizationOnAppLaunch = false;   // we ask in context, not at launch
+            Unity.Notifications.NotificationSettings.AndroidSettings.ClearDrawableResources();
+            foreach (var (path, id, type) in new[]
+                     {
+                         (NotificationSmallIconPath, Notifications.SmallIcon, Unity.Notifications.NotificationIconType.Small),
+                         (NotificationLargeIconPath, Notifications.LargeIcon, Unity.Notifications.NotificationIconType.Large),
+                     })
+            {
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+                {
+                    bool dirty = !ti.isReadable || ti.mipmapEnabled || ti.textureCompression != TextureImporterCompression.Uncompressed ||
+                                 ti.textureType != TextureImporterType.Default || !ti.alphaIsTransparency;
+                    if (dirty)
+                    {
+                        ti.textureType = TextureImporterType.Default;
+                        ti.isReadable = true;
+                        ti.mipmapEnabled = false;
+                        ti.alphaIsTransparency = true;
+                        ti.textureCompression = TextureImporterCompression.Uncompressed;
+                        ti.SaveAndReimport();
+                    }
+                }
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex == null) { Debug.LogWarning($"[KnotLoose] Notification icon not found at {path}."); continue; }
+                Unity.Notifications.NotificationSettings.AndroidSettings.AddDrawableResource(id, tex, type);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[KnotLoose] Notifications: inexact scheduling, reschedule on restart, icons " + Notifications.SmallIcon + "/" + Notifications.LargeIcon + ".");
+        }
+
         [MenuItem("KnotLoose/Configure Splash and Icon")]
         public static void ConfigureSplash()
         {

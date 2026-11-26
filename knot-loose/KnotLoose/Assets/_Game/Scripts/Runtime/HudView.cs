@@ -270,7 +270,7 @@ namespace KnotLoose
         {
             _bannerTitle.text = title;
             _bannerBody.text = body;
-            var tex = Resources.Load<Texture2D>("UI/" + kamo);
+            var tex = Resources.Load<Texture2D>("UI/" + Cosmetics.Resolve(kamo));
             if (tex) _kamo.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
             bool was = _bannerShown;
             _bannerShown = true;

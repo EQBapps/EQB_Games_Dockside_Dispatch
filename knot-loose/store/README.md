@@ -48,6 +48,17 @@ is what the test compares:
 `v` = 9:16 (TikTok, Reels, Shorts, Google App campaigns), `s` = 1:1 (Facebook and Instagram feeds), `l` = 16:9.
 The end card says "Free on Google Play": only run them once the early-access listing is live.
 
+## In-app products (Play Console > Monetise > Products > In-app products)
+
+Play only lets you add products once a build that uses billing has been uploaded (any track; internal testing is fine).
+
+| Product ID | Name | Type | Price | What it gives |
+|---|---|---|---|---|
+| `premium_unlock` | No ads | One-time, non-consumable (managed product) | US$3.99 | No ads between levels; on TV, every level after the first port |
+| `starter_bundle` | Starter bundle | One-time, non-consumable (managed product) | US$1.99 | 500 coins, 3 of each booster, the Captain's Brass rope style |
+
+The IDs must match exactly. Set each product **Active**. App Store Connect gets the same two IDs as non-consumables later.
+
 ## The test, step by step
 
 1. **Play Console** (needs you): create the app *Knot Loose*, package `com.eqbbusiness.knotloose`.

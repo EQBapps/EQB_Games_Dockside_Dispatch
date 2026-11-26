@@ -89,11 +89,19 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ⬜ Test against the Prototype B pass bar.
 
 ### M6. Meta game and monetisation
-- ⬜ Harbour map, chapters, Knot Log, daily knot and streak.
-- ⬜ Coins, shop, rope styles, Kamo outfits.
-- ⬜ 🙋 LevelPlay apps (Android and iOS) and ad unit IDs; gambling categories blocked in every network.
-- ⬜ 🙋 No-ads and starter-bundle products in Play Console and App Store Connect.
-- ⬜ Reminders, review prompt, achievements (Play Games and Game Center).
+- ✅ Harbour home screen (`HarbourScreen.cs`): the harbour view (sky, islands, sea, a sailing boat, the pier), logo, coins, the current port's card (levels cleared, knots learned), Play with the level number, the daily knot and the Knot Log. Returning players start here; new players go straight to level 1. Pause has Harbour and Settings.
+- ✅ Knot Log (`KnotLogScreen.cs`): a tab per port, 6 knot cards each with the diagram once learned, names, the Mastered stamp and best time; "Untie it on level N" for the rest. A knot's page is its lesson with Tie from memory.
+- ✅ From memory Tie-it: rings only, Show path (then no Mastered stamp), stars (3 = no wrong lanes and tight first time), best time, Mastered stamp +25 coins.
+- ✅ Daily knot: once a day, one of the learned knots, rings only; +20 coins plus 5 a day of streak (up to day 7).
+- ⬜ Weekly league, chapter rewards (rope styles, Kamo outfits), a full harbour map of the four ports.
+- ✅ Shop (`ShopScreen.cs`): Deals (No ads, starter bundle, Restore), Boosters for coins, Ropes, Kamo.
+- ✅ Rope styles (7 palettes, each colour keeping its twist pattern) and Kamo outfits (raincoat, festival yukata, captain's coat; `Tools/make_branding.py outfits`): each port's 6 knots unlock its rope style and outfit, or buy them with coins; Captain's Brass only in the starter bundle (`Cosmetics.cs`).
+- ⬜ Weekly league: needs a small server for the leaderboard; after soft launch.
+- ✅ Ads in play (Android keys in): rewarded video for the second chance and for an empty booster (or coins); interstitials after a won level from level 10, at most every 2 levels and 5 minutes, never after a knot level, lesson or Tie-it, never on TV or with No ads. EU/UK consent card before any ads load; Settings has personalised ads and "don't sell or share". ⬜ 🙋 iOS LevelPlay app; gambling categories blocked in every network.
+- ✅ Review prompt (fixed: it pointed at Dockside's Java class), after the 6th cleared level.
+- ✅ Purchases in the game (Unity IAP): `premium_unlock` (No ads; on TV it unlocks the game) and `starter_bundle` (500 coins, 3 of each booster, Captain's Brass). ✅ Both active in Play Console (26 Nov; icons `branding/knot-loose/product_*_1024.png`). ⬜ Test purchases with license testers on the internal track. ⬜ 🙋 App Store Connect.
+- ✅ Reminders (`Notifications.cs`): our own opt-in card after the 5th and 15th wins, then the system permission; three nudges at 1, 3 and 7 days, 11:00–20:00 only; Settings switch; Knot Loose's own notification icons (`Tools/make_notification_icons.py`; the copied settings pointed at Dockside's icons).
+- ⬜ 🙋 Achievements (Play Games and Game Center): need the Play Games Services project in Play Console first.
 
 ### M7. Content and polish
 - ⬜ Elements: pegs, tied ropes, linked ropes (and the full solver), hatches, wet ropes, tarps, pulleys.

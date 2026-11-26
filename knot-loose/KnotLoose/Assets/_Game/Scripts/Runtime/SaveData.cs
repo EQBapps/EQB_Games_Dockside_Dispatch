@@ -49,6 +49,50 @@ namespace KnotLoose
             PlayerPrefs.Save();
         }
 
+        /// <summary>Tied from memory with 3 stars (the gold Mastered stamp in the Knot Log).</summary>
+        public static bool KnotMastered(int knot) => PlayerPrefs.GetInt(KnotKey + knot + ".mastered", 0) == 1;
+
+        public static void SetKnotMastered(int knot)
+        {
+            PlayerPrefs.SetInt(KnotKey + knot + ".mastered", 1);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Best Tie-it time from memory, in seconds (0: none yet).</summary>
+        public static int KnotBestTime(int knot) => PlayerPrefs.GetInt(KnotKey + knot + ".best", 0);
+
+        public static void SetKnotBestTime(int knot, int seconds)
+        {
+            PlayerPrefs.SetInt(KnotKey + knot + ".best", seconds);
+            PlayerPrefs.Save();
+        }
+
+        public static int KnotsLearned()
+        {
+            int n = 0;
+            for (int k = 0; k < Curriculum.Knots; k++) if (KnotLearned(k)) n++;
+            return n;
+        }
+
+        /// <summary>The daily knot: the day it was last tied (yyyyMMdd, local time) and the streak of days in a row.</summary>
+        public static int DailyDay
+        {
+            get => PlayerPrefs.GetInt("kl.daily.day", 0);
+            set { PlayerPrefs.SetInt("kl.daily.day", value); PlayerPrefs.Save(); }
+        }
+
+        public static int DailyStreak
+        {
+            get => PlayerPrefs.GetInt("kl.daily.streak", 0);
+            set { PlayerPrefs.SetInt("kl.daily.streak", value); PlayerPrefs.Save(); }
+        }
+
+        public static int Today => int.Parse(System.DateTime.Now.ToString("yyyyMMdd"));
+        public static int Yesterday => int.Parse(System.DateTime.Now.AddDays(-1).ToString("yyyyMMdd"));
+
+        /// <summary>The streak as it stands today: it is broken once a whole day has been missed.</summary>
+        public static int LiveStreak => DailyDay == Today || DailyDay == Yesterday ? DailyStreak : 0;
+
         /// <summary>The booster the player has fewest of (Peek first on a tie: it is the first one introduced).</summary>
         public static BoosterType FewestBooster()
         {

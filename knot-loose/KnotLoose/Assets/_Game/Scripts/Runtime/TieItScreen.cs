@@ -24,7 +24,11 @@ namespace KnotLoose
     /// </summary>
     public class TieItScreen : MonoBehaviour
     {
-        public enum Mode { Guided, Memory }
+        /// <summary>
+        /// Guided: after the knot level, with the dotted guide. Memory: from the Knot Log, rings only (the guide can be
+        /// switched on, but then there's no Mastered stamp). Daily: the daily knot, rings only, coins and the streak.
+        /// </summary>
+        public enum Mode { Guided, Memory, Daily }
         private enum Phase { Tie, Pull, Done }
 
         private const float LaneStop = 0.55f;    // the end waits this far before a crossing until a lane is picked
@@ -35,7 +39,10 @@ namespace KnotLoose
         private KnotView _view;
         private Mode _mode;
         private Action<bool> _onDone;
+        private string _doneLabel;
         private Phase _phase = Phase.Tie;
+        private bool _guideUsed;          // Memory: the player switched the guide on
+        private int _pullFails;
 
         private float _s;                 // how far the working end has got (arc length)
         private int _step;
@@ -52,19 +59,21 @@ namespace KnotLoose
         private bool _holding;
 
         // UI
-        private RectTransform _banner, _skip, _tapToggle, _meter, _overChip, _underChip, _hintRoot;
+        private RectTransform _banner, _skip, _tapToggle, _meter, _overChip, _underChip, _hintRoot, _pathButton;
         private Text _bannerTitle, _bannerBody, _hint, _tapLabel;
         private Image _kamo;
         private RectTransform _meterFill, _meterNeedle;
         private Rect _knotArea;
 
-        public static TieItScreen Open(Camera cam, KnotDef def, Mode mode, Action<bool> onDone)
+        /// <summary>Opens Tie-it. <paramref name="onDone"/> gets true when the knot was tied, false when the player left.</summary>
+        public static TieItScreen Open(Camera cam, KnotDef def, Mode mode, Action<bool> onDone, string doneLabel = "Next level")
         {
             var stage = KnotStage.Create("Tie-it", cam);
             var screen = stage.gameObject.AddComponent<TieItScreen>();
             screen._stage = stage;
             screen._mode = mode;
             screen._onDone = onDone;
+            screen._doneLabel = doneLabel;
             screen.Build(def);
             return screen;
         }
@@ -115,7 +124,19 @@ namespace KnotLoose
 
             var skip = Ui.InkButton("Skip", safe, Art.Panel, Skip);
             _skip = (RectTransform)skip.transform;
-            Ui.Text("Label", _skip.Find("Fill"), "Skip", 40, Art.Ink);
+            Ui.Text("Label", _skip.Find("Fill"), _mode == Mode.Guided ? "Skip" : "Back", 40, Art.Ink);
+
+            // From memory: the guide can be shown, at the cost of the Mastered stamp.
+            var path = Ui.InkButton("ShowPath", safe, Art.Panel, () =>
+            {
+                _guideUsed = true;
+                _view.ShowGuide = true;
+                _pathButton.gameObject.SetActive(false);
+                Analytics.Event("tieit_show_path", ("knot", _g.Def.Info.Name));
+            });
+            _pathButton = (RectTransform)path.transform;
+            Ui.Text("Label", _pathButton.Find("Fill"), "Show path", 32, Art.Ink);
+            _pathButton.gameObject.SetActive(_mode == Mode.Memory);
 
             var toggle = Ui.InkButton("TapMode", safe, Art.Panel, () =>
             {
@@ -180,6 +201,11 @@ namespace KnotLoose
                 Ui.Place(_skip, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(cw * 0.5f - skipW * 0.5f, -m), new Vector2(skipW, 110));
                 Ui.Place(_tapToggle, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-cw * 0.5f + 160, m), new Vector2(320, bottomH - 10));
                 Ui.Place(_hintRoot, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(160 + 20, m), new Vector2(cw - 360, bottomH));
+                if (_mode == Mode.Memory)
+                {
+                    Ui.Place(_pathButton, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(cw * 0.5f - 140, m), new Vector2(280, bottomH - 10));
+                    Ui.Place(_hintRoot, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, m), new Vector2(cw - 680, bottomH));
+                }
                 Ui.Place(_meter, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-(W - cw) * 0.5f - 10, -40), new Vector2(84, Mathf.Min(620, H * 0.4f)));
                 float top = m + 240 + 30, bottom = m + bottomH + 30;
                 _knotArea = Area(new Rect((W - cw) * 0.5f, bottom, cw - 110, H - top - bottom));
@@ -190,6 +216,7 @@ namespace KnotLoose
                 Ui.Place(_banner, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m), new Vector2(colW, 300));
                 KnotStage.LayoutBanner(_banner, _bannerTitle, _bannerBody, _kamo, colW, 300);
                 Ui.Place(_skip, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -(m + 300 + 30)), new Vector2(200, 110));
+                Ui.Place(_pathButton, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m + 230, -(m + 300 + 30)), new Vector2(260, 110));
                 Ui.Place(_tapToggle, new Vector2(0, 0), new Vector2(0, 0), new Vector2(m, m), new Vector2(colW, bottomH - 10));
                 Ui.Place(_hintRoot, new Vector2(0, 0), new Vector2(0, 0), new Vector2(m, m + bottomH + 10), new Vector2(colW, 200));
                 Ui.Place(_meter, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-m - 20, -20), new Vector2(84, H * 0.55f));
@@ -213,10 +240,12 @@ namespace KnotLoose
             var def = _g.Def;
             if (_phase == Phase.Tie)
             {
-                _bannerTitle.text = $"STEP {_step + 1} OF {def.Steps.Count}  ·  {def.Info.Name.ToUpperInvariant()}";
-                _bannerBody.text = def.Steps[_step].Text;
+                string where = _mode == Mode.Daily ? "DAILY KNOT" : _mode == Mode.Memory ? "FROM MEMORY" : def.Info.Name.ToUpperInvariant();
+                _bannerTitle.text = $"STEP {_step + 1} OF {def.Steps.Count}  ·  {where}";
+                _bannerBody.text = _mode == Mode.Guided ? def.Steps[_step].Text : $"{def.Info.Name}: {def.Steps[_step].Text}";
                 KnotStage.SetKamo(_kamo, "kamo_happy");
-                _hint.text = TapMode ? $"{NavInput.Tap} to move the end on." : "Drag the glowing end along the dots.";
+                _hint.text = TapMode ? $"{NavInput.Tap} to move the end on."
+                    : _view.ShowGuide ? "Drag the glowing end along the dots." : "Drag the glowing end on to the next ring.";
             }
             _tapLabel.text = TapMode && NavInput.NavMode ? "Remote: tap mode" : _tapMode ? "Tap mode: on" : "Tap mode: off";
         }
@@ -457,6 +486,7 @@ namespace KnotLoose
             _holding = false;
             if (_tension >= GreenFrom && _tension <= GreenTo) { StartCoroutine(Cinch()); return; }
             bool loose = _tension < GreenFrom;
+            _pullFails++;
             Sfx.Play("blocked", 0.5f);
             Haptics.Heavy();
             _bannerBody.text = loose ? "Too loose! Pull a little longer." : "It slipped! Let go a little sooner.";
@@ -494,24 +524,76 @@ namespace KnotLoose
         {
             var def = _g.Def;
             var info = def.Info;
-            int seconds = Mathf.RoundToInt(Time.time - _started);
-            Analytics.Event("tieit_complete", ("knot", info.Name), ("mode", _mode.ToString()), ("wrong_lanes", _wrong), ("seconds", seconds));
+            int seconds = Mathf.Max(1, Mathf.RoundToInt(Time.time - _started));
+            // From memory and daily: 3 stars = no wrong lanes and pulled tight first time; 2 = up to 2 wrong lanes; 1 = tied.
+            // With the guide switched on, at most 2.
+            int stars = _wrong == 0 && _pullFails == 0 ? 3 : _wrong <= 2 ? 2 : 1;
+            if (_guideUsed) stars = Mathf.Min(stars, 2);
+            Analytics.Event("tieit_complete", ("knot", info.Name), ("mode", _mode.ToString()), ("wrong_lanes", _wrong), ("seconds", seconds), ("stars", stars));
 
-            var card = CardView.Open(_stage.Safe, "KNOT TIED!", Art.Red);
+            var card = CardView.Open(_stage.Safe, _mode == Mode.Daily ? "DAILY KNOT TIED!" : "KNOT TIED!", Art.Red);
+            if (_mode != Mode.Guided) card.AddStars(stars);
             card.AddText($"You tied the {info.Name} ({info.Japanese}).", 38, Art.Ink, 110);
-            bool first = !SaveData.KnotLearned(def.Knot);
-            if (first && _mode == Mode.Guided)
+            switch (_mode)
             {
-                SaveData.SetKnotLearned(def.Knot);
-                var booster = SaveData.FewestBooster();
-                SaveData.Coins += Monetization.TieItCoins;
-                SaveData.SetBoosters(booster, SaveData.Boosters(booster) + 1);
-                Analytics.Coins(true, Monetization.TieItCoins, "reward", "tieit");
-                card.AddText($"+{Monetization.TieItCoins} coins   ·   +1 {booster}", 38, Art.Blue);
+                case Mode.Guided:
+                    if (!SaveData.KnotLearned(def.Knot))
+                    {
+                        SaveData.SetKnotLearned(def.Knot);
+                        var booster = SaveData.FewestBooster();
+                        SaveData.Coins += Monetization.TieItCoins;
+                        SaveData.SetBoosters(booster, SaveData.Boosters(booster) + 1);
+                        Analytics.Coins(true, Monetization.TieItCoins, "reward", "tieit");
+                        card.AddText($"+{Monetization.TieItCoins} coins   ·   +1 {booster}   ·   added to your Knot Log", 32, Art.Blue, 90);
+                        // The port's sixth knot: its rope style and Kamo's outfit.
+                        var given = Cosmetics.GrantPortRewards(def.Knot / 6);
+                        if (given.Count > 0)
+                            card.AddText($"{Curriculum.Ports[def.Knot / 6]} complete! New: {string.Join(" and ", given.ConvertAll(g => g.Name))}. Try them in the shop.", 32, Art.Red, 110);
+                    }
+                    card.AddText("Try it for real with a shoelace or a charging cable.", 30, Art.SubText, 90);
+                    break;
+                case Mode.Memory:
+                {
+                    SaveData.SetKnotLearned(def.Knot);
+                    int best = SaveData.KnotBestTime(def.Knot);
+                    if (!_guideUsed && (best == 0 || seconds < best))
+                    {
+                        SaveData.SetKnotBestTime(def.Knot, seconds);
+                        card.AddText(best == 0 ? $"Time: {seconds} s" : $"New best time: {seconds} s (was {best} s)", 32, Art.SubText);
+                    }
+                    else card.AddText($"Time: {seconds} s" + (best > 0 ? $"   ·   best {best} s" : ""), 32, Art.SubText);
+                    if (stars == 3 && !SaveData.KnotMastered(def.Knot))
+                    {
+                        SaveData.SetKnotMastered(def.Knot);
+                        SaveData.Coins += Monetization.MasteredCoins;
+                        Analytics.Coins(true, Monetization.MasteredCoins, "reward", "mastered");
+                        Analytics.Event("knot_mastered", ("knot", info.Name), ("seconds", seconds));
+                        card.AddText($"MASTERED!   +{Monetization.MasteredCoins} coins", 40, Art.Red);
+                    }
+                    else if (stars < 3 && !SaveData.KnotMastered(def.Knot))
+                        card.AddText(_guideUsed ? "Tie it without the path for the Mastered stamp." : "3 stars earns the Mastered stamp.", 28, Art.SubText, 80);
+                    break;
+                }
+                case Mode.Daily:
+                {
+                    int streak = SaveData.DailyDay == SaveData.Yesterday ? SaveData.DailyStreak + 1 : SaveData.DailyDay == SaveData.Today ? SaveData.DailyStreak : 1;
+                    bool fresh = SaveData.DailyDay != SaveData.Today;
+                    SaveData.DailyStreak = streak;
+                    SaveData.DailyDay = SaveData.Today;
+                    if (fresh)
+                    {
+                        int coins = Monetization.DailyReward(streak);
+                        SaveData.Coins += coins;
+                        Analytics.Coins(true, coins, "reward", "daily_knot");
+                        Analytics.Event("daily_knot_complete", ("knot", info.Name), ("streak", streak), ("stars", stars));
+                        card.AddText($"+{coins} coins   ·   {streak}-day streak", 38, Art.Blue);
+                    }
+                    card.AddText("A new daily knot is waiting tomorrow.", 30, Art.SubText);
+                    break;
+                }
             }
-            card.AddText("Try it for real with a shoelace or a charging cable.", 30, Art.SubText, 90);
             card.AddText("For learning only: not for climbing, rescue or anything safety-critical.", 24, Art.SubText, 70);
-            card.AddButton("Next level", Art.Blue, () => Finish(true), "icon_play");
+            card.AddButton(_doneLabel, Art.Blue, () => Finish(true), "icon_play");
         }
 
         private void Skip()

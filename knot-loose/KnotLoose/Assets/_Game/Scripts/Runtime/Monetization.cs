@@ -29,6 +29,14 @@ namespace KnotLoose
         /// <summary>The first guided tie of each knot (GDD: "Tie-it mini-game"); it also gives 1 booster.</summary>
         public const int TieItCoins = 30;
 
+        /// <summary>A knot tied from memory with 3 stars for the first time (the Mastered stamp).</summary>
+        public const int MasteredCoins = 25;
+
+        /// <summary>The daily knot: a base, plus a bonus for each day of the streak (up to 7 days).</summary>
+        public const int DailyCoins = 20, DailyStreakBonus = 5, DailyStreakCap = 7;
+
+        public static int DailyReward(int streak) => DailyCoins + DailyStreakBonus * System.Math.Min(System.Math.Max(0, streak - 1), DailyStreakCap - 1);
+
         public static int BoosterPrice(BoosterType t) => t switch
         {
             BoosterType.Peek => 40,

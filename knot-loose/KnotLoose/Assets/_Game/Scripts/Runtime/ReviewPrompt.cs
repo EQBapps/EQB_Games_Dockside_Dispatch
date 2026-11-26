@@ -67,7 +67,7 @@ namespace KnotLoose
             {
                 using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
                 using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-                using var bridge = new AndroidJavaClass("com.eqbbusiness.dockside.ReviewBridge");
+                using var bridge = new AndroidJavaClass("com.eqbbusiness.knotloose.ReviewBridge");
                 bridge.CallStatic("request", activity, cb);
             }
             catch (Exception e)
@@ -106,7 +106,7 @@ namespace KnotLoose
         {
             public volatile bool Launching, Finished;
             public volatile string Error;
-            public Callback() : base("com.eqbbusiness.dockside.ReviewBridge$Callback") { }
+            public Callback() : base("com.eqbbusiness.knotloose.ReviewBridge$Callback") { }
             public void launching() => Launching = true;
             public void done(bool ok, string error) { Error = ok ? null : error; Finished = true; }
         }

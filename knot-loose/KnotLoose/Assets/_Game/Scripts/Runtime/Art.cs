@@ -17,15 +17,11 @@ namespace KnotLoose
         public static readonly Color SubText = Hex("6C6480"), Track = Hex("E7E1EE");
 
         /// <summary>Rope colours. Each also has its own twist pattern (the same index), so colour is never the only cue.</summary>
-        public static readonly Color[] Ropes =
-        {
-            Hex("F0504A"), // red      - diagonal twist
-            Hex("FFC93C"), // yellow   - dots
-            Hex("FFF3D6"), // cream    - dashes
-            Hex("2F9BE0"), // blue     - long dashes
-            Hex("2DB37A"), // green    - double twist
-            Hex("4B4FC9"), // indigo   - chevrons
-        };
+        /// <summary>
+        /// Rope colours: red, yellow, cream, blue, green, indigo, in the rope style the player has chosen
+        /// (<see cref="Cosmetics"/>). Each also has its own twist pattern (the same index), so colour is never the only cue.
+        /// </summary>
+        public static Color[] Ropes => Cosmetics.RopeColors;
         public static readonly string[] RopeNames = { "red", "yellow", "cream", "blue", "green", "indigo" };
 
         public static Color Rope(int i) => Ropes[Mathf.Abs(i) % Ropes.Length];

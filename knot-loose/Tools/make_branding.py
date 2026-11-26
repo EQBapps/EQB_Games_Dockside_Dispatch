@@ -95,10 +95,13 @@ def ring(cx, cy, r, width, color, dark):
             f'<path d="M {cx - r * 0.85} {cy - r * 0.5} A {r} {r} 0 0 1 {cx + r * 0.2} {cy - r * 0.98}" fill="none" stroke="#fff" stroke-width="{width * 0.22:.1f}" stroke-linecap="round" opacity="0.45"/>')
 
 
-def kamo(expression="happy"):
+def kamo(expression="happy", outfit="sailor"):
     """
     Kamo the seagull deckhand (GDD: "Kamo"), as SVG in a 300 x 320 box, feet at the bottom: a round white gull with an
-    orange beak and feet, a white sailor cap with a blue band, pink cheeks, one wing raised in a wave.
+    orange beak and feet, pink cheeks, one wing raised in a wave.
+    Outfits (port rewards, GDD: "Kamo"): sailor (white cap with a blue band, red neckerchief), raincoat (yellow
+    sou'wester and coat), yukata (indigo festival yukata with a red obi and a hachimaki headband), captain (navy coat
+    with brass buttons and a peaked cap).
     """
     if expression == "happy":
         eyes = (f'<path d="M 108 178 Q 120 162 132 178" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
@@ -106,33 +109,95 @@ def kamo(expression="happy"):
     else:
         eyes = (f'<ellipse cx="120" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="116" cy="169" r="4.5" fill="#fff"/>'
                 f'<ellipse cx="182" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="178" cy="169" r="4.5" fill="#fff"/>')
-    return f"""
-  <ellipse cx="150" cy="312" rx="74" ry="10" fill="{INK}" opacity="0.22"/>
-  <path d="M 112 292 l -14 18 h 34 z M 176 292 l -10 18 h 34 z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
-  <polygon points="56,240 16,262 78,270" fill="#C9C3D6" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M 228 196 C 250 176, 262 138, 276 112 C 292 104, 306 118, 300 140 C 292 172, 274 200, 248 216 Z" fill="#FFFFFF" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M 279 117 C 289 110, 302 118, 299 136 C 292 134, 284 126, 279 117 Z" fill="#C9C3D6"/>
-  <ellipse cx="150" cy="202" rx="106" ry="102" fill="#FFFFFF" stroke="{INK}" stroke-width="9"/>
-  <ellipse cx="62" cy="230" rx="22" ry="40" transform="rotate(-14 62 230)" fill="#EEEAF4" stroke="{INK}" stroke-width="7"/>
-  {eyes}
-  <ellipse cx="98" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
-  <ellipse cx="204" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
-  <path d="M 136 196 L 168 196 L 152 224 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
+    coat = {"raincoat": ("#FFD23F", "#E0A91C"), "yukata": ("#2F3E8C", "#22306E"), "captain": ("#1F3A6E", "#152A52")}.get(outfit)
+    sleeve = coat[0] if coat else "#FFFFFF"
+    sleeve_tip = coat[1] if coat else "#C9C3D6"
+    left_wing = coat[0] if coat else "#EEEAF4"
+
+    # The coat: the lower part of the body in the outfit's colour, with its own details.
+    dress = ""
+    if coat:
+        body_clip = '<clipPath id="kbody"><ellipse cx="150" cy="202" rx="106" ry="102"/></clipPath>'
+        detail = ""
+        if outfit == "raincoat":
+            detail = (f'<path d="M 150 232 L 150 304" stroke="{INK}" stroke-width="6"/>'
+                      + "".join(f'<circle cx="166" cy="{y}" r="6" fill="{INK}"/>' for y in (256, 282)))
+        elif outfit == "yukata":
+            detail = (f'<rect x="40" y="258" width="220" height="24" fill="{RED}" stroke="{INK}" stroke-width="6"/>'
+                      f'<path d="M 128 282 L 150 300 L 172 282" fill="none" stroke="#FFFFFF" stroke-width="4"/>'
+                      + "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="#9FB4FF"/>' for x, y in ((90, 296), (210, 296), (120, 248), (190, 246))))
+        elif outfit == "captain":
+            detail = (f'<path d="M 150 232 L 150 304" stroke="{INK}" stroke-width="6"/>'
+                      + "".join(f'<circle cx="{x}" cy="{y}" r="7" fill="{YELLOW}" stroke="{INK}" stroke-width="3"/>' for x in (130, 170) for y in (252, 280)))
+        dress = (f'<defs>{body_clip}</defs><g clip-path="url(#kbody)">'
+                 f'<path d="M 30 226 L 150 252 L 270 226 L 270 320 L 30 320 Z" fill="{coat[0]}" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>'
+                 f'{detail}</g>'
+                 # The collar: a V in white (yukata) or the coat's darker colour.
+                 f'<path d="M 108 228 L 150 256 L 192 228" fill="none" stroke="{"#FFFFFF" if outfit == "yukata" else coat[1]}" stroke-width="12" stroke-linecap="round"/>'
+                 f'<ellipse cx="150" cy="202" rx="106" ry="102" fill="none" stroke="{INK}" stroke-width="9"/>')
+
+    neckerchief = ""
+    if outfit == "sailor":
+        neckerchief = f"""
   <path d="M 92 248 Q 150 276 208 248" fill="none" stroke="{INK}" stroke-width="24" stroke-linecap="round"/>
   <path d="M 92 248 Q 150 276 208 248" fill="none" stroke="{RED}" stroke-width="12" stroke-linecap="round"/>
   <path d="M 150 262 l -16 30 l 14 -4 z M 150 262 l 16 30 l -14 -4 z" fill="{RED}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>
-  <circle cx="150" cy="262" r="11" fill="{RED}" stroke="{INK}" stroke-width="6"/>
+  <circle cx="150" cy="262" r="11" fill="{RED}" stroke="{INK}" stroke-width="6"/>"""
+
+    if outfit == "raincoat":
+        hat = f"""
+  <g transform="rotate(-8 150 112)">
+    <path d="M 96 120 C 98 52, 202 52, 204 120 Z" fill="#FFD23F" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M 60 126 Q 150 98 240 126 Q 250 150 228 152 Q 150 132 72 152 Q 50 150 60 126 Z" fill="#FFD23F" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M 124 70 Q 150 60 176 70" fill="none" stroke="#FFF0A8" stroke-width="7" stroke-linecap="round"/>
+  </g>"""
+    elif outfit == "yukata":
+        hat = f"""
+  <g transform="rotate(-8 150 112)">
+    <path d="M 56 132 Q 150 100 244 132" fill="none" stroke="{INK}" stroke-width="34" stroke-linecap="round"/>
+    <path d="M 56 132 Q 150 100 244 132" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="150" cy="116" r="12" fill="{RED}" stroke="{INK}" stroke-width="4"/>
+    <path d="M 60 134 l -26 -22 M 60 134 l -30 10" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>
+    <path d="M 60 134 l -26 -22 M 60 134 l -30 10" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  </g>"""
+    elif outfit == "captain":
+        hat = f"""
+  <g transform="rotate(-8 150 112)">
+    <path d="M 70 112 C 60 56, 240 56, 230 112 Z" fill="#FFFFFF" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>
+    <rect x="80" y="104" width="140" height="28" rx="8" fill="#1F3A6E" stroke="{INK}" stroke-width="8"/>
+    <path d="M 92 132 Q 150 162 208 132 Z" fill="{INK}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="150" cy="104" r="15" fill="{YELLOW}" stroke="{INK}" stroke-width="5"/>
+    <path d="M 141 104 L 159 104 M 150 96 L 150 112" stroke="{INK}" stroke-width="4"/>
+  </g>"""
+    else:
+        hat = f"""
   <g transform="rotate(-8 150 112)">
     <path d="M 84 126 C 84 34, 216 34, 216 126 Z" fill="#FFFFFF" stroke="{INK}" stroke-width="9" stroke-linejoin="round"/>
     <path d="M 112 66 Q 150 48 188 66" fill="none" stroke="#E7E1EE" stroke-width="7" stroke-linecap="round"/>
     <rect x="76" y="110" width="148" height="26" rx="12" fill="{BLUE}" stroke="{INK}" stroke-width="8"/>
   </g>"""
 
+    return f"""
+  <ellipse cx="150" cy="312" rx="74" ry="10" fill="{INK}" opacity="0.22"/>
+  <path d="M 112 292 l -14 18 h 34 z M 176 292 l -10 18 h 34 z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
+  <polygon points="56,240 16,262 78,270" fill="#C9C3D6" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 228 196 C 250 176, 262 138, 276 112 C 292 104, 306 118, 300 140 C 292 172, 274 200, 248 216 Z" fill="{sleeve}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M 279 117 C 289 110, 302 118, 299 136 C 292 134, 284 126, 279 117 Z" fill="{sleeve_tip}"/>
+  <ellipse cx="150" cy="202" rx="106" ry="102" fill="#FFFFFF" stroke="{INK}" stroke-width="9"/>
+  {dress}
+  <ellipse cx="62" cy="230" rx="22" ry="40" transform="rotate(-14 62 230)" fill="{left_wing}" stroke="{INK}" stroke-width="7"/>
+  {eyes}
+  <ellipse cx="98" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
+  <ellipse cx="204" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
+  <path d="M 136 196 L 168 196 L 152 224 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
+  {neckerchief}
+  {hat}"""
 
-def kamo_html(expression, size=256):
+
+def kamo_html(expression, size=256, outfit="sailor"):
     """Kamo alone, transparent, for the in-game banner."""
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{FONT_CSS}</style></head><body>
-<svg width="{size}" height="{size}" viewBox="-12 -8 324 330">{kamo(expression)}</svg></body></html>"""
+<svg width="{size}" height="{size}" viewBox="-12 -8 324 330">{kamo(expression, outfit)}</svg></body></html>"""
 
 
 def logo_html():
@@ -287,6 +352,74 @@ def render(work, name, html, size, png, transparent=False):
     print("wrote", os.path.relpath(png, ROOT))
 
 
+# ---- In-app product icons (Play Console > In-app products; App Store Connect) ---------------------------------------
+# 1024 x 1024, opaque 32-bit PNG, the same sunlit blue burst as the app icon.
+
+def product_html(kind, size=1024):
+    bg = icon_background()
+    if kind == "no_ads":
+        # A wooden sign reading ADS, with a red rope tied into a "no" sign over it.
+        art = f"""
+  <g transform="rotate(-6 512 520)">
+    <rect x="246" y="352" width="540" height="330" rx="46" fill="{INK}" opacity="0.3" transform="translate(14 22)"/>
+    <rect x="246" y="352" width="540" height="330" rx="46" fill="#FFF8EC" stroke="{INK}" stroke-width="20"/>
+    <rect x="282" y="388" width="468" height="258" rx="26" fill="none" stroke="#E7E1EE" stroke-width="10"/>
+    <text x="516" y="580" text-anchor="middle" font-family="MPR" font-weight="800" font-size="190" fill="{BLUE}" stroke="{INK}" stroke-width="16" paint-order="stroke" letter-spacing="6">ADS</text>
+  </g>
+  <circle cx="512" cy="512" r="330" fill="none" stroke="{INK}" stroke-width="108"/>
+  <circle cx="512" cy="512" r="330" fill="none" stroke="{RED}" stroke-width="80"/>
+  <circle cx="512" cy="512" r="330" fill="none" stroke="{RED_DARK}" stroke-width="80" stroke-dasharray="6 16" opacity="0.4"/>
+  <path d="M 284 284 L 740 740" stroke="{INK}" stroke-width="108" stroke-linecap="round"/>
+  <path d="M 284 284 L 740 740" stroke="{RED}" stroke-width="80" stroke-linecap="round"/>
+  <path d="M 284 284 L 740 740" stroke="{RED_DARK}" stroke-width="80" stroke-dasharray="6 16" opacity="0.4"/>
+  <path d="M 300 240 A 330 330 0 0 1 560 184" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" opacity="0.5"/>
+  {sparkle(860, 190, 46, YELLOW)}
+  {sparkle(170, 820, 34)}"""
+    else:
+        # The starter bundle: a sea chest spilling coins, a coil of Captain's Brass rope, Kamo in his captain's cap.
+        coins = "".join(
+            f'<ellipse cx="{x}" cy="{y}" rx="58" ry="40" fill="{INK}"/><ellipse cx="{x}" cy="{y - 6}" rx="50" ry="32" fill="{YELLOW}"/>'
+            f'<ellipse cx="{x}" cy="{y - 6}" rx="30" ry="18" fill="none" stroke="{YELLOW_DARK}" stroke-width="8"/>'
+            for x, y in ((390, 440), (520, 452), (650, 440), (450, 396), (590, 392), (520, 350)))
+        art = f"""
+  <ellipse cx="520" cy="842" rx="360" ry="44" fill="{INK}" opacity="0.25"/>
+  <!-- the chest lid, open behind -->
+  <path d="M 300 470 L 300 330 Q 520 220 740 330 L 740 470 Z" fill="#8C4B2A" stroke="{INK}" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M 340 440 L 340 350 Q 520 268 700 350 L 700 440 Z" fill="#A9653D"/>
+  {coins}
+  <!-- the chest -->
+  <rect x="270" y="470" width="500" height="340" rx="34" fill="#8C4B2A" stroke="{INK}" stroke-width="18"/>
+  <rect x="300" y="500" width="440" height="280" rx="20" fill="#A9653D"/>
+  <rect x="270" y="560" width="500" height="44" fill="{YELLOW}" stroke="{INK}" stroke-width="12"/>
+  <rect x="470" y="540" width="100" height="120" rx="18" fill="{YELLOW}" stroke="{INK}" stroke-width="12"/>
+  <circle cx="520" cy="598" r="16" fill="{INK}"/>
+  <!-- a coil of Captain's Brass rope (navy and brass) in front -->
+  <g transform="translate(250 760)">
+    <ellipse cx="0" cy="0" rx="150" ry="62" fill="none" stroke="{INK}" stroke-width="70"/>
+    <ellipse cx="0" cy="0" rx="150" ry="62" fill="none" stroke="#1F4E9C" stroke-width="50"/>
+    <ellipse cx="0" cy="0" rx="150" ry="62" fill="none" stroke="#E0B33A" stroke-width="50" stroke-dasharray="14 16"/>
+    <ellipse cx="0" cy="-8" rx="96" ry="38" fill="none" stroke="{INK}" stroke-width="60"/>
+    <ellipse cx="0" cy="-8" rx="96" ry="38" fill="none" stroke="#1F4E9C" stroke-width="40"/>
+    <ellipse cx="0" cy="-8" rx="96" ry="38" fill="none" stroke="#E0B33A" stroke-width="40" stroke-dasharray="14 16"/>
+  </g>
+  <!-- Kamo the captain, peeking from behind the chest -->
+  <g transform="translate(700 380) scale(1.05)">{kamo("happy", "captain")}</g>
+  {sparkle(220, 230, 44, YELLOW)}
+  {sparkle(420, 300, 30)}
+  {sparkle(930, 250, 32, YELLOW)}"""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{FONT_CSS}</style></head><body>
+<svg width="{size}" height="{size}" viewBox="0 0 1024 1024">{bg}{art}</svg></body></html>"""
+
+
+def render_products(work):
+    out = os.path.join(os.path.dirname(ROOT), "branding", "knot-loose")
+    for kind, name in (("no_ads", "product_premium_unlock"), ("starter", "product_starter_bundle")):
+        png = os.path.join(out, f"{name}_1024.png")
+        render(work, f"{name}.html", product_html(kind), (1024, 1024), png)
+        Image.open(png).convert("RGBA").save(png)   # 32-bit PNG, fully opaque
+
+
+
 def render_icons(work):
     """KnotLoose_Icon.png (opaque square), _Round (circle, transparent corners), _Adaptive_BG / _Adaptive_FG."""
     for layer, suffix, transparent in (("full", "", False), ("round", "_Round", True), ("bg", "_Adaptive_BG", False), ("fg", "_Adaptive_FG", True)):
@@ -299,6 +432,15 @@ def render_icons(work):
     Image.open(os.path.join(OUT, "KnotLoose_Icon.png")).resize((512, 512), Image.LANCZOS).save(os.path.join(SRC, "KnotLoose_Icon_Play512.png"))
 
 
+def render_outfits(work):
+    """Kamo's outfits (Cosmetics.cs): UI/kamo_<expression>_<outfit>.png, used in place of the sailor pictures."""
+    ui = os.path.join(GAME, "Resources", "UI")
+    for outfit in ("raincoat", "yukata", "captain"):
+        for expression in ("happy", "thinking"):
+            name = f"kamo_{expression}_{outfit}"
+            render(work, f"{name}.html", kamo_html(expression, 256, outfit), (256, 256), os.path.join(ui, name + ".png"), transparent=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(SRC, exist_ok=True)
@@ -307,6 +449,9 @@ def main():
 
     logo = os.path.join(OUT, "KnotLoose_Logo.png")
     render(work, "logo.html", logo_html(), (1200, 990), logo, transparent=True)
+    # A smaller copy the game loads at runtime (the harbour home screen).
+    small = Image.open(logo).convert("RGBA")
+    small.resize((900, round(900 * small.height / small.width)), Image.LANCZOS).save(os.path.join(GAME, "Resources", "UI", "logo_knotloose.png"))
     shutil.copy(logo, work)
 
     render_icons(work)
@@ -320,6 +465,7 @@ def main():
     for expression in ("happy", "thinking"):
         png = os.path.join(ui, f"kamo_{expression}.png")
         render(work, f"kamo_{expression}.html", kamo_html(expression), (256, 256), png, transparent=True)
+    render_outfits(work)
 
     for f in ("KnotLoose_Logo.png", "KnotLoose_Icon.png", "TV_Banner.png"):
         shutil.copy(os.path.join(OUT, f), os.path.join(SRC, f))
@@ -328,7 +474,17 @@ def main():
 
 if __name__ == "__main__":
     import sys
-    if sys.argv[1:] == ["icon"]:   # icons only: python Tools/make_branding.py icon
+    if sys.argv[1:] == ["products"]:   # in-app product icons: python Tools/make_branding.py products
+        tmp = tempfile.mkdtemp(prefix="kl_prod_")
+        shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)
+        render_products(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)
+    elif sys.argv[1:] == ["outfits"]:   # Kamo's outfits only: python Tools/make_branding.py outfits
+        tmp = tempfile.mkdtemp(prefix="kl_kamo_")
+        shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)
+        render_outfits(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)
+    elif sys.argv[1:] == ["icon"]:   # icons only: python Tools/make_branding.py icon
         os.makedirs(SRC, exist_ok=True)
         tmp = tempfile.mkdtemp(prefix="kl_icon_")
         shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)

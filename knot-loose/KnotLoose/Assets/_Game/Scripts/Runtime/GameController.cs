@@ -52,7 +52,31 @@ namespace KnotLoose
             _hud.BoosterPressed += OnBooster;
             _hud.LayoutChanged += FitBoard;
             BuildPointer();
-            StartLevel(SaveData.Level);
+            bool returning = SaveData.Level > 1;
+            if (returning && !Privacy.NeedsGdprAnswer) ShowHome();
+            else StartLevel(SaveData.Level);
+            // Players in the EEA, the UK and Switzerland are asked once before any ads load (LevelPlayInitializer waits).
+            if (Privacy.NeedsGdprAnswer) AskAdConsent();
+            Premium.Init();
+            Notifications.Init();
+        }
+
+        /// <summary>Where cards open: the knot screen's canvas while one is up, otherwise the HUD.</summary>
+        private Transform CardParent => _knotScreen != null ? _knotScreen.GetComponent<KnotStage>().Safe : _hud.CanvasRoot;
+
+        private void AskAdConsent()
+        {
+            var card = CardView.Open(CardParent, "YOUR PRIVACY", Art.Blue);
+            card.AddText("Ads keep Knot Loose free. Can our ad partners use data from this device to show ads that suit you? " +
+                         "You can change this any time in Settings.", 32, Art.Ink, 190);
+            void Answer(bool yes)
+            {
+                Privacy.GdprAnswer = yes ? 1 : 0;
+                Analytics.Event("privacy_consent", ("gdpr", yes));
+                CardView.Current?.Close();
+            }
+            card.AddButton("Yes, personalise ads", Art.Blue, () => Answer(true));
+            card.AddButton("No, keep ads general", Art.Panel, () => Answer(false));
         }
 
         // =====================================================================
@@ -111,7 +135,7 @@ namespace KnotLoose
 
         private void Update()
         {
-            if (_session == null || _knotScreen != null) return;
+            if (_knotScreen != null || _session == null) return;
             HandleNav();
             UpdatePointer();
             if (CardView.Current != null || _ending) return;
@@ -224,7 +248,8 @@ namespace KnotLoose
             }
             // No interstitial ever follows a knot level's lesson (GDD: ads), so both ways on go straight to the next level.
             if (knotDef != null) card.AddButton("Learn the knot", Art.Red, () => OpenLesson(knotDef), "icon_play");
-            card.AddButton("Next level", knotDef != null ? Art.Panel : Art.Blue, () => StartLevel(_levelNumber + 1), knotDef != null ? null : "icon_play");
+            bool knotLevel = _level.knot >= 0;
+            card.AddButton("Next level", knotDef != null ? Art.Panel : Art.Blue, () => NextAfterWin(knotLevel), knotDef != null ? null : "icon_play");
         }
 
         // =====================================================================
@@ -244,6 +269,131 @@ namespace KnotLoose
             _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Guided, _ => StartLevel(_levelNumber + 1));
         }
 
+        /// <summary>The home screen (harbour map): Play, the daily knot, the Knot Log and settings.</summary>
+        public void ShowHome()
+        {
+            StopAllCoroutines();
+            CardView.Current?.Close();
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = HarbourScreen.Open(_cam, () => StartLevel(SaveData.Level), OpenDaily,
+                () => OpenKnotLog(Curriculum.Chapter(SaveData.Level)), () => OpenSettings(null), OpenShop);
+        }
+
+        private void OpenShop()
+        {
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = ShopScreen.Open(_cam, ShowHome);
+        }
+
+        // =====================================================================
+        // Reminders (local notifications): scheduled when the app goes to the background, cleared when it comes back
+        // =====================================================================
+
+        /// <summary>Wins after which our reminder card is offered (never at first launch; at most twice).</summary>
+        private static bool ReminderOfferLevel(int won) => won == 5 || won == 15;
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) Notifications.OnAppBackgrounded(SaveData.Level, HarbourScreen.DailyKnot() != null && SaveData.DailyDay != SaveData.Today);
+            else Notifications.OnAppResumed();
+        }
+
+        /// <summary>Our own opt-in card; "Yes" then asks for the system permission (Android 13+, iOS).</summary>
+        private void OfferReminders(System.Action next)
+        {
+            Notifications.PromptsShown++;
+            Analytics.Event("notification_offer", ("prompt", Notifications.PromptsShown));
+            var card = CardView.Open(CardParent, "WANT A NUDGE?", Art.Blue);
+            card.AddText("Kamo can remind you when the daily knot is waiting. At most once a day, never at night.", 34, Art.Ink, 150);
+            card.AddButton("Yes, remind me", Art.Blue, () =>
+            {
+                CardView.Current?.Close();
+                StartCoroutine(Notifications.RequestPermission(ok =>
+                {
+                    Notifications.Enabled = ok;
+                    Analytics.Event("notification_optin", ("granted", ok));
+                    next();
+                }));
+            });
+            card.AddButton("Not now", Art.Panel, () => { CardView.Current?.Close(); next(); });
+        }
+
+        private void OpenKnotLog(int port)
+        {
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = KnotLogScreen.Open(_cam, port, OpenKnotPage, ShowHome);
+        }
+
+        /// <summary>A knot's page in the Knot Log: the lesson, its Mastered stamp and best time, and Tie from memory.</summary>
+        private void OpenKnotPage(KnotDef def)
+        {
+            CloseKnotScreen();
+            EnterKnotMode();
+            int best = SaveData.KnotBestTime(def.Knot);
+            string status = SaveData.KnotMastered(def.Knot) ? $"MASTERED   ·   best time {best} s"
+                : best > 0 ? $"Best time {best} s   ·   3 stars from memory earns the Mastered stamp" : "Tie it from memory with 3 stars for the Mastered stamp";
+            _knotScreen = KnotLessonScreen.Open(_cam, def, "Tie from memory", () => OpenMemoryTie(def), "Back", () => OpenKnotLog(def.Knot / 6), status);
+        }
+
+        private void OpenMemoryTie(KnotDef def)
+        {
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Memory, done =>
+            {
+                if (done) OpenKnotLog(def.Knot / 6);
+                else OpenKnotPage(def);
+            }, "Back to the Knot Log");
+        }
+
+        private void OpenDaily()
+        {
+            var def = HarbourScreen.DailyKnot();
+            if (def == null || SaveData.DailyDay == SaveData.Today) { ShowHome(); return; }
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Daily, _ => ShowHome(), "Back to the harbour");
+        }
+
+        /// <summary>Sound, Tie-it's tap mode and the ad privacy choices. <paramref name="back"/> reopens the card underneath (pause).</summary>
+        private void OpenSettings(System.Action back)
+        {
+            var card = CardView.Open(CardParent, "SETTINGS", Art.Blue);
+            void Reopen() { CardView.Current?.Close(); OpenSettings(back); }
+            card.AddButton(Sfx.Enabled ? "Sound: on" : "Sound: off", Art.Panel, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
+            card.AddButton(TieItScreen.TapModeSaved ? "Tie-it tap mode: on" : "Tie-it tap mode: off", Art.Panel, () => { TieItScreen.TapModeSaved = !TieItScreen.TapModeSaved; Reopen(); });
+            card.AddButton(Notifications.Active ? "Reminders: on" : "Reminders: off", Art.Panel, () =>
+            {
+                if (Notifications.Active) { Notifications.Enabled = false; Reopen(); return; }
+                StartCoroutine(Notifications.RequestPermission(ok =>
+                {
+                    Notifications.Enabled = ok;
+                    if (!ok) Notifications.OpenSettings();
+                    Reopen();
+                }));
+            });
+            if (Monetization.AdsAllowed)
+            {
+                if (Privacy.GdprApplies || Privacy.GdprAnswer >= 0)
+                    card.AddButton(Privacy.GdprAnswer == 1 ? "Personalised ads: on" : "Personalised ads: off", Art.Panel, () =>
+                    {
+                        Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1;
+                        if (LevelPlayInitializer.IsInitialized) Privacy.ApplyToLevelPlay();
+                        Reopen();
+                    });
+                card.AddButton(Privacy.CcpaOptOut ? "Don't sell or share my info: on" : "Don't sell or share my info: off", Art.Panel, () =>
+                {
+                    Privacy.CcpaOptOut = !Privacy.CcpaOptOut;
+                    if (LevelPlayInitializer.IsInitialized) Privacy.ApplyToLevelPlay();
+                    Reopen();
+                });
+            }
+            card.AddButton("Close", Art.Blue, () => { CardView.Current?.Close(); back?.Invoke(); });
+        }
+
         /// <summary>The board and HUD step aside while a knot screen is open (it has its own stage and canvas).</summary>
         private void EnterKnotMode()
         {
@@ -261,6 +411,22 @@ namespace KnotLoose
             _hud.Canvas.enabled = true;
         }
 
+        /// <summary>
+        /// After a win: now and then a store-rating card (from the 6th cleared level), otherwise a capped interstitial
+        /// (GDD: from level 10, at most every 2 levels and 5 minutes; never on TV or with No ads). A knot level, the
+        /// reward moment, is never followed by either. The game never waits for an ad.
+        /// </summary>
+        private void NextAfterWin(bool knotLevel)
+        {
+            int next = _levelNumber + 1;
+            CardView.Current?.Close();
+            if (ReminderOfferLevel(_levelNumber) && Notifications.ShouldOffer) { OfferReminders(() => StartLevel(next)); return; }
+            if (!knotLevel && ReviewPrompt.Due) { StartCoroutine(ReviewPrompt.Ask("win", () => StartLevel(next))); return; }
+            var ads = AdManager.Instance;
+            if (knotLevel || !Monetization.Interstitials || ads == null || !ads.TryShowInterstitialAfterLevel(_levelNumber, () => StartLevel(next)))
+                StartLevel(next);
+        }
+
         private IEnumerator LoseAfterSnap()
         {
             _ending = true;
@@ -269,17 +435,30 @@ namespace KnotLoose
             Sfx.Play("lose");
             var card = CardView.Open(_hud.CanvasRoot, "OUT OF HEARTS", Art.Ink);
             card.AddText($"{_session.Freed} of {_session.Board.RopeCount} ropes freed.", 36, Art.SubText);
+            if (!_session.SecondChanceUsed && Monetization.RewardedVideos)
+                card.AddButton("+2 hearts · Watch a video", Art.Blue, () =>
+                {
+                    var ads = AdManager.Instance;
+                    if (ads == null || !ads.ShowRewarded("second_chance", GrantSecondChance))
+                        Ui.Toast(_hud.CanvasRoot, "No video right now. Try again in a moment.");
+                }, "icon_play");
             if (!_session.SecondChanceUsed && SaveData.Coins >= Monetization.SecondChanceCoins)
                 card.AddButton($"+2 hearts · {Monetization.SecondChanceCoins} coins", Art.Blue, () =>
                 {
                     SaveData.Coins -= Monetization.SecondChanceCoins;
                     Analytics.Coins(false, Monetization.SecondChanceCoins, "second_chance", "hearts");
-                    _session.SecondChance();
-                    _hud.SetHearts(_session.Hearts);
-                    _ending = false;
-                    CardView.Current?.Close();
+                    GrantSecondChance();
                 }, "icon_mend");
             card.AddButton("Try again", Art.Panel, () => StartLevel(_levelNumber), "icon_retry");
+        }
+
+        private void GrantSecondChance()
+        {
+            _session.SecondChance();
+            _hud.SetHearts(_session.Hearts);
+            _ending = false;
+            CardView.Current?.Close();
+            Sfx.Play("mend");
         }
 
         private void OpenPause()
@@ -289,12 +468,8 @@ namespace KnotLoose
             card.AddText($"Level {_levelNumber} · {Curriculum.Port(_levelNumber)}", 36, Art.SubText);
             card.AddButton("Resume", Art.Blue, () => CardView.Current?.Close(), "icon_play");
             card.AddButton("Restart level", Art.Panel, () => StartLevel(_levelNumber), "icon_retry");
-            card.AddButton(Sfx.Enabled ? "Sound: on" : "Sound: off", Art.Panel, () =>
-            {
-                Sfx.Enabled = !Sfx.Enabled;
-                CardView.Current?.Close();
-                OpenPause();
-            });
+            card.AddButton("Harbour", Art.Panel, ShowHome);
+            card.AddButton("Settings", Art.Panel, () => OpenSettings(OpenPause));
         }
 
         // =====================================================================
@@ -348,22 +523,46 @@ namespace KnotLoose
             }
         }
 
-        /// <summary>True if the player holds one, or just bought one with coins.</summary>
+        /// <summary>True if the player holds one. Otherwise offers one for a video or for coins, and returns false.</summary>
         private bool HaveOrBuy(BoosterType t)
         {
             if (SaveData.Boosters(t) > 0) return true;
             int price = Monetization.BoosterPrice(t);
-            if (SaveData.Coins < price)
+            bool video = Monetization.RewardedVideos;
+            if (!video && SaveData.Coins < price)
             {
                 Sfx.Play("blocked", 0.4f);
                 StartCoroutine(Tween.Shake(_hud.BoosterRect(t), 12f, 0.3f));
                 return false;
             }
-            SaveData.Coins -= price;
-            SaveData.SetBoosters(t, SaveData.Boosters(t) + 1);
-            Analytics.Coins(false, price, "booster", t.ToString());
-            RefreshBoosters();
-            return true;
+            var card = CardView.Open(_hud.CanvasRoot, $"OUT OF {t.ToString().ToUpperInvariant()}", Art.Blue);
+            card.AddText(video ? "Watch a short video for one more, or buy one with coins." : "Buy one with coins.", 34, Art.SubText, 110);
+            void Give()
+            {
+                SaveData.SetBoosters(t, SaveData.Boosters(t) + 1);
+                RefreshBoosters();
+                Ui.Toast(_hud.CanvasRoot, $"+1 {t}");
+            }
+            if (video)
+                card.AddButton("Watch a video", Art.Blue, () =>
+                {
+                    CardView.Current?.Close();
+                    var ads = AdManager.Instance;
+                    if (ads == null || !ads.ShowRewarded("booster_" + t, Give)) Ui.Toast(_hud.CanvasRoot, "No video right now. Try again in a moment.");
+                }, "icon_play");
+            if (SaveData.Coins >= price)
+                card.AddButton($"Buy · {price} coins", Art.Panel, () =>
+                {
+                    CardView.Current?.Close();
+                    SaveData.Coins -= price;
+                    SaveData.SetBoosters(t, SaveData.Boosters(t) + 1);
+                    Analytics.Coins(false, price, "booster", t.ToString());
+                    RefreshBoosters();
+                    OnBooster(t);   // and use it straight away
+                }, "icon_coin");
+            else card.AddText($"{price} coins · you have {SaveData.Coins}", 30, Art.SubText);
+            card.AddButton("Not now", Art.Panel, () => CardView.Current?.Close());
+            return false;
         }
 
         private void UseBooster(BoosterType t)

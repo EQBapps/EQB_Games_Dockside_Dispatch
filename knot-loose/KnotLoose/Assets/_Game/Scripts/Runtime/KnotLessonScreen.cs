@@ -23,16 +23,27 @@ namespace KnotLoose
         private readonly RectTransform[] _badges = new RectTransform[4];
         private RectTransform _header, _diagrams, _notes, _tie, _next;
         private Action _onTie, _onNext;
+        private string _tieLabel = "Tie it!", _nextLabel = "Next level", _status;
         private Vector2[] _frameOffsets = new Vector2[4];
         private Vector2 _frameSize;
 
-        public static KnotLessonScreen Open(Camera cam, KnotDef def, Action onTie, Action onNext)
+        public static KnotLessonScreen Open(Camera cam, KnotDef def, Action onTie, Action onNext) =>
+            Open(cam, def, "Tie it!", onTie, "Next level", onNext, null);
+
+        /// <summary>
+        /// The same page in the Knot Log: other button labels (e.g. "Tie from memory" / "Back") and a status line
+        /// (Mastered, best time) under the knot's name.
+        /// </summary>
+        public static KnotLessonScreen Open(Camera cam, KnotDef def, string tieLabel, Action onTie, string nextLabel, Action onNext, string status)
         {
             var stage = KnotStage.Create("Knot lesson", cam);
             var screen = stage.gameObject.AddComponent<KnotLessonScreen>();
             screen._stage = stage;
             screen._onTie = onTie;
             screen._onNext = onNext;
+            screen._tieLabel = tieLabel;
+            screen._nextLabel = nextLabel;
+            screen._status = status;
             screen.Build(def);
             return screen;
         }
@@ -48,7 +59,7 @@ namespace KnotLoose
             _header = Ui.RootOf(head);
             var name = Ui.Text("Name", head.transform, info.Name.ToUpperInvariant(), 60, Art.Red);
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
-            var sub = Ui.Text("Sub", head.transform, $"{info.Japanese}  ·  {info.Use}", 32, Art.SubText);
+            var sub = Ui.Text("Sub", head.transform, $"{info.Japanese}  ·  {info.Use}" + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
             Ui.Place((RectTransform)sub.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(900, 80));
             ((RectTransform)name.transform).anchorMin = new Vector2(0, 1);
             ((RectTransform)name.transform).anchorMax = new Vector2(1, 1);
@@ -80,8 +91,8 @@ namespace KnotLoose
             tr.anchorMin = new Vector2(0, 0); tr.anchorMax = new Vector2(1, 0.42f);
             tr.offsetMin = new Vector2(150, 14); tr.offsetMax = new Vector2(-24, -6);
 
-            _tie = Button("Tie it!", Art.Red, () => { Close(); _onTie?.Invoke(); }, "icon_play");
-            _next = Button("Next level", Art.Panel, () => { Close(); _onNext?.Invoke(); }, null);
+            _tie = Button(_tieLabel, Art.Red, () => { Close(); _onTie?.Invoke(); }, "icon_play");
+            _next = Button(_nextLabel, Art.Panel, () => { Close(); _onNext?.Invoke(); }, null);
 
             // The four diagrams, each on a paper card.
             var b = _g.Bounds;

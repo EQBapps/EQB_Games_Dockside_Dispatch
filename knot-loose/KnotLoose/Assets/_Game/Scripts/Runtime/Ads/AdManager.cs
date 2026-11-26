@@ -41,7 +41,7 @@ namespace KnotLoose
         [SerializeField] private double rewardedBidFloor;
         [SerializeField] private double interstitialBidFloor;
 
-        public const int InterstitialFromLevel = 6;
+        public const int InterstitialFromLevel = Monetization.InterstitialsFrom;   // GDD: from level 10
         public const float InterstitialCooldownSeconds = 300f;
         public const int InterstitialEveryLevels = 2;
 
