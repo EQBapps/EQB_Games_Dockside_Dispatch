@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace KnotLoose
+{
+    /// <summary>
+    /// A modal card in Direction A (win, lose, pause): the screen dims, a white ink-bordered card pops in with a coloured
+    /// title banner, then text, stars and buttons stacked down it. The first button is selected for remotes and keyboards.
+    /// </summary>
+    public class CardView : MonoBehaviour
+    {
+        private RectTransform _card, _content;
+        private float _y;
+        private readonly List<Button> _buttons = new List<Button>();
+        public static CardView Current { get; private set; }
+
+        public const float Width = 820;
+
+        public static CardView Open(Transform parent, string title, Color bannerColor)
+        {
+            Current?.Close();
+            var root = UiFactory.Rect("Card", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            // The dim layer spreads past the safe area so the whole screen darkens.
+            root.offsetMin = new Vector2(-400, -400);
+            root.offsetMax = new Vector2(400, 400);
+            var dim = root.gameObject.AddComponent<Image>();
+            dim.color = Art.WithAlpha(Art.Ink, 0.55f);
+            var view = root.gameObject.AddComponent<CardView>();
+            view.Build(title, bannerColor);
+            Current = view;
+            return view;
+        }
+
+        private void Build(string title, Color bannerColor)
+        {
+            var parentRect = ((RectTransform)transform.parent).rect;
+            float w = Mathf.Min(Width, parentRect.width - 60);
+            var fill = Ui.InkPanel("Panel", transform, Art.Panel);
+            _card = Ui.RootOf(fill);
+            Ui.Place(_card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, 400));
+            _content = (RectTransform)fill.transform;
+
+            var banner = Ui.InkPanel("Banner", _card, bannerColor);
+            var bannerRoot = Ui.RootOf(banner);
+            Ui.Place(bannerRoot, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(Mathf.Min(560, w - 120), 110));
+            Ui.Text("Title", banner.transform, title, 52, Color.white);
+            _y = 80;
+            StartCoroutine(Ui.PopIn(_card));
+        }
+
+        public Text AddText(string text, int size = 38, Color? color = null, float height = 0)
+        {
+            float h = height > 0 ? height : size * 1.6f;
+            var t = Ui.Text("Text", _content, text, size, color ?? Art.Ink);
+            t.resizeTextForBestFit = false;
+            Ui.Place((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(_content.rect.width - 60, h));
+            _y += h + 12;
+            Grow();
+            return t;
+        }
+
+        public void AddStars(int stars)
+        {
+            var row = UiFactory.Rect("Stars", _content, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(420, 130));
+            for (int i = 0; i < 3; i++)
+            {
+                float size = i == 1 ? 130 : 104;
+                Ui.Icon("icon_star", row, Art.Ink, size + 14, new Vector2((i - 1) * 132, i == 1 ? -2 : -16));
+                Ui.Icon("icon_star", row, i < stars ? Art.Gold : Art.Track, size, new Vector2((i - 1) * 132, i == 1 ? 0 : -14));
+            }
+            _y += 150;
+            Grow();
+        }
+
+        public Button AddButton(string label, Color color, Action onClick, string icon = null)
+        {
+            var b = Ui.InkButton("Button_" + label, _content, color, () => { onClick?.Invoke(); });
+            var rt = (RectTransform)b.transform;
+            Ui.Place(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(Mathf.Min(560, _content.rect.width - 80), 120));
+            var fill = rt.Find("Fill");
+            bool light = color == Art.Panel;
+            var text = Ui.Text("Label", fill, label, 44, light ? Art.Ink : Color.white);
+            if (icon != null)
+            {
+                Ui.Icon(icon, fill, light ? Art.Ink : Color.white, 56, new Vector2(-rt.sizeDelta.x * 0.5f + 60, 0));
+                ((RectTransform)text.transform).offsetMin = new Vector2(70, 0);
+            }
+            _y += 120 + 30;
+            _buttons.Add(b);
+            Grow();
+            if (_buttons.Count == 1 && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(b.gameObject);
+            return b;
+        }
+
+        private void Grow()
+        {
+            _card.sizeDelta = new Vector2(_card.sizeDelta.x, _y + 40 + Ui.Border * 2);
+        }
+
+        public void Close()
+        {
+            if (Current == this) Current = null;
+            if (this) Destroy(gameObject);
+        }
+
+        private void OnDestroy() { if (Current == this) Current = null; }
+    }
+}

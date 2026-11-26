@@ -1,0 +1,46 @@
+using KnotLoose.Core;
+
+namespace KnotLoose
+{
+    /// <summary>
+    /// How the game earns on each kind of device (GDD: "Economy and monetisation"), as in Dockside:
+    /// <list type="bullet">
+    /// <item>Phones, tablets, Chromebooks and PC: free with ads (interstitials from level 10, optional rewarded videos).</item>
+    /// <item>TV: no ads. Boosters and second chances cost coins; the first chapter is free and Premium unlocks the rest.</item>
+    /// <item>Premium (no ads, one purchase) removes interstitials everywhere.</item>
+    /// </list>
+    /// </summary>
+    public static class Monetization
+    {
+        public static bool AdsAllowed => !ScreenInfo.IsTv;
+        public static bool RewardedVideos => AdsAllowed;
+        public static bool Interstitials => AdsAllowed && !Premium.Owned;
+
+        /// <summary>Interstitials start after this level (GDD: from level 10).</summary>
+        public const int InterstitialsFrom = 10;
+
+        /// <summary>Levels a TV player can play before Premium: the first port chapter.</summary>
+        public const int TvFreeLevels = Curriculum.ChapterLength;
+
+        public static bool NeedsPremium(int level) => ScreenInfo.IsTv && !Premium.Owned && level > TvFreeLevels;
+
+        public const int WinCoins = 20, ThreeStarBonus = 10, SecondChanceCoins = 120;
+
+        public static int BoosterPrice(BoosterType t) => t switch
+        {
+            BoosterType.Peek => 40,
+            BoosterType.Mend => 60,
+            _ => 90,
+        };
+
+        /// <summary>The level that introduces each booster (with 2 free uses).</summary>
+        public static int IntroLevel(BoosterType t) => t switch
+        {
+            BoosterType.Peek => 4,
+            BoosterType.Snip => 6,
+            _ => 9,
+        };
+
+        public const int FreeOnIntro = 2;
+    }
+}

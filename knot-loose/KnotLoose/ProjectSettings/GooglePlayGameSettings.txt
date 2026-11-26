@@ -1,0 +1,9 @@
+lastUpgrade=20100
+proj.pluginVersion=2.1.0
+proj.AppId=
+and.BundleId=com.eqbbusiness.knotloose
+proj.classDir=Assets%2f_Game%2fScripts%2fRuntime%2fGenerated
+proj.ConstantsClassName=KnotLoose.GPGSIds
+and.ResourceData=
+and.ClientId=
+android.SetupDone=false

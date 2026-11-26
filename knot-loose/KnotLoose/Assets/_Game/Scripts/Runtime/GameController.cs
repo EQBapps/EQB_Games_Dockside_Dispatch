@@ -1,0 +1,408 @@
+using System.Collections;
+using System.Collections.Generic;
+using KnotLoose.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace KnotLoose
+{
+    /// <summary>
+    /// Runs a level: builds the board and HUD, turns taps (or the remote's cursor) into pulls, plays the results back,
+    /// and handles hearts, boosters, the hint, and the win, lose and pause cards.
+    /// </summary>
+    public class GameController : MonoBehaviour
+    {
+        private const float HintAfter = 12f;
+
+        private Camera _cam;
+        private BoardView _board;
+        private HudView _hud;
+        private GameSession _session;
+        private LevelData _level;
+        private int _levelNumber;
+        private float _lastMove;
+        private int _hinted = -1;
+        private int _peeked = -1;
+        private bool _snipArmed;
+        private int _pulls;            // successful pulls this level (for the rising swish)
+        private int _focus = -1;       // rope under the remote / keyboard cursor
+        private bool _ending;
+        private Vector2 _lastScreen;
+
+        public static GameController Instance { get; private set; }
+        public GameSession Session => _session;
+        public BoardView Board => _board;
+        public HudView Hud => _hud;
+
+        public void Init(Camera cam)
+        {
+            Instance = this;
+            _cam = cam;
+            _cam.orthographic = true;
+            _cam.clearFlags = CameraClearFlags.SolidColor;
+            _cam.backgroundColor = Art.SkyBottom;
+            _board = new GameObject("Board").AddComponent<BoardView>();
+            _hud = new GameObject("HUD").AddComponent<HudView>();
+            _hud.Build();
+            _hud.Paused += OpenPause;
+            _hud.BoosterPressed += OnBooster;
+            _hud.LayoutChanged += FitBoard;
+            StartLevel(SaveData.Level);
+        }
+
+        // =====================================================================
+        // Level flow
+        // =====================================================================
+
+        public void StartLevel(int number)
+        {
+            StopAllCoroutines();
+            CardView.Current?.Close();
+            _levelNumber = number;
+            _level = LevelRepository.Get(number);
+            _session = new GameSession(_level);
+            _board.Build(_session.Board, _cam);
+            _pulls = 0;
+            _snipArmed = false;
+            _hinted = _peeked = _focus = -1;
+            _ending = false;
+            _lastMove = Time.time;
+
+            _hud.SetLevel(number, Curriculum.Port(number), _level.hard);
+            _hud.SetHearts(_session.Hearts);
+            _hud.SetProgress(0, _session.Board.RopeCount);
+            IntroduceBoosters(number);
+            RefreshBoosters();
+            ShowLevelBanner();
+            FitBoard();
+            Analytics.Event("level_start", ("level", number), ("ropes", _session.Board.RopeCount), ("hard", _level.hard));
+        }
+
+        private void ShowLevelBanner()
+        {
+            if (_levelNumber == 1)
+                _hud.ShowBanner("Pull the ropes free!", $"{NavInput.Tap} a rope with nothing lying on top of it. Its arrow shows which way it slides.");
+            else if (_levelNumber == 2)
+                _hud.ShowBanner("Top rope first!", "Where two ropes cross, only the one on top can move.", "kamo_thinking");
+            else if (_level.knot >= 0)
+            {
+                var knot = KnotCatalog.Get(_level.knot);
+                _hud.ShowBanner($"Untie the {knot.Name}", $"{knot.Japanese} · Free the top rope first.");
+            }
+            else if (_levelNumber == Curriculum.PegsFrom)
+                _hud.ShowBanner("Pegs!", "Pegs stay on the deck. A rope can't slide out past one.", "kamo_thinking");
+            else if (_level.hard)
+                _hud.ShowBanner("Hard level!", "Take your time: there's no timer, only hearts.", "kamo_thinking");
+            else
+                _hud.HideBanner();
+        }
+
+        private void FitBoard()
+        {
+            if (_board != null && _hud != null && _session != null) _board.Fit(_hud.BoardRect);
+        }
+
+        private void Update()
+        {
+            if (_session == null) return;
+            HandleNav();
+            if (CardView.Current != null || _ending) return;
+            HandleHint();
+            HandleKeys();
+            if (!TryGetTap(out var screen)) return;
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+            _lastScreen = screen;
+            int rope = _board.HitTest(screen, _session.OnDeck);
+            if (rope >= 0) OnRopeTapped(rope);
+        }
+
+        private static bool TryGetTap(out Vector2 pos)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var pointer = UnityEngine.InputSystem.Pointer.current;
+            if (pointer != null && pointer.press.wasPressedThisFrame)
+            {
+                pos = pointer.position.ReadValue();
+                return true;
+            }
+#else
+            if (Input.GetMouseButtonDown(0)) { pos = Input.mousePosition; return true; }
+#endif
+            pos = default;
+            return false;
+        }
+
+        private void OnRopeTapped(int rope)
+        {
+            if (!_board.Ropes.TryGetValue(rope, out var view) || view == null || view.Busy) return;
+            _lastMove = Time.time;
+            ClearHint();
+
+            if (_snipArmed)
+            {
+                _snipArmed = false;
+                UseBooster(BoosterType.Snip);
+                _session.Snip(rope);
+                Sfx.Play("snip");
+                StartCoroutine(view.Cut(() => AfterRemoval()));
+                ShowLevelBanner();
+                return;
+            }
+
+            var result = _session.Pull(rope);
+            if (result == PullResult.Pulled)
+            {
+                if (_peeked == rope) _peeked = -1;
+                Sfx.PlayPitched("swish", 0.9f, Sfx.ScaleStep(_pulls));
+                _pulls++;
+                Haptics.Light();
+                StartCoroutine(view.Pull(_board.ExitDistance(rope), () => { Sfx.Play("pop", 0.6f); AfterRemoval(); }));
+                _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
+                if (_session.Won) StartCoroutine(WinAfterPull());
+            }
+            else if (result == PullResult.Blocked)
+            {
+                Sfx.Play("blocked");
+                Haptics.Heavy();
+                StartCoroutine(view.SnapBack());
+                foreach (var b in _session.LastBlocks)
+                    if (b.Rope >= 0 && _board.Ropes.TryGetValue(b.Rope, out var blocker) && blocker) StartCoroutine(blocker.Flash());
+                _hud.SetHearts(_session.Hearts);
+                Analytics.Event("rope_blocked", ("level", _levelNumber), ("kind", _session.LastBlocks.Count > 0 ? _session.LastBlocks[0].Kind.ToString() : "none"));
+                if (_session.Lost) StartCoroutine(LoseAfterSnap());
+            }
+        }
+
+        private void AfterRemoval()
+        {
+            _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
+            if (_session.Won && !_ending) StartCoroutine(WinAfterPull());
+        }
+
+        private IEnumerator WinAfterPull()
+        {
+            if (_ending) yield break;
+            _ending = true;
+            yield return new WaitForSeconds(0.75f);
+            int stars = _session.Stars;
+            int coins = Monetization.WinCoins + (stars == 3 ? Monetization.ThreeStarBonus : 0);
+            SaveData.Coins += coins;
+            SaveData.Level = Mathf.Max(SaveData.Level, _levelNumber + 1);
+            Analytics.Event("level_complete", ("level", _levelNumber), ("moves", _session.Moves), ("stars", stars), ("hearts_lost", _session.HeartsLost));
+            Analytics.Coins(true, coins, "reward", "level_win");
+            Sfx.Play("win");
+
+            var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
+            card.AddStars(stars);
+            card.AddText($"+{coins} coins   ·   {SaveData.Coins} in all", 36, Art.SubText);
+            if (_level.knot >= 0)
+            {
+                var knot = KnotCatalog.Get(_level.knot);
+                card.AddText($"You untied the {knot.Name} ({knot.Japanese}). Tie-it lessons arrive in the next build.", 30, Art.SubText, 90);
+            }
+            card.AddButton("Next level", Art.Blue, () => StartLevel(_levelNumber + 1), "icon_play");
+        }
+
+        private IEnumerator LoseAfterSnap()
+        {
+            _ending = true;
+            yield return new WaitForSeconds(0.6f);
+            Analytics.Event("level_fail", ("level", _levelNumber), ("freed", _session.Freed));
+            Sfx.Play("lose");
+            var card = CardView.Open(_hud.CanvasRoot, "OUT OF HEARTS", Art.Ink);
+            card.AddText($"{_session.Freed} of {_session.Board.RopeCount} ropes freed.", 36, Art.SubText);
+            if (!_session.SecondChanceUsed && SaveData.Coins >= Monetization.SecondChanceCoins)
+                card.AddButton($"+2 hearts · {Monetization.SecondChanceCoins} coins", Art.Blue, () =>
+                {
+                    SaveData.Coins -= Monetization.SecondChanceCoins;
+                    Analytics.Coins(false, Monetization.SecondChanceCoins, "second_chance", "hearts");
+                    _session.SecondChance();
+                    _hud.SetHearts(_session.Hearts);
+                    _ending = false;
+                    CardView.Current?.Close();
+                }, "icon_mend");
+            card.AddButton("Try again", Art.Panel, () => StartLevel(_levelNumber), "icon_retry");
+        }
+
+        private void OpenPause()
+        {
+            if (CardView.Current != null || _ending) return;
+            var card = CardView.Open(_hud.CanvasRoot, "PAUSED", Art.Blue);
+            card.AddText($"Level {_levelNumber} · {Curriculum.Port(_levelNumber)}", 36, Art.SubText);
+            card.AddButton("Resume", Art.Blue, () => CardView.Current?.Close(), "icon_play");
+            card.AddButton("Restart level", Art.Panel, () => StartLevel(_levelNumber), "icon_retry");
+            card.AddButton(Sfx.Enabled ? "Sound: on" : "Sound: off", Art.Panel, () =>
+            {
+                Sfx.Enabled = !Sfx.Enabled;
+                CardView.Current?.Close();
+                OpenPause();
+            });
+        }
+
+        // =====================================================================
+        // Boosters (Snip, Peek, Mend)
+        // =====================================================================
+
+        private void IntroduceBoosters(int level)
+        {
+            foreach (BoosterType t in System.Enum.GetValues(typeof(BoosterType)))
+                if (level >= Monetization.IntroLevel(t) && !SaveData.Introduced(t))
+                {
+                    SaveData.SetBoosters(t, SaveData.Boosters(t) + Monetization.FreeOnIntro);
+                    SaveData.MarkIntroduced(t);
+                    Analytics.Event("booster_intro", ("booster", t.ToString()), ("level", level));
+                }
+        }
+
+        private void RefreshBoosters()
+        {
+            foreach (BoosterType t in System.Enum.GetValues(typeof(BoosterType)))
+                _hud.SetBooster(t, SaveData.Boosters(t), SaveData.Introduced(t) || BuildFlags.TestTools && _levelNumber >= Monetization.IntroLevel(t));
+        }
+
+        private void OnBooster(BoosterType t)
+        {
+            if (_session == null || _session.Over || _ending || CardView.Current != null) return;
+            if (!HaveOrBuy(t)) return;
+            switch (t)
+            {
+                case BoosterType.Peek:
+                    int free = _session.Peek();
+                    if (free < 0) return;
+                    UseBooster(t);
+                    ClearHint();
+                    _peeked = free;
+                    _board.Ropes[free].Shimmer = true;
+                    _board.Ropes[free].Focused = true;
+                    Sfx.Play("peek");
+                    break;
+                case BoosterType.Mend:
+                    if (!_session.Mend()) { Sfx.Play("blocked", 0.4f); return; }
+                    UseBooster(t);
+                    _hud.SetHearts(_session.Hearts);
+                    Sfx.Play("mend");
+                    break;
+                case BoosterType.Snip:
+                    _snipArmed = !_snipArmed;
+                    if (_snipArmed) _hud.ShowBanner("Snip!", $"{NavInput.Tap} any rope to cut it off the deck.", "kamo_thinking");
+                    else ShowLevelBanner();
+                    break;
+            }
+        }
+
+        /// <summary>True if the player holds one, or just bought one with coins.</summary>
+        private bool HaveOrBuy(BoosterType t)
+        {
+            if (SaveData.Boosters(t) > 0) return true;
+            int price = Monetization.BoosterPrice(t);
+            if (SaveData.Coins < price)
+            {
+                Sfx.Play("blocked", 0.4f);
+                StartCoroutine(Tween.Shake(_hud.BoosterRect(t), 12f, 0.3f));
+                return false;
+            }
+            SaveData.Coins -= price;
+            SaveData.SetBoosters(t, SaveData.Boosters(t) + 1);
+            Analytics.Coins(false, price, "booster", t.ToString());
+            RefreshBoosters();
+            return true;
+        }
+
+        private void UseBooster(BoosterType t)
+        {
+            SaveData.SetBoosters(t, SaveData.Boosters(t) - 1);
+            Analytics.Event("booster_used", ("booster", t.ToString()), ("level", _levelNumber));
+            RefreshBoosters();
+        }
+
+        // =====================================================================
+        // Hint: a free rope shimmers after a while without a move (early levels only)
+        // =====================================================================
+
+        private void HandleHint()
+        {
+            if (_hinted >= 0 || _levelNumber > Curriculum.HintUntil || Time.time - _lastMove < HintAfter) return;
+            int free = _session.Peek();
+            if (free < 0 || !_board.Ropes.TryGetValue(free, out var view) || !view) return;
+            _hinted = free;
+            view.Shimmer = true;
+        }
+
+        private void ClearHint()
+        {
+            if (_hinted >= 0 && _board.Ropes.TryGetValue(_hinted, out var v) && v && _hinted != _peeked) v.Shimmer = false;
+            _hinted = -1;
+        }
+
+        // =====================================================================
+        // Remote, gamepad and keyboard: arrows move a cursor between ropes, OK pulls, Back pauses
+        // =====================================================================
+
+        private void HandleNav()
+        {
+            if (NavInput.Back)
+            {
+                if (CardView.Current != null && !_ending) CardView.Current.Close();
+                else OpenPause();
+                return;
+            }
+            if (CardView.Current != null || _ending || !NavInput.NavMode) { SetFocus(-1); return; }
+            if (_focus < 0 || !_session.OnDeck[_focus]) SetFocus(FirstRope());
+            var move = NavInput.Move;
+            if (move != Vector2Int.zero) SetFocus(Neighbour(_focus, new Vector2(move.x, move.y)));
+            if (NavInput.Submit && _focus >= 0) OnRopeTapped(_focus);
+        }
+
+        private int FirstRope()
+        {
+            for (int r = 0; r < _session.OnDeck.Length; r++) if (_session.OnDeck[r]) return r;
+            return -1;
+        }
+
+        private Vector2 Middle(int rope) => _board.Ropes[rope].Path.At(_board.Ropes[rope].Path.Length * 0.5f);
+
+        /// <summary>The nearest rope in a direction from the focused one (by the ropes' middles).</summary>
+        private int Neighbour(int from, Vector2 dir)
+        {
+            if (from < 0) return FirstRope();
+            var a = Middle(from);
+            int best = from;
+            float bestScore = float.MaxValue;
+            foreach (var kv in _board.Ropes)
+            {
+                if (kv.Key == from || !_session.OnDeck[kv.Key] || !kv.Value) continue;
+                var d = Middle(kv.Key) - a;
+                float along = Vector2.Dot(d, dir);
+                if (along <= 0.2f) continue;
+                float side = Mathf.Abs(Vector2.Dot(d, new Vector2(-dir.y, dir.x)));
+                float score = along + side * 2f;
+                if (score < bestScore) { bestScore = score; best = kv.Key; }
+            }
+            return best;
+        }
+
+        private void SetFocus(int rope)
+        {
+            if (rope == _focus) return;
+            if (_focus >= 0 && _board.Ropes.TryGetValue(_focus, out var old) && old) old.Focused = _focus == _peeked;
+            _focus = rope;
+            if (_focus >= 0 && _board.Ropes.TryGetValue(_focus, out var v) && v) v.Focused = true;
+        }
+
+        // Keyboard shortcuts: 1-3 boosters; test tools: N / B next and previous level, R restart.
+        private void HandleKeys()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return;
+            if (kb.digit1Key.wasPressedThisFrame) OnBooster(BoosterType.Snip);
+            else if (kb.digit2Key.wasPressedThisFrame) OnBooster(BoosterType.Peek);
+            else if (kb.digit3Key.wasPressedThisFrame) OnBooster(BoosterType.Mend);
+            if (!BuildFlags.TestTools) return;
+            if (kb.nKey.wasPressedThisFrame) StartLevel(_levelNumber + 1);
+            else if (kb.bKey.wasPressedThisFrame) StartLevel(Mathf.Max(1, _levelNumber - 1));
+            else if (kb.rKey.wasPressedThisFrame) StartLevel(_levelNumber);
+#endif
+        }
+    }
+}

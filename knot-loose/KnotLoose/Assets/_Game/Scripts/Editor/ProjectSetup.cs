@@ -1,0 +1,269 @@
+using System.IO;
+using KnotLoose.Core;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace KnotLoose.EditorTools
+{
+    /// <summary>
+    /// One-click (or batch-mode) project setup: Main scene, build settings and app identity, every screen size, iOS.
+    /// Menu: KnotLoose > Setup Project. Batch: -executeMethod KnotLoose.EditorTools.ProjectSetup.Run
+    /// Adapted from Dockside Dispatch's. Ads, analytics and Play Games stay off until Knot Loose's own keys are filled in
+    /// below (PLAN.md, "Needed from the team").
+    /// </summary>
+    public static class ProjectSetup
+    {
+        public const string CompanyName = "EQB Business Solutions";
+        public const string ProductName = "Knot Loose";
+        public const string BundleId = "com.eqbbusiness.knotloose";
+        public const string Version = "0.1.0";
+        public const int BuildNumber = 1;   // Android version code and iOS build number: up by one for every upload
+
+        // LevelPlay (ads): Knot Loose's own apps. Empty = ads stay off on that platform.
+        public const string LevelPlayAppKey = "", LevelPlayIosAppKey = "";
+        public const string RewardedAdUnitId = "", InterstitialAdUnitId = "", IosRewardedAdUnitId = "", IosInterstitialAdUnitId = "";
+        // GameAnalytics: a new game with Android and iOS platforms. Empty = analytics only logs to the console.
+        public const string GameAnalyticsGameKey = "", GameAnalyticsSecretKey = "";
+        public const string GameAnalyticsIosGameKey = "", GameAnalyticsIosSecretKey = "";
+        public const string AppleTeamId = "";
+        public const string IosMinimumVersion = "15.0";
+
+        private const string GameAnalyticsSettingsPath = "Assets/Resources/GameAnalytics/Settings.asset";
+        private const string Root = "Assets/_Game";
+        public const string ScenePath = Root + "/Scenes/Main.unity";
+        public const string LogoPath = Root + "/Branding/EQB_Games_Logo.png";
+        public const string GameLogoPath = Root + "/Branding/KnotLoose_Logo.png";
+        public const string GameIconPath = Root + "/Branding/KnotLoose_Icon.png";
+        public const string TvBannerPath = Root + "/Branding/TV_Banner.png";
+
+        [MenuItem("KnotLoose/Setup Project")]
+        public static void Run()
+        {
+            foreach (var dir in new[] { "Scenes", "Branding" }) Directory.CreateDirectory(Path.Combine(Root, dir));
+            AssetDatabase.Refresh();
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) Object.DestroyImmediate(light.gameObject);
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.orthographic = true;
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = Art.SkyBottom;
+                cam.transform.position = new Vector3(4.5f, 5.5f, -10f);
+            }
+            var game = new GameObject("Game");
+            game.AddComponent<GameBootstrap>();
+            var ads = game.AddComponent<LevelPlayInitializer>();
+            var adsSo = new SerializedObject(ads);
+            adsSo.FindProperty("appKey").stringValue = LevelPlayAppKey;
+            adsSo.FindProperty("iosAppKey").stringValue = LevelPlayIosAppKey;
+            adsSo.ApplyModifiedPropertiesWithoutUndo();
+            game.AddComponent<AdManager>();
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            ApplyAdKeys();
+
+            PlayerSettings.companyName = CompanyName;
+            PlayerSettings.productName = ProductName;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.Android.bundleVersionCode = BuildNumber;
+
+            ConfigureSplash();
+            ConfigureMobileRendering();
+            ConfigureGameAnalytics();
+            ConfigureBigScreensAndTv();
+            ConfigureIos();
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[KnotLoose] Project setup complete: scene {ScenePath}, bundle id {BundleId}, {Version} ({BuildNumber}).");
+        }
+
+        /// <summary>Boot splash: the EQB Games logo, then the game's logo, on the ink background; and the app icon (when the art exists).</summary>
+        [MenuItem("KnotLoose/Configure Splash and Icon")]
+        public static void ConfigureSplash()
+        {
+            var logos = new System.Collections.Generic.List<PlayerSettings.SplashScreenLogo>();
+            foreach (var (path, seconds) in new[] { (LogoPath, 2.0f), (GameLogoPath, 2.5f) })
+            {
+                var sprite = ImportSprite(path);
+                if (sprite != null) logos.Add(PlayerSettings.SplashScreenLogo.Create(seconds, sprite));
+            }
+            PlayerSettings.SplashScreen.show = true;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.backgroundColor = Art.Ink;
+            PlayerSettings.SplashScreen.overlayOpacity = 0f;
+            PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
+            PlayerSettings.SplashScreen.logos = logos.ToArray();
+
+            if (File.Exists(GameIconPath))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath(GameIconPath);
+                importer.textureType = TextureImporterType.Default;
+                importer.maxTextureSize = 1024;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>(GameIconPath) }, IconKind.Any);
+            }
+            Debug.Log($"[KnotLoose] Splash: {logos.Count} logo(s); app icon {(File.Exists(GameIconPath) ? "set" : "not made yet")}.");
+        }
+
+        private static Sprite ImportSprite(string path)
+        {
+            if (!File.Exists(path)) return null;
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.maxTextureSize = 2048;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        /// <summary>GameAnalytics settings: Android and iOS platforms, with keys once they are filled in above.</summary>
+        [MenuItem("KnotLoose/Configure GameAnalytics")]
+        public static void ConfigureGameAnalytics()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<GameAnalyticsSDK.Setup.Settings>(GameAnalyticsSettingsPath);
+            if (settings == null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GameAnalyticsSettingsPath));
+                settings = ScriptableObject.CreateInstance<GameAnalyticsSDK.Setup.Settings>();
+                AssetDatabase.CreateAsset(settings, GameAnalyticsSettingsPath);
+            }
+            foreach (var (platform, game, secret) in new[]
+                     {
+                         (RuntimePlatform.Android, GameAnalyticsGameKey, GameAnalyticsSecretKey),
+                         (RuntimePlatform.IPhonePlayer, GameAnalyticsIosGameKey, GameAnalyticsIosSecretKey),
+                     })
+            {
+                if (!settings.Platforms.Contains(platform)) settings.AddPlatform(platform);
+                int i = settings.Platforms.IndexOf(platform);
+                settings.UpdateGameKey(i, game);
+                settings.UpdateSecretKey(i, secret);
+            }
+            settings.ResourceCurrencies = new System.Collections.Generic.List<string> { "coins" };
+            settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "reward", "booster", "second_chance" };
+            EditorUtility.SetDirty(settings);
+            Debug.Log($"[KnotLoose] GameAnalytics: {(string.IsNullOrEmpty(GameAnalyticsGameKey) ? "no keys yet, console only" : "configured")}.");
+        }
+
+        /// <summary>
+        /// iOS: iPhone and iPad, iOS 15+, arm64, automatic signing. iPhones are held to portrait (ScreenInfo, and
+        /// IosPostProcess allows only portrait in the iPhone's Info.plist); iPads turn freely, and their windows may be
+        /// resized (UIRequiresFullScreen off). The build number follows the Android version code.
+        /// </summary>
+        [MenuItem("KnotLoose/Configure iOS")]
+        public static void ConfigureIos()
+        {
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BundleId);
+            PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneAndiPad;
+            PlayerSettings.iOS.targetOSVersionString = IosMinimumVersion;
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetArchitecture(NamedBuildTarget.iOS, 1);
+            PlayerSettings.iOS.buildNumber = PlayerSettings.Android.bundleVersionCode.ToString();
+            PlayerSettings.iOS.appleEnableAutomaticSigning = true;
+            if (!string.IsNullOrEmpty(AppleTeamId)) PlayerSettings.iOS.appleDeveloperTeamID = AppleTeamId;
+            PlayerSettings.iOS.requiresFullScreen = false;
+            PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
+            PlayerSettings.statusBarHidden = true;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = true;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[KnotLoose] iOS: {BundleId} {PlayerSettings.bundleVersion} ({PlayerSettings.iOS.buildNumber}), iPhone and iPad, iOS {IosMinimumVersion}+.");
+        }
+
+        /// <summary>
+        /// Every Android screen: the manifest allows every orientation (phones are locked to portrait at runtime by
+        /// ScreenInfo), Android TV listing, ARMv7 + ARM64, OpenGL ES 3 before Vulkan (budget TV drivers), as in Dockside.
+        /// </summary>
+        public static void ConfigureBigScreensAndTv()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = true;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
+                new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3, UnityEngine.Rendering.GraphicsDeviceType.Vulkan });
+            PlayerSettings.Android.androidTVCompatibility = true;
+            var banner = AssetDatabase.LoadAssetAtPath<Texture2D>(TvBannerPath);
+            if (banner == null) Debug.LogWarning($"[KnotLoose] TV banner not made yet ({TvBannerPath}): needed before a TV build.");
+            else
+            {
+                var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0];
+                var so = new SerializedObject(settings);
+                var enable = so.FindProperty("androidEnableBanner");
+                if (enable != null) enable.boolValue = true;
+                var banners = so.FindProperty("m_AndroidBanners");
+                if (banners != null && banners.arraySize > 0)
+                {
+                    banners.GetArrayElementAtIndex(0).FindPropertyRelative("banner").objectReferenceValue = banner;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Writes the LevelPlay app keys and ad unit IDs (both platforms) into the Main scene's Game object.</summary>
+        [MenuItem("KnotLoose/Apply Ad Keys")]
+        public static void ApplyAdKeys()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var init = Object.FindFirstObjectByType<LevelPlayInitializer>();
+            var ads = Object.FindFirstObjectByType<AdManager>();
+            if (init == null || ads == null) { Debug.LogError("[KnotLoose] Main scene has no LevelPlayInitializer/AdManager."); return; }
+            var so = new SerializedObject(init);
+            so.FindProperty("appKey").stringValue = LevelPlayAppKey;
+            so.FindProperty("iosAppKey").stringValue = LevelPlayIosAppKey;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var am = new SerializedObject(ads);
+            am.FindProperty("rewardedAdUnitId").stringValue = RewardedAdUnitId;
+            am.FindProperty("interstitialAdUnitId").stringValue = InterstitialAdUnitId;
+            am.FindProperty("iosRewardedAdUnitId").stringValue = IosRewardedAdUnitId;
+            am.FindProperty("iosInterstitialAdUnitId").stringValue = IosInterstitialAdUnitId;
+            am.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[KnotLoose] Ad keys applied: Android {(string.IsNullOrEmpty(LevelPlayAppKey) ? "off" : "on")}, iOS {(string.IsNullOrEmpty(LevelPlayIosAppKey) ? "off" : "on")}.");
+        }
+
+        /// <summary>Full-resolution rendering and 4x MSAA on phones.</summary>
+        [MenuItem("KnotLoose/Configure Mobile Rendering")]
+        public static void ConfigureMobileRendering()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+            if (asset == null) return;
+            asset.renderScale = 1f;
+            asset.msaaSampleCount = 4;
+            EditorUtility.SetDirty(asset);
+        }
+
+        /// <summary>Generates levels 1..N and saves them as JSON under Resources/Levels (KnotLoose > Bake Levels).</summary>
+        [MenuItem("KnotLoose/Bake Levels (1-40, Prototype A)")]
+        public static void BakePrototypeLevels() => BakeLevels(40);
+
+        public static void BakeLevels(int count)
+        {
+            var dir = Path.Combine(Root, "Resources", LevelRepository.Folder);
+            Directory.CreateDirectory(dir);
+            for (int n = 1; n <= count; n++)
+            {
+                var level = Curriculum.Build(n);
+                File.WriteAllText(Path.Combine(dir, LevelRepository.FileName(n) + ".json"), JsonUtility.ToJson(level, true));
+                var board = new Board(level);
+                var solve = Solver.Solve(board);
+                Debug.Log($"[KnotLoose] Baked level {n}: {level.width}x{level.height}, {level.ropes.Count} ropes, {level.crossings.Count} crossings, " +
+                          $"{level.PegCount} pegs, mean free {solve.MeanFree:0.0}, casual win rate {Solver.CasualWinRate(board, 400, 7):0.00} " +
+                          $"(target {Curriculum.TargetWinRate(n):0.00}){(level.hard ? ", hard" : "")}{(level.knot >= 0 ? $", knot {level.knot}" : "")}");
+            }
+            AssetDatabase.Refresh();
+        }
+    }
+}

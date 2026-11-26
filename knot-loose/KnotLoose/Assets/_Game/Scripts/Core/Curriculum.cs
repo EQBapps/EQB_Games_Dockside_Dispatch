@@ -1,0 +1,111 @@
+using System;
+
+namespace KnotLoose.Core
+{
+    /// <summary>
+    /// What each level number holds (GDD: "Knot curriculum", "Difficulty curve"): board size, rope count, hard and knot
+    /// levels, the port, and the difficulty band the casual-player win rate must fall in.
+    /// </summary>
+    public static class Curriculum
+    {
+        public const int ChapterLength = 30, Knots = 24, LaunchLevels = 200;
+        /// <summary>The pullable-rope shimmer hint is shown up to this level.</summary>
+        public const int HintUntil = 19;
+        /// <summary>Pegs (GDD: "Mechanics and when they arrive").</summary>
+        public const int PegsFrom = 8;
+
+        public static readonly string[] Ports = { "Seto Harbour", "Lantern Bay", "Kujira Point", "Hoshi Reef" };
+
+        /// <summary>Every 5th level is a Hard level. Knot levels never are.</summary>
+        public static bool IsHard(int level) => level % 5 == 0;
+
+        /// <summary>The knot taken apart on this level (0..23), or -1. Knot levels: 3, 7, 12, 18, then every 5 to 118.</summary>
+        public static int KnotIndex(int level)
+        {
+            switch (level)
+            {
+                case 3: return 0;
+                case 7: return 1;
+                case 12: return 2;
+                case 18: return 3;
+            }
+            if (level >= 23 && level <= 118 && (level - 23) % 5 == 0) return 4 + (level - 23) / 5;
+            return -1;
+        }
+
+        /// <summary>The port chapter a level belongs to (the four ports repeat after level 120).</summary>
+        public static int Chapter(int level) => ((Math.Max(1, level) - 1) / ChapterLength) % Ports.Length;
+
+        public static string Port(int level) => Ports[Chapter(level)];
+
+        /// <summary>The generator settings for a level. The sawtooth climbs across each 5 levels and drops after the Hard one.</summary>
+        public static GenParams Params(int level)
+        {
+            int n = Math.Max(1, level);
+            var p = new GenParams();
+            if (n <= 2) { p.Width = 6; p.Height = 7; }
+            else if (n <= 5) { p.Width = 7; p.Height = 9; }
+            else if (n <= 10) { p.Width = 8; p.Height = 10; }
+            else { p.Width = 9; p.Height = 11; }
+
+            if (n == 1) { p.Ropes = 3; p.Crossings = 0; p.MaxLength = 4; p.Colors = 3; return p; }
+            if (n == 2) { p.Ropes = 4; p.Crossings = 1; p.MaxLength = 4; p.Colors = 3; return p; }
+
+            double baseRopes = 4 + 8 * (1 - Math.Exp(-(n - 2) / 40.0));
+            int saw = new[] { 0, 0, 1, 1, 2 }[(n - 1) % 5];   // positions 1..5 in each block of five; the 5th is Hard
+            p.Ropes = (int)Math.Round(baseRopes) + saw;
+            p.Ropes = Math.Min(p.Ropes, p.Width * p.Height / 7);
+            // Longer ropes as the game goes on: they sweep across the deck and cross more of the others.
+            double tangle = 0.6 + 0.8 * Math.Min(1.0, n / 40.0);
+            p.Crossings = (int)Math.Round(p.Ropes * tangle);
+            p.MinLength = n < 10 ? 3 : 5;
+            p.MaxLength = 5 + Math.Min(9, n / 4);
+            p.Pegs = n < PegsFrom ? 0 : Math.Min(4, 1 + (n - PegsFrom) / 15);
+            p.Colors = n <= 6 ? 4 : n <= 15 ? 5 : 6;
+            return p;
+        }
+
+        /// <summary>The share of casual players who should clear the level (centre of the band, ± 0.1).</summary>
+        public static double TargetWinRate(int level)
+        {
+            if (level <= 3) return 0.95;
+            double centre = 0.5 + 0.45 * Math.Exp(-level / 30.0);
+            if (IsHard(level)) centre -= 0.15;
+            else if (KnotIndex(level) >= 0) centre += 0.05;   // the knot level is the reward, not the wall
+            return Math.Max(0.25, centre);
+        }
+
+        /// <summary>
+        /// Builds a level: several seeds are generated and the one whose casual win rate is closest to the target is kept.
+        /// Deterministic for a level number.
+        /// </summary>
+        public static LevelData Build(int level, int candidates = 12)
+        {
+            double target = TargetWinRate(level);
+            // If the full settings won't build, ease off a step at a time: fewer crossings first, then fewer ropes.
+            for (int relax = 0; relax < 8; relax++)
+            {
+                var p = Params(level);
+                p.Crossings = Math.Max(0, (int)Math.Round(p.Crossings * Math.Pow(0.85, relax)));
+                p.Ropes = Math.Max(3, p.Ropes - relax / 2);
+                LevelData best = null;
+                double bestScore = double.MaxValue;
+                for (int i = 0; i < candidates * 3 && (best == null || i < candidates); i++)
+                {
+                    var data = LevelGenerator.Generate(p, level * 1000 + relax * 100 + i);
+                    if (data == null) continue;
+                    var board = new Board(data);
+                    if (!Solver.Solve(board).Solvable) continue;   // can't happen by construction: belt and braces
+                    double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
+                    if (score < bestScore) { bestScore = score; best = data; }
+                }
+                if (best == null) continue;
+                best.number = level;
+                best.hard = IsHard(level);
+                best.knot = KnotIndex(level);
+                return best;
+            }
+            return null;
+        }
+    }
+}

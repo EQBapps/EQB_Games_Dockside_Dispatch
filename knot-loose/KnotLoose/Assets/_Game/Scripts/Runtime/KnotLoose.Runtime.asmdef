@@ -1,0 +1,31 @@
+{
+    "name": "KnotLoose.Runtime",
+    "rootNamespace": "KnotLoose",
+    "references": [
+        "KnotLoose.Core",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.LevelPlay",
+        "GameAnalyticsSDK",
+        "Unity.Notifications.Android",
+        "Unity.Notifications.iOS",
+        "Google.Play.Games",
+        "Unity.Purchasing",
+        "Unity.Purchasing.Stores"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.purchasing",
+            "expression": "5.0.0",
+            "define": "KNOTLOOSE_IAP"
+        }
+    ],
+    "noEngineReferences": false
+}

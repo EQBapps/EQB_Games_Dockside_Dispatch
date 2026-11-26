@@ -2,7 +2,7 @@
 
 Mobile games division of EQB Business Solutions, building hybrid-casual puzzle games for the App Store and Google Play.
 
-This repository holds the market research, the art direction and the first game prototype, **Dockside Dispatch**.
+This repository holds the market research and the games: **Dockside Dispatch** (live on Google Play) and **Knot Loose** (in development).
 
 <p align="center">
   <img src="branding/dockside-dispatch/DocksideDispatch_Logo.png" width="420" alt="Dockside Dispatch logo">
@@ -21,6 +21,7 @@ This repository holds the market research, the art direction and the first game 
 | `dockside-dispatch/DocksideDispatch/` | The Unity project. |
 | `dockside-dispatch/Screenshots/` | Screenshots from automated play-tests. |
 | `dockside-dispatch/store/` | Google Play listing draft (`listing.md`), store graphics (`play/`) and raw captures. |
+| `knot-loose/` | The second game, **Knot Loose**: design (`GDD.md`), build plan (`PLAN.md`) and the Unity project (`KnotLoose/`). |
 | `branding/` | EQB Games logo (original and transparent cut-out). `branding/dockside-dispatch/` has the game logo and app icon, with the HTML sources they were rendered from. |
 
 ## Dockside Dispatch
