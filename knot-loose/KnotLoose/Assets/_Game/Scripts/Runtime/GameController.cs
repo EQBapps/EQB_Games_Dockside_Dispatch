@@ -16,7 +16,9 @@ namespace KnotLoose
 
         private Camera _cam;
         private BoardView _board;
+        private BoardFx _fx;
         private HudView _hud;
+        private RectTransform _pointer;   // level 1: a bouncing pointer over the rope to pull
         private GameSession _session;
         private LevelData _level;
         private int _levelNumber;
@@ -28,6 +30,7 @@ namespace KnotLoose
         private int _focus = -1;       // rope under the remote / keyboard cursor
         private bool _ending;
         private Vector2 _lastScreen;
+        private MonoBehaviour _knotScreen;   // the knot lesson or Tie-it, while one is open
 
         public static GameController Instance { get; private set; }
         public GameSession Session => _session;
@@ -42,11 +45,13 @@ namespace KnotLoose
             _cam.clearFlags = CameraClearFlags.SolidColor;
             _cam.backgroundColor = Art.SkyBottom;
             _board = new GameObject("Board").AddComponent<BoardView>();
+            _fx = new GameObject("BoardFx").AddComponent<BoardFx>();
             _hud = new GameObject("HUD").AddComponent<HudView>();
             _hud.Build();
             _hud.Paused += OpenPause;
             _hud.BoosterPressed += OnBooster;
             _hud.LayoutChanged += FitBoard;
+            BuildPointer();
             StartLevel(SaveData.Level);
         }
 
@@ -58,6 +63,7 @@ namespace KnotLoose
         {
             StopAllCoroutines();
             CardView.Current?.Close();
+            CloseKnotScreen();
             _levelNumber = number;
             _level = LevelRepository.Get(number);
             _session = new GameSession(_level);
@@ -99,13 +105,15 @@ namespace KnotLoose
 
         private void FitBoard()
         {
+            if (_knotScreen != null) return;
             if (_board != null && _hud != null && _session != null) _board.Fit(_hud.BoardRect);
         }
 
         private void Update()
         {
-            if (_session == null) return;
+            if (_session == null || _knotScreen != null) return;
             HandleNav();
+            UpdatePointer();
             if (CardView.Current != null || _ending) return;
             HandleHint();
             HandleKeys();
@@ -156,7 +164,15 @@ namespace KnotLoose
                 Sfx.PlayPitched("swish", 0.9f, Sfx.ScaleStep(_pulls));
                 _pulls++;
                 Haptics.Light();
-                StartCoroutine(view.Pull(_board.ExitDistance(rope), () => { Sfx.Play("pop", 0.6f); AfterRemoval(); }));
+                var path = view.Path;
+                _fx.SpeedLines(path.At(path.Length), path.TipDir);
+                var exit = path.At(path.Length + _session.Board.Lanes[rope].Length + 0.5f);
+                StartCoroutine(view.Pull(_board.ExitDistance(rope), () =>
+                {
+                    Sfx.Play("pop", 0.6f);
+                    _fx.Sparkle(exit, 0.8f, 6, Art.Rope(view.ColorIndex));
+                    AfterRemoval();
+                }));
                 _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
                 if (_session.Won) StartCoroutine(WinAfterPull());
             }
@@ -183,7 +199,11 @@ namespace KnotLoose
         {
             if (_ending) yield break;
             _ending = true;
-            yield return new WaitForSeconds(0.75f);
+            yield return new WaitForSeconds(0.6f);
+            var centre = new Vector2(_session.Board.Width * 0.5f, _session.Board.Height * 0.5f);
+            _fx.Sparkle(centre, 2.6f, 10);
+            _fx.Sparkle(centre, 1.6f, 8, Art.Red);
+            yield return new WaitForSeconds(0.45f);
             int stars = _session.Stars;
             int coins = Monetization.WinCoins + (stars == 3 ? Monetization.ThreeStarBonus : 0);
             SaveData.Coins += coins;
@@ -195,12 +215,50 @@ namespace KnotLoose
             var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
             card.AddStars(stars);
             card.AddText($"+{coins} coins   ·   {SaveData.Coins} in all", 36, Art.SubText);
+            var knotDef = _level.knot >= 0 ? KnotLibrary.Get(_level.knot) : null;
             if (_level.knot >= 0)
             {
                 var knot = KnotCatalog.Get(_level.knot);
-                card.AddText($"You untied the {knot.Name} ({knot.Japanese}). Tie-it lessons arrive in the next build.", 30, Art.SubText, 90);
+                string more = knotDef != null ? "Now learn to tie it!" : "Its lesson arrives in a later build.";
+                card.AddText($"You untied the {knot.Name} ({knot.Japanese}). {more}", 30, Art.SubText, 90);
             }
-            card.AddButton("Next level", Art.Blue, () => StartLevel(_levelNumber + 1), "icon_play");
+            // No interstitial ever follows a knot level's lesson (GDD: ads), so both ways on go straight to the next level.
+            if (knotDef != null) card.AddButton("Learn the knot", Art.Red, () => OpenLesson(knotDef), "icon_play");
+            card.AddButton("Next level", knotDef != null ? Art.Panel : Art.Blue, () => StartLevel(_levelNumber + 1), knotDef != null ? null : "icon_play");
+        }
+
+        // =====================================================================
+        // Knot lesson and Tie-it (after a knot level)
+        // =====================================================================
+
+        private void OpenLesson(KnotDef def)
+        {
+            CardView.Current?.Close();
+            EnterKnotMode();
+            _knotScreen = KnotLessonScreen.Open(_cam, def, () => OpenTieIt(def), () => StartLevel(_levelNumber + 1));
+        }
+
+        private void OpenTieIt(KnotDef def)
+        {
+            EnterKnotMode();
+            _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Guided, _ => StartLevel(_levelNumber + 1));
+        }
+
+        /// <summary>The board and HUD step aside while a knot screen is open (it has its own stage and canvas).</summary>
+        private void EnterKnotMode()
+        {
+            _board.gameObject.SetActive(false);
+            _hud.Canvas.enabled = false;
+            if (_pointer) _pointer.gameObject.SetActive(false);
+            SetFocus(-1);
+        }
+
+        private void CloseKnotScreen()
+        {
+            if (_knotScreen != null) Destroy(_knotScreen.gameObject);
+            _knotScreen = null;
+            _board.gameObject.SetActive(true);
+            _hud.Canvas.enabled = true;
         }
 
         private IEnumerator LoseAfterSnap()
@@ -332,6 +390,41 @@ namespace KnotLoose
         {
             if (_hinted >= 0 && _board.Ropes.TryGetValue(_hinted, out var v) && v && _hinted != _peeked) v.Shimmer = false;
             _hinted = -1;
+        }
+
+        // =====================================================================
+        // Level 1: a bouncing pointer over a rope that can be pulled (Kamo's banner says what to do)
+        // =====================================================================
+
+        private void BuildPointer()
+        {
+            _pointer = UiFactory.Rect("Pointer", _hud.Canvas.transform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(170, 230));
+            var ringInk = Ui.Icon("ring", _pointer, Art.Ink, 150, new Vector2(0, -8));
+            ringInk.sprite = UiFactory.RingSprite(0.16f);
+            ((RectTransform)ringInk.transform).anchorMin = ((RectTransform)ringInk.transform).anchorMax = new Vector2(0.5f, 0f);
+            var ring = Ui.Icon("ring", _pointer, Color.white, 138, new Vector2(0, -8));
+            ring.sprite = UiFactory.RingSprite(0.1f);
+            ring.color = Color.white;
+            ((RectTransform)ring.transform).anchorMin = ((RectTransform)ring.transform).anchorMax = new Vector2(0.5f, 0f);
+            var shadow = Ui.Icon("icon_play", _pointer, Art.Ink, 140, new Vector2(5, 66));
+            shadow.transform.localRotation = Quaternion.Euler(0, 0, -90);
+            var arrow = Ui.Icon("icon_play", _pointer, Art.Gold, 116, new Vector2(0, 74));
+            arrow.transform.localRotation = Quaternion.Euler(0, 0, -90);
+            _pointer.gameObject.SetActive(false);
+        }
+
+        private void UpdatePointer()
+        {
+            if (_pointer == null) return;
+            int target = -1;
+            if (_levelNumber == 1 && !_ending && CardView.Current == null && !NavInput.NavMode) target = _session.Peek();
+            bool show = target >= 0 && _board.Ropes.TryGetValue(target, out var view) && view && !view.Busy;
+            _pointer.gameObject.SetActive(show);
+            if (!show) return;
+            var middle = _board.Ropes[target].Path.At(_board.Ropes[target].Path.Length * 0.5f);
+            Vector2 screen = _board.BoardToScreen(middle);
+            float bounce = MotionPrefs.Reduced ? 0f : Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 18f * _hud.Canvas.scaleFactor;
+            _pointer.position = new Vector3(screen.x, screen.y + bounce, 0);
         }
 
         // =====================================================================

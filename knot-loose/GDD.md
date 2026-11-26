@@ -1,6 +1,6 @@
 # Knot Loose: Game Design Document
 
-Version 2 (26 Nov 2026). It replaces the 20 Nov PDF (`Knot Loose Game Design Document.pdf`) and fixes the problems found in its review. Art direction A, **Sunlit Cel Harbour**, is approved. The task plan is in [PLAN.md](PLAN.md).
+Version 2 (26 Nov 2026), **approved**. It replaces the 20 Nov PDF (`Knot Loose Game Design Document.pdf`) and fixes the problems found in its review. Art direction A, **Sunlit Cel Harbour**, is approved. The task plan is in [PLAN.md](PLAN.md).
 
 ## What changed from version 1
 
@@ -34,6 +34,7 @@ Knot Loose is a hybrid-casual rope-untangling puzzle set in an anime harbour tow
 | Business model | Free. Rewarded and capped interstitial ads, boosters, a no-ads purchase. |
 | Art direction | A, Sunlit Cel Harbour: summer-anime cel shading and the mascot Kamo |
 | Engine | Unity 6000.3 (6.3 LTS), reusing the Dockside Dispatch code |
+| Name | **Knot Loose** (decided 26 Nov 2026). Store title "Knot Loose: Rope Puzzle"; Japanese store title むすび港 (Musubi Harbour). App ID `com.eqbbusiness.knotloose`. Logo: `branding/knot-loose/`. |
 | Status | Design approved; Prototype A in progress |
 
 **What makes it different:** ropes cross over and under each other, so the puzzle is about reading depth, not just finding clear paths. Each knot level is a real knot taken apart, and the Tie-it mini-game then teaches the player to tie it.
@@ -446,7 +447,6 @@ Knot Loose reuses most of the Dockside Dispatch codebase. Only the rope model, r
 
 ## Open questions
 
-- Final game name: keep "Knot Loose", or pick a name that works in Japanese too? Check both stores for clashes first.
 - Who reviews the knots: a contracted sailing instructor or a sailing-club partnership?
 - Cross-promotion with Dockside, with Kamo appearing at the Dockside harbour: after Knot Loose's soft launch.
 - Kamo's final art: drawn in-house or commissioned?

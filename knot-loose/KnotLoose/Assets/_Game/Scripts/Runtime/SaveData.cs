@@ -7,6 +7,7 @@ namespace KnotLoose
     public static class SaveData
     {
         private const string LevelKey = "kl.level", CoinsKey = "kl.coins", BoosterKey = "kl.booster.", IntroKey = "kl.booster.intro.";
+        private const string KnotKey = "kl.knot.";
 
         /// <summary>The next level to play.</summary>
         public static int Level
@@ -37,6 +38,24 @@ namespace KnotLoose
         {
             PlayerPrefs.SetInt(IntroKey + t, 1);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>The knot has been tied in a guided Tie-it (it is in the Knot Log, and its first-tie reward is paid).</summary>
+        public static bool KnotLearned(int knot) => PlayerPrefs.GetInt(KnotKey + knot, 0) == 1;
+
+        public static void SetKnotLearned(int knot)
+        {
+            PlayerPrefs.SetInt(KnotKey + knot, 1);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>The booster the player has fewest of (Peek first on a tie: it is the first one introduced).</summary>
+        public static BoosterType FewestBooster()
+        {
+            var best = BoosterType.Peek;
+            foreach (var t in new[] { BoosterType.Peek, BoosterType.Snip, BoosterType.Mend })
+                if (Boosters(t) < Boosters(best)) best = t;
+            return best;
         }
     }
 }

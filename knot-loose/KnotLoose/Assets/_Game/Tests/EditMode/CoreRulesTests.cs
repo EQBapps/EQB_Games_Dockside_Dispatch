@@ -188,4 +188,35 @@ namespace KnotLoose.Tests
                 Assert.AreEqual(k / 6, Curriculum.Chapter(knotLevels[k]), $"knot {k} is in the wrong port");
         }
     }
+
+    public class KnotTests
+    {
+        [Test]
+        public void ChapterOneKnots_AreDrawnAndFollowTheRules()
+        {
+            for (int k = 0; k < 6; k++)
+            {
+                var def = KnotLibrary.Get(k);
+                Assert.IsNotNull(def, $"knot {k} isn't drawn");
+                Assert.IsNull(def.Validate(), $"{def.Info.Name}: {def.Validate()}");
+                Assert.IsTrue(def.TieCrossings().Any(), $"{def.Info.Name} has no crossings to tie");
+            }
+        }
+
+        [Test]
+        public void KnotLevels_AreTheRealKnotTakenApart()
+        {
+            foreach (int level in new[] { 3, 7, 12, 18, 23, 28 })
+            {
+                var def = KnotLibrary.Get(Curriculum.KnotIndex(level));
+                var data = KnotLevelBuilder.Build(def, level, 3);
+                Assert.IsNotNull(data, $"level {level}: no cut of the {def.Info.Name} works");
+                Assert.IsNull(data.Validate(), $"level {level}: {data.Validate()}");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+                int knotCrossings = def.Crossings.Count(x => !x.WithObject);
+                Assert.GreaterOrEqual(data.crossings.Count, knotCrossings, $"level {level} lost some of the knot's crossings");
+                Assert.AreEqual(def.Knot, data.knot);
+            }
+        }
+    }
 }

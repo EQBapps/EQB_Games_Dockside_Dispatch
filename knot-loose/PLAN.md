@@ -57,7 +57,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Board fitting for any screen: portrait phones from 16:9 to 21:9, tablets both ways round, TV overscan, safe areas (checked in the Editor at every size in the matrix below).
 - ✅ Rope renderer: a smoothed path, ink outline, colour body, twist pattern per colour, arrowhead tip, bollard tail, crossings drawn in depth order.
 - ✅ Deck: planks, seams, rail, sky and sea strip in the Direction A palette.
-- ✅ Tap to pull: tap matched to the nearest rope within half a cell; the rope snakes out along its path and exit lane. ⬜ Speed lines and sparkle.
+- ✅ Tap to pull: tap matched to the nearest rope within half a cell; the rope snakes out along its path and exit lane, with speed lines and a sparkle where it leaves; a burst when the deck is clear.
 - ✅ Blocked pull: the rope twitches and snaps back, the blocker flashes, a heart is lost.
 - ✅ Remote and keyboard: the arrows move a gold highlight between ropes, OK pulls, Back pauses. ⬜ Try on a real Android TV remote.
 - ✅ HUD: pause, level pill with port name, hearts, Kamo's banner, "Ropes freed" bar, Snip / Peek / Mend. In landscape, side columns.
@@ -65,11 +65,11 @@ Dockside's release builds must not be affected while its iOS version is in revie
 ### M3. Prototype A (playable, 40 levels)
 - ✅ Win, lose and pause cards, stars, coins, second chance (coins for now; the rewarded video comes with ads in M6).
 - ✅ Boosters: Snip, Peek, Mend, each introduced with 2 free uses (levels 4, 6 and 9), then bought with coins.
-- 🔄 Onboarding: Kamo's banner explains levels 1, 2, knot levels, pegs and Hard levels (placeholder Kamo). ⬜ Kamo's pointing hand on level 1.
+- ✅ Onboarding: Kamo's banner explains levels 1, 2, knot levels, pegs and Hard levels (placeholder Kamo); on level 1 a bouncing pointer marks the next rope to pull.
 - ✅ Sound effects: swish rising up a scale with each rope freed, pop, twang, horn and jingle (synthesised, `Tools/make_sfx.py`).
-- ✅ Analytics events: level start, complete and fail, blocked pulls, boosters, coins (console only until 🙋 GameAnalytics keys).
+- ✅ Analytics events: level start, complete and fail, blocked pulls, boosters, coins. GameAnalytics keys for Android are in; ⬜ 🙋 iOS keys.
 - ✅ Layout check captures at every target size (`captures/`).
-- ⬜ Android test build (APK) for the team's phones.
+- ✅ Android test build (APK) for the team's phones (`Builds/Android/KnotLoose-0.1.0-1-testtools.apk`). ⬜ Try it on a phone and a TV.
 
 ### M4. Prototype A test
 - ⬜ 🙋 Play Console app (internal testing) and the store listing draft.
@@ -78,11 +78,12 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ⬜ Go / no-go on the Prototype A pass bar.
 
 ### M5. Prototype B: Tie-it and the first chapter
-- ⬜ Knot definition format: strands, object, crossings, steps.
-- ⬜ Knot-level tool: lay the knot on the grid, cut it into ropes, check with the solver, add decoys.
-- ⬜ Chapter 1's 6 knots as both knot levels and Tie-it lessons.
-- ⬜ Tie-it: drag with over/under lanes, rings, spring-back, tension meter; "tap the next ring" input for remote and accessibility.
-- ⬜ Knot-lesson screen (4-step diagram, Kamo's trick).
+- ✅ Knot definition format (`Core/KnotDef.cs`): strands written as moves on the grid, the object (rail, cleat), over / under at every crossing in laying order, where Tie-it picks the rope up, and 4 steps. Checked by `Validate()` and the EditMode tests.
+- ✅ Knot-level tool (`Core/KnotLevelBuilder.cs`): the knot is laid on the grid and cut into pieces. Cuts are chosen to break every place a piece would cross itself and every circle of pieces lying on each other; the solver then rejects cuts whose exit lanes deadlock, and the generator adds decoys round the knot (they come off first). One more piece at a time if a knot needs it.
+- ✅ Chapter 1's 6 knots (`Core/KnotLibrary.cs`) as knot levels 3, 7, 12, 18, 23 and 28 (re-baked) and as lessons: overhand, figure-eight, clove hitch (on a rail), bowline, reef knot (two ropes), cleat hitch (on a cleat). The bowline was redrawn with room along its working end: the first drawing deadlocked on every cut.
+- ✅ Tie-it (`Runtime/TieItScreen.cs`, `KnotView.cs`): drag the glowing end along the dots; gold rings end each step; over (solid, on top) and under (dashed, beneath) lanes with OVER / UNDER chips before every crossing; wrong lane or off the path springs back to the last ring; Kamo shows the right lane after 2 misses; hold-and-release tension meter with a green zone; cinch with sparkles and the horn. Tap mode (switch on screen, always on with a remote) moves the end ring to ring and picks lanes with up / down. First guided tie: +30 coins and 1 booster; the "try it with a shoelace" card and the safety note. Checked in the Editor in portrait and landscape.
+- ✅ Knot-lesson screen (`Runtime/KnotLessonScreen.cs`): name, Japanese name and use, 4-step diagram (each step's new rope bright, the rest faded, an arrow for the way the end goes), the steps written out, Kamo's trick, Tie it! / Next level. Opened from the knot level's win card (Learn the knot).
+- ⬜ Knot Log, From memory and Daily knot modes (M6, with the harbour map).
 - ⬜ 🙋 A sailing instructor checks chapter 1's lessons.
 - ⬜ Test against the Prototype B pass bar.
 
@@ -96,7 +97,8 @@ Dockside's release builds must not be affected while its iOS version is in revie
 ### M7. Content and polish
 - ⬜ Elements: pegs, tied ropes, linked ropes (and the full solver), hatches, wet ropes, tarps, pulleys.
 - ⬜ 200 levels and 24 knots.
-- ⬜ 🙋 Final Kamo art (6 expressions, 3 outfits), app icon, logo.
+- ✅ Logo with Kamo, app icon and TV banner; a vector Kamo for the in-game banner (`Tools/make_branding.py`, sources in `branding/knot-loose/`).
+- ⬜ 🙋 Final Kamo art (6 expressions, 3 outfits).
 - ⬜ 🙋 Music: one theme per port and a lesson theme.
 - ⬜ Japanese localisation. 🙋 Native-speaker review.
 - ⬜ 🙋 A sailing instructor checks all 24 lessons.
@@ -127,12 +129,11 @@ Dockside's release builds must not be affected while its iOS version is in revie
 
 | When | What | Why |
 |---|---|---|
-| Now | Approval of the GDD v2 changes, in particular the three replacement knots, the wet-rope rule and holding back the Captain's Pass | They change the design you approved |
-| Now | The bundle id: `com.eqbbusiness.knotloose` unless you prefer another | It can't change after the first Play upload |
+| ✅ Done | GDD v2 approved; name **Knot Loose** and app ID `com.eqbbusiness.knotloose` confirmed (26 Nov 2026) | |
 | Now | Direction A source files (the mock-up images or HTML behind the PDF), if you have them | So the in-game art matches the approved boards exactly |
-| M3 | GameAnalytics: a new game, with Android and iOS keys | Prototype A analytics |
+| M3 | GameAnalytics: ✅ Android keys received; iOS keys still to come | Prototype A analytics |
 | M4 | A Play Console app for Knot Loose (internal testing), and the ad-test budget and channel | The Prototype A test |
 | M5 | A sailing instructor to check the lessons | No knot ships unchecked |
-| M6 | LevelPlay apps for Android and iOS, and AdMob apps | Ads |
+| M6 | LevelPlay: ✅ Android app key and ad units; AdMob: ✅ Android app ID in the manifest (its rewarded / interstitial units go into LevelPlay's AdMob setup). Still needed: the iOS LevelPlay and AdMob apps and their ad units | Ads |
 | M7 | Kamo's final art (in-house or commissioned) and music | The placeholder Kamo is fine until then |
 | M7 | A native Japanese speaker with knot knowledge | Names and localisation |

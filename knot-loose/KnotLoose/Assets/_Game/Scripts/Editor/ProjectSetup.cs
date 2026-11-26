@@ -22,10 +22,15 @@ namespace KnotLoose.EditorTools
         public const int BuildNumber = 1;   // Android version code and iOS build number: up by one for every upload
 
         // LevelPlay (ads): Knot Loose's own apps. Empty = ads stay off on that platform.
-        public const string LevelPlayAppKey = "", LevelPlayIosAppKey = "";
-        public const string RewardedAdUnitId = "", InterstitialAdUnitId = "", IosRewardedAdUnitId = "", IosInterstitialAdUnitId = "";
-        // GameAnalytics: a new game with Android and iOS platforms. Empty = analytics only logs to the console.
-        public const string GameAnalyticsGameKey = "", GameAnalyticsSecretKey = "";
+        public const string LevelPlayAppKey = "29ecd9ccd";   // LevelPlay dashboard > Apps > Knot Loose (Android)
+        public const string LevelPlayIosAppKey = "";
+        // LevelPlay dashboard > Ad units > Knot Loose (Android). Empty = that format is disabled.
+        public const string RewardedAdUnitId = "3zisdvn7kjyfkxtc";
+        public const string InterstitialAdUnitId = "dddweviqyic5rhhi";
+        public const string IosRewardedAdUnitId = "", IosInterstitialAdUnitId = "";
+        // GameAnalytics (gameanalytics.com > Knot Loose > game settings > Setup). Empty = analytics only logs to the console.
+        public const string GameAnalyticsGameKey = "9593ae4ec00114b2bb780d339eeea8ce";                 // Android
+        public const string GameAnalyticsSecretKey = "af91d04cf5b37d6aa3feba0157d429951c2e967e";
         public const string GameAnalyticsIosGameKey = "", GameAnalyticsIosSecretKey = "";
         public const string AppleTeamId = "";
         public const string IosMinimumVersion = "15.0";
@@ -36,6 +41,9 @@ namespace KnotLoose.EditorTools
         public const string LogoPath = Root + "/Branding/EQB_Games_Logo.png";
         public const string GameLogoPath = Root + "/Branding/KnotLoose_Logo.png";
         public const string GameIconPath = Root + "/Branding/KnotLoose_Icon.png";
+        public const string GameIconRoundPath = Root + "/Branding/KnotLoose_Icon_Round.png";
+        public const string GameIconAdaptiveBgPath = Root + "/Branding/KnotLoose_Icon_Adaptive_BG.png";
+        public const string GameIconAdaptiveFgPath = Root + "/Branding/KnotLoose_Icon_Adaptive_FG.png";
         public const string TvBannerPath = Root + "/Branding/TV_Banner.png";
 
         [MenuItem("KnotLoose/Setup Project")]
@@ -101,16 +109,49 @@ namespace KnotLoose.EditorTools
             PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
             PlayerSettings.SplashScreen.logos = logos.ToArray();
 
-            if (File.Exists(GameIconPath))
+            var icon = ImportIcon(GameIconPath);
+            if (icon != null)
             {
-                var importer = (TextureImporter)AssetImporter.GetAtPath(GameIconPath);
-                importer.textureType = TextureImporterType.Default;
-                importer.maxTextureSize = 1024;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>(GameIconPath) }, IconKind.Any);
+                // The square icon is the default (iOS, store, and any size not set below).
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+                ConfigureAndroidIcons(icon);
             }
-            Debug.Log($"[KnotLoose] Splash: {logos.Count} logo(s); app icon {(File.Exists(GameIconPath) ? "set" : "not made yet")}.");
+            Debug.Log($"[KnotLoose] Splash: {logos.Count} logo(s); app icon {(icon != null ? "set" : "not made yet")}.");
+        }
+
+        /// <summary>
+        /// Android launcher icons from Tools/make_branding.py: adaptive (background + foreground layers, Android 8+),
+        /// round (Android 7.1) and legacy (older). Without the adaptive layers, Android 8+ launchers shrink the square icon
+        /// onto a white plate.
+        /// </summary>
+        private static void ConfigureAndroidIcons(Texture2D square)
+        {
+            var round = ImportIcon(GameIconRoundPath);
+            var bg = ImportIcon(GameIconAdaptiveBgPath);
+            var fg = ImportIcon(GameIconAdaptiveFgPath);
+            var target = NamedBuildTarget.Android;
+            void Apply(PlatformIconKind kind, params Texture2D[] layers)
+            {
+                var icons = PlayerSettings.GetPlatformIcons(target, kind);
+                foreach (var i in icons) i.SetTextures(layers);
+                PlayerSettings.SetPlatformIcons(target, kind, icons);
+            }
+            if (bg != null && fg != null) Apply(UnityEditor.Android.AndroidPlatformIconKind.Adaptive, bg, fg);
+            Apply(UnityEditor.Android.AndroidPlatformIconKind.Round, round != null ? round : square);
+            Apply(UnityEditor.Android.AndroidPlatformIconKind.Legacy, square);
+        }
+
+        private static Texture2D ImportIcon(string path)
+        {
+            if (!File.Exists(path)) return null;
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Default;
+            importer.maxTextureSize = 1024;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = importer.DoesSourceTextureHaveAlpha();
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Sprite ImportSprite(string path)
@@ -149,6 +190,10 @@ namespace KnotLoose.EditorTools
             }
             settings.ResourceCurrencies = new System.Collections.Generic.List<string> { "coins" };
             settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "reward", "booster", "second_chance" };
+            // Custom dimensions every report can be split by (Analytics.UpdateDimensions): device kind and Premium.
+            settings.CustomDimensions01 = new System.Collections.Generic.List<string>(Analytics.DeviceDimension);
+            settings.CustomDimensions02 = new System.Collections.Generic.List<string>(Analytics.PremiumDimension);
+            settings.CustomDimensions03 = new System.Collections.Generic.List<string>();
             EditorUtility.SetDirty(settings);
             Debug.Log($"[KnotLoose] GameAnalytics: {(string.IsNullOrEmpty(GameAnalyticsGameKey) ? "no keys yet, console only" : "configured")}.");
         }

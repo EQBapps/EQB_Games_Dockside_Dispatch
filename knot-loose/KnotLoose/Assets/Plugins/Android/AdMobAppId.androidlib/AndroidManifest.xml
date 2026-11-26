@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Google AdMob App ID, required by the Google Mobile Ads SDK that LevelPlay's AdMob adapter brings in: without it the
-     app crashes at launch. Until Knot Loose has its own AdMob app, this is Google's published SAMPLE app ID
-     (developers.google.com/admob/android/test-ads), which only ever serves test ads.
-     Replace it with AdMob > Apps > Knot Loose > App settings > App ID before any store build (PLAN.md, M6). -->
+     app crashes at launch. AdMob > Apps > Knot Loose (Android) > App settings > App ID.
+     The AdMob ad unit IDs are not set here: they go into LevelPlay's AdMob network setup for Knot Loose. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.eqbbusiness.knotloose.admobappid">
     <application>
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-4383896231632281~4192624234" />
     </application>
 </manifest>

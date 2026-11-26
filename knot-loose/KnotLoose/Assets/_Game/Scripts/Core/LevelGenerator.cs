@@ -38,13 +38,18 @@ namespace KnotLoose.Core
     {
         private const int AttemptsPerRope = 80, AttemptsPerLevel = 40;
 
-        /// <summary>Null if no board could be built with these settings (try another seed or fewer ropes).</summary>
-        public static LevelData Generate(GenParams p, int seed)
+        /// <summary>
+        /// Null if no board could be built with these settings (try another seed or fewer ropes).
+        /// <paramref name="prefill"/>: ropes already on the board (a knot taken apart), which come off after every rope
+        /// generated here. Its ropes must already be solvable on their own; <see cref="GenParams.Ropes"/> then counts only
+        /// the decoys added round them.
+        /// </summary>
+        public static LevelData Generate(GenParams p, int seed, LevelData prefill = null)
         {
             var rng = new Random(seed);
             for (int attempt = 0; attempt < AttemptsPerLevel; attempt++)
             {
-                var level = TryGenerate(p, rng);
+                var level = TryGenerate(p, rng, prefill);
                 if (level != null)
                 {
                     level.seed = seed;
@@ -97,6 +102,37 @@ namespace KnotLoose.Core
                 return a == b;
             }
 
+            /// <summary>
+            /// Places ready-made ropes first (so they come off last): paths, their crossings, bollards and reserved lanes.
+            /// </summary>
+            public void Prefill(LevelData level)
+            {
+                int start = Paths.Count;
+                foreach (var spec in level.ropes)
+                {
+                    int k = Paths.Count;
+                    var path = new List<Pt>();
+                    for (int i = 0; i < spec.Length; i++) path.Add(spec.Cell(i));
+                    Paths.Add(path);
+                    CrossingIndexes.Add(new List<int>());
+                    for (int i = 0; i < path.Count; i++)
+                    {
+                        var c = path[i];
+                        if (First[c.X, c.Y] < 0) { First[c.X, c.Y] = k; FirstIndex[c.X, c.Y] = i; }
+                        else Second[c.X, c.Y] = k;
+                    }
+                    Post[path[0].X, path[0].Y] = true;
+                    var dir = Dirs.Between(path[path.Count - 2], path[path.Count - 1]);
+                    foreach (var c in Lane(path[path.Count - 1], dir)) LaneCount[c.X, c.Y]++;
+                }
+                foreach (var x in level.crossings)
+                {
+                    int top = start + x.top, under = start + x.under;
+                    Crossings.Add(new CrossingSpec { x = x.x, y = x.y, top = top, under = under });
+                    foreach (int r in new[] { top, under }) CrossingIndexes[r].Add(Paths[r].IndexOf(x.Cell));
+                }
+            }
+
             /// <summary>A rope already placed in one of the four neighbouring cells.</summary>
             public bool NextToOtherRope(Pt c)
             {
@@ -109,9 +145,10 @@ namespace KnotLoose.Core
             }
         }
 
-        private static LevelData TryGenerate(GenParams p, Random rng)
+        private static LevelData TryGenerate(GenParams p, Random rng, LevelData prefill)
         {
             var b = new Builder(p.Width, p.Height);
+            if (prefill != null) b.Prefill(prefill);
 
             // Pegs first: everything else is placed around them. Kept off the outer ring so lanes can still leave.
             for (int i = 0, guard = 0; i < p.Pegs && guard < 200; guard++)
@@ -123,15 +160,16 @@ namespace KnotLoose.Core
                 i++;
             }
 
+            int crossingsBefore = b.Crossings.Count;
             for (int k = 0; k < p.Ropes; k++)
             {
-                int crossingsSoFar = b.Crossings.Count;
+                int crossingsSoFar = b.Crossings.Count - crossingsBefore;
                 bool wantCrossing = crossingsSoFar < (double)p.Crossings * (k + 1) / p.Ropes;
                 bool placed = false;
                 for (int a = 0; a < AttemptsPerRope && !placed; a++) placed = TryPlaceRope(b, p, rng, wantCrossing);
                 if (!placed) return null;
             }
-            if (b.Crossings.Count < p.Crossings * 0.6) return null;   // came out too loose: try again
+            if (b.Crossings.Count - crossingsBefore < p.Crossings * 0.6) return null;   // came out too loose: try again
 
             return Finish(b, p, rng);
         }

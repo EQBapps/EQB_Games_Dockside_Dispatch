@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Settings
   m_EditorClassIdentifier: GameAnalyticsSDK::GameAnalyticsSDK.Setup.Settings
   gameKey:
-  - 
+  - 9593ae4ec00114b2bb780d339eeea8ce
   - 
   secretKey:
-  - 
+  - af91d04cf5b37d6aa3feba0157d429951c2e967e
   - 
   Build:
   - 0.1
@@ -50,9 +50,7 @@ MonoBehaviour:
   CustomDimensions02:
   - free
   - premium
-  CustomDimensions03:
-  - start1
-  - start3
+  CustomDimensions03: []
   ResourceItemTypes:
   - reward
   - booster

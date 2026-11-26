@@ -77,10 +77,19 @@ namespace KnotLoose.Core
 
         /// <summary>
         /// Builds a level: several seeds are generated and the one whose casual win rate is closest to the target is kept.
-        /// Deterministic for a level number.
+        /// Knot levels are built from the knot's definition instead (<see cref="KnotLevelBuilder"/>). Deterministic for a
+        /// level number.
         /// </summary>
         public static LevelData Build(int level, int candidates = 12)
         {
+            // Knot levels: the real knot taken apart, once the knot has been drawn (KnotLibrary).
+            var knot = KnotIndex(level) >= 0 ? KnotLibrary.Get(KnotIndex(level)) : null;
+            if (knot != null)
+            {
+                var data = KnotLevelBuilder.Build(knot, level);
+                if (data != null) return data;
+            }
+
             double target = TargetWinRate(level);
             // If the full settings won't build, ease off a step at a time: fewer crossings first, then fewer ropes.
             for (int relax = 0; relax < 8; relax++)

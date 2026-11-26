@@ -26,6 +26,9 @@ namespace KnotLoose
 
         public const int WinCoins = 20, ThreeStarBonus = 10, SecondChanceCoins = 120;
 
+        /// <summary>The first guided tie of each knot (GDD: "Tie-it mini-game"); it also gives 1 booster.</summary>
+        public const int TieItCoins = 30;
+
         public static int BoosterPrice(BoosterType t) => t switch
         {
             BoosterType.Peek => 40,
