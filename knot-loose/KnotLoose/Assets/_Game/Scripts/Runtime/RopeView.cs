@@ -117,6 +117,8 @@ namespace KnotLoose
                 _mb.Ring(tail, Art.BollardRadius, Art.BollardRadius + 0.08f, Art.WithAlpha(color, a));
             }
             _mb.Strip(_slice, Art.BodyWidth * fat, Art.WithAlpha(color, a), ColorIndex % Art.Ropes.Length, _offset);
+            // A soft sheen along the rope, lit from the top left like the rest of the art.
+            _mb.Strip(_slice, Art.BodyWidth * 0.22f, Art.WithAlpha(Color.white, 0.28f * a), -1, 0, new Vector2(-0.035f, 0.045f));
             if (_wet)
             {
                 // Drops of water along the rope.

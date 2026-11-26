@@ -19,7 +19,8 @@ namespace KnotLoose
         public readonly Dictionary<int, RopeView> Ropes = new Dictionary<int, RopeView>();
 
         private Camera _cam;
-        private Mesh _background, _posts, _knots, _links, _tarps;
+        private Mesh _background, _posts, _knots, _links, _tarps, _water;
+        private readonly MeshBuilder _waterMb = new MeshBuilder();
         private float[] _tarpAlpha = new float[0];
 
         public void Build(Board board, Camera cam)
@@ -32,6 +33,7 @@ namespace KnotLoose
             _background = MakeLayer("Deck", BackgroundOrder, BuildDeck);
             _posts = MakeLayer("Posts", PostOrder, BuildPosts);
             _knots = MakeLayer("Knots", KnotOrder, mb => { });
+            _water = MakeLayer("Water", BackgroundOrder + 1, mb => { });
             _links = MakeLayer("Links", LinkOrder, mb => { });
             _tarps = MakeLayer("Tarps", TarpOrder, mb => { });
             _tarpAlpha = new float[board.Level.TarpCount];
@@ -99,21 +101,76 @@ namespace KnotLoose
             const float far = 80f;
             float railY = h + Margin + 0.05f;
 
-            // Sky and sea above the rail (behind the top of the HUD on a phone).
-            mb.Rect(new Rect(-far, railY + 1.6f, w + far * 2, far), Art.SkyBottom, Art.SkyTop);
-            mb.Rect(new Rect(-far, railY + 0.3f, w + far * 2, 1.3f), Art.Sea, Art.SeaLight);
-
-            // Vertical planks with seams, and the odd end joint, all the way down.
-            const float plank = 1.5f, seam = 0.05f;
+            // Sky and sea above the rail (behind the top of the HUD on a phone): the port's islands on the horizon, clouds,
+            // a sailing boat (Direction A's harbour, as on the home screen).
+            float horizon = railY + 1.6f;
+            mb.Rect(new Rect(-far, horizon, w + far * 2, far), Art.SkyBottom, Art.SkyTop);
             var rng = new System.Random(Board.Level.number * 31 + 7);
+            for (int i = 0; i < 6; i++)
+            {
+                float cx = -3f + (float)rng.NextDouble() * (w + 6f), cy = horizon + 2.2f + (float)rng.NextDouble() * 4f, k = 0.5f + (float)rng.NextDouble() * 0.4f;
+                var white = Art.WithAlpha(Color.white, 0.9f);
+                mb.Disc(new Vector2(cx - 0.9f * k, cy), 0.7f * k, white);
+                mb.Disc(new Vector2(cx, cy + 0.35f * k), 0.95f * k, white);
+                mb.Disc(new Vector2(cx + 0.95f * k, cy + 0.05f * k), 0.75f * k, white);
+                mb.Strip(new[] { new Vector2(cx - 1.3f * k, cy - 0.3f * k), new Vector2(cx + 1.4f * k, cy - 0.3f * k) }, 0.8f * k, white);
+            }
+            for (int i = 0; i < 5; i++)
+            {
+                float r = 0.9f + (float)rng.NextDouble() * 1.3f;
+                mb.Disc(new Vector2(-2f + (float)rng.NextDouble() * (w + 4f), horizon - r * 0.55f), r, Art.Hex(i % 2 == 0 ? "9CCBC4" : "8DBFB5"), 40);
+            }
+            mb.Rect(new Rect(-far, railY + 0.3f, w + far * 2, 1.3f), Art.Sea, Art.SeaLight);
+            var boat = new Vector2(w * 0.72f, railY + 0.75f);
+            mb.Polygon(new[] { boat + new Vector2(-0.55f, 0.2f), boat + new Vector2(0.6f, 0.2f), boat + new Vector2(0.42f, -0.1f), boat + new Vector2(-0.42f, -0.1f) }, Art.Ink);
+            mb.Polygon(new[] { boat + new Vector2(-0.48f, 0.16f), boat + new Vector2(0.52f, 0.16f), boat + new Vector2(0.38f, -0.05f), boat + new Vector2(-0.38f, -0.05f) }, Art.Red);
+            mb.Rect(new Rect(boat.x - 0.025f, boat.y + 0.18f, 0.05f, 0.9f), Art.Ink, Art.Ink);
+            mb.Polygon(new[] { boat + new Vector2(0.05f, 1.05f), boat + new Vector2(0.05f, 0.27f), boat + new Vector2(0.55f, 0.27f) }, Color.white);
+
+            // Vertical planks: two tones, a light edge and grain lines, seams, and end joints with their nail heads.
+            const float plank = 1.5f, seam = 0.05f;
             float x0 = Mathf.Floor((-far) / plank) * plank + (w % plank) * 0.5f;
+            var grain = Art.WithAlpha(Art.Seam, 0.45f);
+            var edge = Art.WithAlpha(Color.white, 0.18f);
             for (float x = x0; x < w + far; x += plank)
             {
                 var c = rng.Next(3) == 0 ? Art.PlankAlt : Art.Plank;
                 mb.Rect(new Rect(x, -far, plank, railY + far), c, c);
+                mb.Rect(new Rect(x + seam * 0.5f, -far, 0.06f, railY + far), edge, edge);
+                for (int g = 0; g < 2; g++)
+                {
+                    float gx = x + 0.3f + (float)rng.NextDouble() * (plank - 0.6f);
+                    mb.Rect(new Rect(gx, -far, 0.025f, railY + far), grain, grain);
+                }
                 mb.Rect(new Rect(x - seam * 0.5f, -far, seam, railY + far), Art.Seam, Art.Seam);
                 for (float y = railY - 2f - (float)rng.NextDouble() * 6f; y > -far; y -= 5f + (float)rng.NextDouble() * 6f)
+                {
                     mb.Rect(new Rect(x, y, plank, seam), Art.Seam, Art.Seam);
+                    if (x < -12f || x > w + 12f || y < -12f) continue;   // nail heads only near the board
+                    foreach (float nx in new[] { 0.25f, plank - 0.25f })
+                        foreach (float ny in new[] { 0.14f, -0.14f })
+                            mb.Disc(new Vector2(x + nx, y + ny), 0.045f, Art.WithAlpha(Art.Ink, 0.45f), 10);
+                }
+            }
+
+            // The play area: a little shade round it, lighter boards inside, and a rope frame with brass rings at the corners.
+            var area = new Rect(-Margin + 0.1f, -Margin + 0.1f, w + Margin * 2 - 0.2f, h + Margin * 2 - 0.2f);
+            var shadeOut = Art.WithAlpha(Art.Ink, 0.08f);
+            mb.Rect(new Rect(-far, -far, w + far * 2, area.yMin + far), shadeOut, shadeOut);
+            mb.Rect(new Rect(-far, area.yMax, w + far * 2, railY - area.yMax), shadeOut, shadeOut);
+            mb.Rect(new Rect(-far, area.yMin, area.xMin + far, area.height), shadeOut, shadeOut);
+            mb.Rect(new Rect(area.xMax, area.yMin, far, area.height), shadeOut, shadeOut);
+            var lift = Art.WithAlpha(Color.white, 0.1f);
+            mb.Rect(area, lift, Art.WithAlpha(Color.white, 0.16f));
+            var frame = new[] { new Vector2(area.xMin, area.yMin), new Vector2(area.xMax, area.yMin), new Vector2(area.xMax, area.yMax),
+                                new Vector2(area.xMin, area.yMax), new Vector2(area.xMin, area.yMin) };
+            mb.Strip(frame, 0.24f, Art.WithAlpha(Art.Ink, 0.2f), -1, 0, new Vector2(Art.ShadowOffset, -Art.ShadowOffset));
+            mb.Strip(frame, 0.24f, Art.Ink);
+            mb.Strip(frame, 0.15f, Art.Hex("D9A75A"), 0);
+            foreach (var corner in new[] { frame[0], frame[1], frame[2], frame[3] })
+            {
+                mb.Disc(corner, 0.2f, Art.Ink);
+                mb.Ring(corner, 0.07f, 0.16f, Art.Gold);
             }
 
             // Hatches: a square trapdoor in the deck with slats in its rope's colour and pattern.
@@ -174,6 +231,34 @@ namespace KnotLoose
             }
             for (int i = 0; i < Board.Level.PegCount; i++)
                 Post(mb, RopePath.Centre(Board.Level.Peg(i)), Art.PegRadius, Art.Peg, Art.PegTop);
+        }
+
+        /// <summary>Glints drifting across the sea strip, and now and then a gull (skipped with Reduce Motion).</summary>
+        private void Update()
+        {
+            if (_water == null || Board == null || MotionPrefs.Reduced) return;
+            float w = Board.Width, railY = Board.Height + Margin + 0.05f, t = Time.time;
+            _waterMb.Clear();
+            var glint = Art.WithAlpha(Color.white, 0.6f);
+            for (int i = 0; i < 18; i++)
+            {
+                float speed = 0.15f + (i % 5) * 0.05f;
+                float x = Mathf.Repeat(i * 2.7f + t * speed, w + 8f) - 4f;
+                float y = railY + 0.45f + (i * 0.37f % 1.0f);
+                float len = 0.25f + (i % 3) * 0.2f;
+                float a = 0.35f + 0.35f * Mathf.Sin(t * 1.3f + i);
+                _waterMb.Rect(new Rect(x, y, len, 0.05f), Art.WithAlpha(glint, a), Art.WithAlpha(glint, a));
+            }
+            // A gull gliding across the sky every so often.
+            float cycle = Mathf.Repeat(t, 14f);
+            if (cycle < 9f)
+            {
+                var g = new Vector2(-3f + cycle / 9f * (w + 6f), railY + 3.2f + Mathf.Sin(t * 0.9f) * 0.25f);
+                float flap = 0.18f * Mathf.Sin(t * 6f);
+                var wing = new[] { g + new Vector2(-0.42f, 0.12f + flap), g + new Vector2(-0.15f, 0.12f), g, g + new Vector2(0.15f, 0.12f), g + new Vector2(0.42f, 0.12f + flap) };
+                _waterMb.Strip(wing, 0.07f, Art.WithAlpha(Art.Ink, 0.7f));
+            }
+            _waterMb.ApplyTo(_water);
         }
 
         /// <summary>
@@ -371,6 +456,7 @@ namespace KnotLoose
             if (_background) Destroy(_background);
             if (_posts) Destroy(_posts);
             if (_knots) Destroy(_knots);
+            if (_water) Destroy(_water);
             if (_links) Destroy(_links);
             if (_tarps) Destroy(_tarps);
         }

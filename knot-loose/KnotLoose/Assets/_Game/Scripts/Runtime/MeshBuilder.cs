@@ -21,6 +21,8 @@ namespace KnotLoose
         public void ApplyTo(Mesh mesh)
         {
             mesh.Clear();
+            // Big backgrounds can pass the 16-bit index limit (65,535 vertices).
+            mesh.indexFormat = _v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.SetVertices(_v);
             mesh.SetColors(_c);
             mesh.SetUVs(0, _uv);
@@ -30,7 +32,15 @@ namespace KnotLoose
         }
 
         /// <summary>The project renders in linear colour space: palette colours (sRGB) are converted once here.</summary>
-        private static readonly bool Linear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+        private static int _linear = -1;   // read once, on first use (never in a static initialiser: a failure there sticks)
+        private static bool Linear
+        {
+            get
+            {
+                if (_linear < 0) _linear = QualitySettings.activeColorSpace == ColorSpace.Linear ? 1 : 0;
+                return _linear == 1;
+            }
+        }
 
         private int Add(Vector2 p, Color c, Vector2 uv, float pattern)
         {

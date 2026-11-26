@@ -108,9 +108,10 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Elements, part 2: linked ropes (26: a short cord from a leader's bollard to a follower's tail; pulling the leader drags the follower up to 2 cells along its lane, stopping at anything in the way, so it can free or block others; the solver now searches every order when links are on the board) and tarps (61: a canvas cover hiding the crossings under it, and the knots on them, until a rope running under it has gone). Levels 1–40 re-baked; 4 new tests (21 pass).
 - ⬜ Linked ropes that make real order puzzles (a wrong order deadlocks the board): the generated boards almost never have the shape for it, so linked levels need their own generator.
 - ✅ Pulleys (76; rule chosen by the team on 26 Nov: "backs out"): a rope whose exit lane meets a pulley leaves tail first, out past its bollard, so the lane behind its tail must be clear; a small arrow behind its bollard shows the way out. 2 new tests (23 pass).
-- ⬜ 200 levels and 24 knots.
+- ✅ 200 levels baked (levels 41–200 with the .NET harness running the game's own Core code; all solvable; average 0.09 off their target win rate). ⬜ Tune 5 Hard levels that come out much harder than their target (130, 140, 150, 165, 199).
+- ⬜ The other 18 knots (ports 2–4), researched knot by knot; until then their levels are ordinary levels and get rebuilt as each knot lands.
 - ✅ Logo with Kamo, app icon and TV banner; a vector Kamo for the in-game banner (`Tools/make_branding.py`, sources in `branding/knot-loose/`).
-- ⬜ Game scene polish (team, 26 Nov): richer deck and harbour around the board (water, boats, shadows, light), nicer rope ends and pull effects.
+- ✅ Game scene polish, first pass: plank grain, light edges and nail heads; the play area framed by a rope border with brass corner rings and the deck around it shaded; islands, clouds and a boat above the rail; glints drifting on the sea and a gull now and then (off with Reduce Motion); a sheen along every rope. ⬜ More to come with final art.
 - ⬜ 🙋 Final Kamo art (6 expressions, 3 outfits).
 - ⬜ 🙋 Music: one theme per port and a lesson theme.
 - ⬜ Japanese localisation. 🙋 Native-speaker review.
