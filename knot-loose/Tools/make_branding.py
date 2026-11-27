@@ -441,6 +441,20 @@ def render_outfits(work):
             render(work, f"{name}.html", kamo_html(expression, 256, outfit), (256, 256), os.path.join(ui, name + ".png"), transparent=True)
 
 
+def render_splash():
+    """Boot-splash copies of the two logos on a 2:1 canvas: Unity's splash draws each logo in a fixed box and crops what
+    sticks out (it cut off Kamo's head), so the logo sits inside with room to spare."""
+    for src, dst in (("KnotLoose_Logo.png", "KnotLoose_Splash.png"), ("EQB_Games_Logo.png", "EQB_Games_Splash.png")):
+        im = Image.open(os.path.join(OUT, src)).convert("RGBA")
+        im = im.crop(im.getbbox())
+        W, H = 2400, 1200
+        k = min(W * 0.9 / im.width, H * 0.9 / im.height)
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        canvas.paste(im, ((W - im.width) // 2, (H - im.height) // 2), im)
+        canvas.save(os.path.join(OUT, dst))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(SRC, exist_ok=True)
@@ -467,6 +481,7 @@ def main():
         render(work, f"kamo_{expression}.html", kamo_html(expression), (256, 256), png, transparent=True)
     render_outfits(work)
 
+    render_splash()
     for f in ("KnotLoose_Logo.png", "KnotLoose_Icon.png", "TV_Banner.png"):
         shutil.copy(os.path.join(OUT, f), os.path.join(SRC, f))
     shutil.rmtree(work, ignore_errors=True)
@@ -479,6 +494,8 @@ if __name__ == "__main__":
         shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)
         render_products(tmp)
         shutil.rmtree(tmp, ignore_errors=True)
+    elif sys.argv[1:] == ["splash"]:   # boot-splash logos only: python Tools/make_branding.py splash
+        render_splash()
     elif sys.argv[1:] == ["outfits"]:   # Kamo's outfits only: python Tools/make_branding.py outfits
         tmp = tempfile.mkdtemp(prefix="kl_kamo_")
         shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)

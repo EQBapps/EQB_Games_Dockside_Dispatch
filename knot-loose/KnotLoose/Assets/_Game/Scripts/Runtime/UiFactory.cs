@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 namespace KnotLoose
 {
@@ -165,22 +166,21 @@ namespace KnotLoose
             return img;
         }
 
-        public static Text Label(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter,
-                                 FontStyle style = FontStyle.Bold)
+        /// <summary>A TextMeshPro label on the type scale (<see cref="TypeScale"/>), stretched over its parent.</summary>
+        public static TMP_Text Label(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter,
+                                     FontStyle style = FontStyle.Bold)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
-            var t = go.AddComponent<Text>();
-            // Real bold/semibold font files instead of synthetic bold, so strokes stay clean.
-            t.font = style == FontStyle.Bold ? FontBold : Font;
+            var t = go.AddComponent<TextMeshProUGUI>();
             t.text = text;
-            t.fontSize = size;
-            t.fontStyle = FontStyle.Normal;
-            t.color = color;
-            t.alignment = anchor;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            // ExtraBold for labels and titles, Bold for running text: real weights, never synthetic bold.
+            TypeScale.Apply(t, size, color, style == FontStyle.Bold);
+            t.alignment = TypeScale.Align(anchor);
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
+            t.richText = true;
             Stretch((RectTransform)go.transform);
             return t;
         }

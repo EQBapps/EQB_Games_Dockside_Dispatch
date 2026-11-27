@@ -40,9 +40,9 @@ PlayerSettings:
     width: 1
     height: 1
   m_SplashScreenLogos:
-  - logo: {fileID: 939539061265557337, guid: 8e669ec542ccbce4ca35f2be2a030ea2, type: 3}
+  - logo: {fileID: 1586274991028627142, guid: 322dbfd123cbf5540a54f42b762bcaa1, type: 3}
     duration: 2
-  - logo: {fileID: 362280802297276651, guid: 3e2c005d7f3f0cc41941aad88c21e7a0, type: 3}
+  - logo: {fileID: 3094597610810421239, guid: 2ad30c5931844af4f8bfa6079b03c771, type: 3}
     duration: 2.5
   m_VirtualRealitySplashScreen: {fileID: 0}
   m_HolographicTrackingLossScreen: {fileID: 0}

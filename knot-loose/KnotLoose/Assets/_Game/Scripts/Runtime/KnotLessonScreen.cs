@@ -1,6 +1,7 @@
 using System;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -59,18 +60,18 @@ namespace KnotLoose
             _header = Ui.RootOf(head);
             var name = Ui.Text("Name", head.transform, info.Name.ToUpperInvariant(), 60, Art.Red);
             // One line always: long names ("Round turn and two half hitches") get a smaller size rather than wrapping.
-            name.resizeTextForBestFit = false;
+            name.enableAutoSizing = false;
             name.fontSize = Mathf.Clamp((int)(860f / (info.Name.Length * 0.64f)), 34, 60);
-            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            name.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
             string subLine = $"{info.Japanese}  ·  {info.Use}";
             var sub = Ui.Text("Sub", head.transform, subLine + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
             // One line too: Japanese characters are a full em wide, the rest about half.
             float ems = 0;
             foreach (char c in subLine) ems += c > 0x2E80 ? 1f : 0.56f;
-            sub.resizeTextForBestFit = false;
+            sub.enableAutoSizing = false;
             sub.fontSize = Mathf.Clamp((int)(860f / ems), 22, 32);
-            sub.horizontalOverflow = HorizontalWrapMode.Overflow;
+            sub.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Place((RectTransform)sub.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(900, 80));
             ((RectTransform)name.transform).anchorMin = new Vector2(0, 1);
             ((RectTransform)name.transform).anchorMax = new Vector2(1, 1);
@@ -88,7 +89,7 @@ namespace KnotLoose
             for (int i = 0; i < def.Steps.Count; i++)
                 steps.Append(i + 1).Append(".  ").Append(def.Steps[i].Text).Append(i < def.Steps.Count - 1 ? "\n" : "");
             var stepText = Ui.Text("Steps", notes.transform, steps.ToString(), 32, Art.Ink, TextAnchor.UpperLeft);
-            stepText.resizeTextMinSize = 20;
+            stepText.fontSizeMin = 20;
             var st = (RectTransform)stepText.transform;
             st.anchorMin = new Vector2(0, 0.42f); st.anchorMax = new Vector2(1, 1);
             st.offsetMin = new Vector2(28, 0); st.offsetMax = new Vector2(-24, -18);
@@ -97,7 +98,7 @@ namespace KnotLoose
             kr.anchorMin = kr.anchorMax = new Vector2(0, 0.21f);
             kr.anchoredPosition = new Vector2(80, 0);
             var trick = Ui.Text("Trick", notes.transform, $"Kamo's trick: “{def.Trick}”", 32, Art.Blue, TextAnchor.MiddleLeft);
-            trick.resizeTextMinSize = 20;
+            trick.fontSizeMin = 20;
             var tr = (RectTransform)trick.transform;
             tr.anchorMin = new Vector2(0, 0); tr.anchorMax = new Vector2(1, 0.42f);
             tr.offsetMin = new Vector2(150, 14); tr.offsetMax = new Vector2(-24, -6);

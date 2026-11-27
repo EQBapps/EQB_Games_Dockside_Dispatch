@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -25,7 +26,7 @@ namespace KnotLoose
         private Action _onBack;
         private Tab _tab;
         private RectTransform _header, _back, _coins;
-        private Text _coinsText;
+        private TMP_Text _coinsText;
         private readonly RectTransform[] _tabs = new RectTransform[4];
         private readonly List<RectTransform> _cards = new List<RectTransform>();
 
@@ -84,7 +85,7 @@ namespace KnotLoose
             {
                 var fill = _tabs[i].Find("Fill");
                 fill.GetComponent<Image>().color = i == (int)tab ? Art.Blue : Art.Panel;
-                fill.Find("Label").GetComponent<Text>().color = i == (int)tab ? Color.white : Art.Ink;
+                fill.Find("Label").GetComponent<TMP_Text>().color = i == (int)tab ? Color.white : Art.Ink;
             }
             foreach (var c in _cards) if (c) Destroy(c.gameObject);
             _cards.Clear();
@@ -106,17 +107,19 @@ namespace KnotLoose
         {
             var fill = Ui.InkPanel("Card", _stage.Safe, Art.Panel);
             var root = Ui.RootOf(fill);
-            var t = Ui.Text("Title", fill.transform, title, 38, Art.Ink);
-            Stretch(t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(16, -62), new Vector2(-16, -12));
-            var d = Ui.Text("Text", fill.transform, text, 26, Art.SubText, TextAnchor.UpperCenter);
-            d.resizeTextMinSize = 18;
-            Stretch(d, new Vector2(0, 0), new Vector2(1, 1), new Vector2(18, 112), new Vector2(-18, -66));
+            // Left-aligned like the rest of the game's cards: a heading, then the description in body text.
+            var t = Ui.Text("Title", fill.transform, title, TypeScale.Heading, Art.Ink, TextAnchor.UpperLeft);
+            Stretch(t, new Vector2(0, 1), new Vector2(1, 1), new Vector2(26, -76), new Vector2(-20, -20));
+            var d = Ui.Text("Text", fill.transform, text, TypeScale.Caption, Art.SubText, TextAnchor.UpperLeft, false);
+            d.fontSizeMin = 22;
+            d.lineSpacing = 6;
+            Stretch(d, new Vector2(0, 0), new Vector2(1, 1), new Vector2(26, 112), new Vector2(-20, -80));
             var b = Ui.InkButton("Action", fill.transform, enabled ? buttonColor : Art.Track, () => { if (enabled) onClick?.Invoke(); else Sfx.Play("blocked", 0.4f); });
             var br = (RectTransform)b.transform;
             br.anchorMin = new Vector2(0, 0); br.anchorMax = new Vector2(1, 0); br.pivot = new Vector2(0.5f, 0);
             br.offsetMin = new Vector2(22, 18); br.offsetMax = new Vector2(-22, 100);
             bool light = buttonColor == Art.Panel || !enabled;
-            Ui.Text("Label", br.Find("Fill"), button, 32, light ? Art.Ink : Color.white);
+            Ui.Text("Label", br.Find("Fill"), button, TypeScale.Body, light ? Art.Ink : Color.white);
             _cards.Add(root);
             return root;
         }

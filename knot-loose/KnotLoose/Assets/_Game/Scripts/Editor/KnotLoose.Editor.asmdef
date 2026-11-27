@@ -4,6 +4,7 @@
     "references": [
         "KnotLoose.Core",
         "KnotLoose.Runtime",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "GameAnalyticsSDK",

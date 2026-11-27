@@ -4,7 +4,7 @@ UI icons for Knot Loose (Direction A), and a placeholder Kamo until the final ch
     python Tools/make_icons.py   ->  KnotLoose/Assets/_Game/Resources/UI/*.png
 
 Icons are white on transparent (the game tints them), 160 x 160, drawn at 4x and scaled down for smooth edges.
-kamo_*.png are in colour.
+kamo_*.png (placeholder, only with the "kamo" argument; make_branding.py draws the real Kamo) are in colour.
 """
 import math
 import os
@@ -138,6 +138,56 @@ def icon_coin():
     return im
 
 
+def icon_gear():
+    im, d = canvas()
+    cx = cy = u(80)
+    for i in range(8):
+        a = i * math.pi / 4
+        pts = []
+        for da, r in ((-0.2, 50), (-0.13, 68), (0.13, 68), (0.2, 50)):
+            pts.append((cx + u(r) * math.cos(a + da), cy + u(r) * math.sin(a + da)))
+        d.polygon(pts, fill=WHITE)
+    d.ellipse((cx - u(54), cy - u(54), cx + u(54), cy + u(54)), fill=WHITE)
+    d.ellipse((cx - u(22), cy - u(22), cx + u(22), cy + u(22)), fill=(0, 0, 0, 0))
+    return im
+
+
+def icon_shop():
+    im, d = canvas()
+    d.rounded_rectangle((u(26), u(56), u(134), u(144)), radius=u(14), fill=WHITE)
+    d.arc((u(52), u(18), u(108), u(86)), 180, 360, fill=WHITE, width=u(12))
+    d.ellipse((u(50), u(72), u(64), u(86)), fill=(0, 0, 0, 0))
+    d.ellipse((u(96), u(72), u(110), u(86)), fill=(0, 0, 0, 0))
+    return im
+
+
+def icon_book():
+    im, d = canvas()
+    # Two pages open like a book, a spine down the middle.
+    d.polygon([(u(14), u(36)), (u(74), u(46)), (u(74), u(138)), (u(14), u(128))], fill=WHITE)
+    d.polygon([(u(86), u(46)), (u(146), u(36)), (u(146), u(128)), (u(86), u(138))], fill=WHITE)
+    for y in (66, 86, 106):
+        d.line([(u(26), u(y - 4)), (u(62), u(y + 2))], fill=(0, 0, 0, 0), width=u(6))
+        d.line([(u(98), u(y + 2)), (u(134), u(y - 4))], fill=(0, 0, 0, 0), width=u(6))
+    return im
+
+
+def icon_daily():
+    im, d = canvas()
+    d.rounded_rectangle((u(18), u(30), u(142), u(146)), radius=u(18), fill=WHITE)
+    d.rectangle((u(18), u(62), u(142), u(70)), fill=(0, 0, 0, 0))
+    for x in (50, 110):
+        d.rounded_rectangle((u(x - 7), u(14), u(x + 7), u(46)), radius=u(7), fill=WHITE)
+    # A star on today.
+    pts = []
+    for i in range(10):
+        r = 30 if i % 2 == 0 else 13
+        a = -math.pi / 2 + i * math.pi / 5
+        pts.append((u(80 + r * math.cos(a)), u(108 + r * math.sin(a))))
+    d.polygon(pts, fill=(0, 0, 0, 0))
+    return im
+
+
 def kamo(expression="happy"):
     """Placeholder Kamo: a round white seagull head with an orange beak and a sailor cap with a blue band."""
     im, d = canvas()
@@ -176,9 +226,15 @@ def main():
         "icon_retry": icon_retry(),
         "icon_play": icon_play(),
         "icon_coin": icon_coin(),
-        "kamo_happy": kamo("happy"),
-        "kamo_thinking": kamo("thinking"),
+        "icon_gear": icon_gear(),
+        "icon_shop": icon_shop(),
+        "icon_book": icon_book(),
+        "icon_daily": icon_daily(),
     }
+    # The placeholder Kamo only on request: Tools/make_branding.py draws the real one into the same files.
+    if "kamo" in __import__("sys").argv[1:]:
+        icons["kamo_happy"] = kamo("happy")
+        icons["kamo_thinking"] = kamo("thinking")
     for name, im in icons.items():
         save(im, name)
     print(f"{len(icons)} images in {OUT}")

@@ -5,6 +5,7 @@
         "KnotLoose.Core",
         "Unity.InputSystem",
         "UnityEngine.UI",
+        "Unity.TextMeshPro",
         "Unity.LevelPlay",
         "GameAnalyticsSDK",
         "Unity.Notifications.Android",

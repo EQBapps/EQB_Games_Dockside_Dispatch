@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -60,7 +61,7 @@ namespace KnotLoose
 
         // UI
         private RectTransform _banner, _skip, _tapToggle, _meter, _overChip, _underChip, _hintRoot, _pathButton;
-        private Text _bannerTitle, _bannerBody, _hint, _tapLabel;
+        private TMP_Text _bannerTitle, _bannerBody, _hint, _tapLabel;
         private Image _kamo;
         private RectTransform _meterFill, _meterNeedle;
         private Rect _knotArea;

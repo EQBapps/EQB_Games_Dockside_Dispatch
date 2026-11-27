@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -71,17 +72,21 @@ namespace KnotLoose
             return img;
         }
 
-        public static Text Text(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, bool bold = true)
+        /// <summary>
+        /// A label on the type scale. It keeps its size unless the text can't fit at all, and then shrinks at most a
+        /// step, so labels that sit side by side stay the same size (the old best fit gave every box its own size).
+        /// </summary>
+        public static TMP_Text Text(string name, Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, bool bold = true)
         {
             var t = UiFactory.Label(name, parent, text, size, color, anchor, bold ? FontStyle.Bold : FontStyle.Normal);
-            t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = Mathf.Max(10, size / 2);
-            t.resizeTextMaxSize = size;
+            t.enableAutoSizing = true;
+            t.fontSizeMax = t.fontSize;
+            t.fontSizeMin = Mathf.Round(t.fontSize * 0.8f);
             return t;
         }
 
         /// <summary>A small red count badge (booster counts), top-right of its parent.</summary>
-        public static Text Badge(Transform parent, float size = 64f)
+        public static TMP_Text Badge(Transform parent, float size = 64f)
         {
             var rt = UiFactory.Rect("Badge", parent, Vector2.one, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-6, -6), new Vector2(size, size));
             var ink = rt.gameObject.AddComponent<Image>();

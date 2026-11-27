@@ -40,6 +40,9 @@ namespace KnotLoose.EditorTools
         public const string ScenePath = Root + "/Scenes/Main.unity";
         public const string LogoPath = Root + "/Branding/EQB_Games_Logo.png";
         public const string GameLogoPath = Root + "/Branding/KnotLoose_Logo.png";
+        /// <summary>The two logos on 2:1 canvases for the boot splash, which crops a taller logo (Tools/make_branding.py splash).</summary>
+        public const string SplashLogoPath = Root + "/Branding/EQB_Games_Splash.png";
+        public const string SplashGameLogoPath = Root + "/Branding/KnotLoose_Splash.png";
         public const string GameIconPath = Root + "/Branding/KnotLoose_Icon.png";
         public const string GameIconRoundPath = Root + "/Branding/KnotLoose_Icon_Round.png";
         public const string GameIconAdaptiveBgPath = Root + "/Branding/KnotLoose_Icon_Adaptive_BG.png";
@@ -140,7 +143,7 @@ namespace KnotLoose.EditorTools
         public static void ConfigureSplash()
         {
             var logos = new System.Collections.Generic.List<PlayerSettings.SplashScreenLogo>();
-            foreach (var (path, seconds) in new[] { (LogoPath, 2.0f), (GameLogoPath, 2.5f) })
+            foreach (var (path, seconds) in new[] { (SplashLogoPath, 2.0f), (SplashGameLogoPath, 2.5f) })
             {
                 var sprite = ImportSprite(path);
                 if (sprite != null) logos.Add(PlayerSettings.SplashScreenLogo.Create(seconds, sprite));

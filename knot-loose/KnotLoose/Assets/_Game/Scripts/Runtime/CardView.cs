@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -51,11 +52,11 @@ namespace KnotLoose
             StartCoroutine(Ui.PopIn(_card));
         }
 
-        public Text AddText(string text, int size = 38, Color? color = null, float height = 0)
+        public TMP_Text AddText(string text, int size = 38, Color? color = null, float height = 0)
         {
             float h = height > 0 ? height : size * 1.6f;
             var t = Ui.Text("Text", _content, text, size, color ?? Art.Ink);
-            t.resizeTextForBestFit = false;
+            t.enableAutoSizing = false;
             Ui.Place((RectTransform)t.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(_content.rect.width - 60, h));
             _y += h + 12;
             Grow();
@@ -89,6 +90,31 @@ namespace KnotLoose
                 ((RectTransform)text.transform).offsetMin = new Vector2(70, 0);
             }
             _y += 120 + 30;
+            _buttons.Add(b);
+            Grow();
+            if (_buttons.Count == 1 && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(b.gameObject);
+            return b;
+        }
+
+        /// <summary>A settings row: the label on the left, an on / off switch on the right; the whole row toggles.</summary>
+        public Button AddToggle(string label, bool on, Action onClick)
+        {
+            var b = Ui.InkButton("Toggle_" + label, _content, Art.Panel, () => { onClick?.Invoke(); });
+            var rt = (RectTransform)b.transform;
+            Ui.Place(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(_content.rect.width - 80, 110));
+            var fill = rt.Find("Fill");
+            var text = Ui.Text("Label", fill, label, TypeScale.Body, Art.Ink, TextAnchor.MiddleLeft);
+            var tr = (RectTransform)text.transform;
+            tr.offsetMin = new Vector2(32, 0);
+            tr.offsetMax = new Vector2(-150, 0);
+            // The switch: a pill track, blue when on, with a white knob at that end.
+            var track = UiFactory.Rect("Switch", fill, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-28, 0), new Vector2(104, 60));
+            var ti = track.gameObject.AddComponent<Image>();
+            ti.sprite = UiFactory.Rounded; ti.type = Image.Type.Sliced; ti.color = on ? Art.Blue : Art.Track; ti.raycastTarget = false;
+            var knob = UiFactory.Rect("Knob", track, new Vector2(on ? 1 : 0, 0.5f), new Vector2(on ? 1 : 0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(on ? -30 : 30, 0), new Vector2(48, 48));
+            var ki = knob.gameObject.AddComponent<Image>();
+            ki.sprite = UiFactory.Disc; ki.color = Color.white; ki.raycastTarget = false;
+            _y += 110 + 20;
             _buttons.Add(b);
             Grow();
             if (_buttons.Count == 1 && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(b.gameObject);

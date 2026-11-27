@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -98,8 +99,9 @@ namespace KnotLoose
         }
 
         /// <summary>
-        /// The home screen's view, in Direction A: sky with the sun and clouds, the Seto inland sea with its islands and a
-        /// little sailing boat, and the pier in front (planks, rail, bollards with coiled rope). The horizon is at y = 2;
+        /// The home screen's view, in Direction A: sky with the sun, clouds and gulls, the Seto inland sea with its islands, a
+        /// lighthouse, a vermilion torii in the water and a little sailing boat, and the pier in front (planks, rail, bollards
+        /// with coiled rope). The horizon is at y = 2;
         /// <see cref="FitCover"/> frames it.
         /// </summary>
         private static void HarbourBackdrop(MeshBuilder mb)
@@ -121,9 +123,25 @@ namespace KnotLoose
                 mb.Disc(new Vector2(cx + 0.95f * k, cy + 0.05f * k), 0.75f * k, white);
                 mb.Strip(new[] { new Vector2(cx - 1.3f * k, cy - 0.3f * k), new Vector2(cx + 1.4f * k, cy - 0.3f * k) }, 0.8f * k, white);
             }
+            // Gulls far off: little ink ticks.
+            foreach (var (gx, gy, k) in new[] { (-5.4f, 4.6f, 1f), (-4.5f, 5.1f, 0.8f), (5.6f, 6.1f, 0.7f) })
+                mb.Strip(new[] { new Vector2(gx - 0.32f * k, gy + 0.12f * k), new Vector2(gx - 0.12f * k, gy + 0.02f * k), new Vector2(gx, gy - 0.06f * k),
+                                 new Vector2(gx + 0.12f * k, gy + 0.02f * k), new Vector2(gx + 0.32f * k, gy + 0.12f * k) }, 0.07f * k, Art.Ink);
             // Islands on the horizon.
             foreach (var (cx, r, col) in new[] { (-6.5f, 2.6f, "9CCBC4"), (-2.2f, 1.6f, "9CCBC4"), (6.8f, 3.0f, "8DBFB5"), (2.4f, 1.2f, "8DBFB5") })
                 mb.Disc(new Vector2(cx, horizon - r * 0.55f), r, Art.Hex(col), 48);
+            // A lighthouse on the big island: white with red bands, a lamp on top.
+            {
+                var b = new Vector2(4.9f, 2.55f);
+                mb.Polygon(new[] { b + new Vector2(-0.36f, -0.04f), b + new Vector2(0.36f, -0.04f), b + new Vector2(0.24f, 1.5f), b + new Vector2(-0.24f, 1.5f) }, Art.Ink);
+                mb.Polygon(new[] { b + new Vector2(-0.29f, 0.02f), b + new Vector2(0.29f, 0.02f), b + new Vector2(0.19f, 1.44f), b + new Vector2(-0.19f, 1.44f) }, Color.white);
+                foreach (var y in new[] { 0.35f, 0.95f })
+                    mb.Polygon(new[] { b + new Vector2(-0.29f + y * 0.07f, y), b + new Vector2(0.29f - y * 0.07f, y), b + new Vector2(0.28f - (y + 0.22f) * 0.07f, y + 0.22f), b + new Vector2(-0.28f + (y + 0.22f) * 0.07f, y + 0.22f) }, Art.Red);
+                mb.Rect(new Rect(b.x - 0.3f, b.y + 1.44f, 0.6f, 0.1f), Art.Ink, Art.Ink);
+                mb.Rect(new Rect(b.x - 0.17f, b.y + 1.54f, 0.34f, 0.34f), Art.Ink, Art.Ink);
+                mb.Rect(new Rect(b.x - 0.11f, b.y + 1.59f, 0.22f, 0.24f), Art.Hex("FFE27A"), Art.Hex("FFE27A"));
+                mb.Polygon(new[] { b + new Vector2(-0.24f, 1.88f), b + new Vector2(0.24f, 1.88f), b + new Vector2(0f, 2.14f) }, Art.Red);
+            }
             // The sea, with light streaks.
             mb.Rect(new Rect(-far, rail, far * 2, horizon - rail), Art.Hex("2378C9"), Art.Hex("5FB3EA"));
             var rng = new System.Random(11);
@@ -133,6 +151,25 @@ namespace KnotLoose
                 float x = (float)rng.NextDouble() * 24f - 12f, y = rail + 0.4f + (float)rng.NextDouble() * (horizon - rail - 0.6f);
                 float w = 0.3f + (float)rng.NextDouble() * 0.9f;
                 mb.Rect(new Rect(x, y, w, 0.06f), streak, streak);
+            }
+            // A vermilion torii standing in the sea (the Seto inland sea's shrine gates), with its reflection.
+            {
+                var t = new Vector2(1.7f, -0.7f);
+                var verm = Art.Hex("E4483A");
+                var reflect = Art.WithAlpha(verm, 0.28f);
+                foreach (var dx in new[] { -0.62f, 0.62f })
+                    mb.Rect(new Rect(t.x + dx - 0.13f, t.y - 0.5f, 0.26f, 0.4f), reflect, reflect);
+                foreach (var dx in new[] { -0.62f, 0.62f })
+                {
+                    mb.Rect(new Rect(t.x + dx - 0.15f, t.y, 0.3f, 2.1f), Art.Ink, Art.Ink);
+                    mb.Rect(new Rect(t.x + dx - 0.09f, t.y + 0.04f, 0.18f, 2.02f), verm, verm);
+                }
+                // The tie beam, then the curved top beam over a black cap.
+                mb.Rect(new Rect(t.x - 0.98f, t.y + 1.46f, 1.96f, 0.26f), Art.Ink, Art.Ink);
+                mb.Rect(new Rect(t.x - 0.92f, t.y + 1.5f, 1.84f, 0.18f), verm, verm);
+                mb.Polygon(new[] { t + new Vector2(-1.32f, 2.32f), t + new Vector2(1.32f, 2.32f), t + new Vector2(1.12f, 2.02f), t + new Vector2(-1.12f, 2.02f) }, Art.Ink);
+                mb.Polygon(new[] { t + new Vector2(-1.18f, 2.2f), t + new Vector2(1.18f, 2.2f), t + new Vector2(1.06f, 2.08f), t + new Vector2(-1.06f, 2.08f) }, verm);
+                mb.Polygon(new[] { t + new Vector2(-1.4f, 2.44f), t + new Vector2(1.4f, 2.44f), t + new Vector2(1.32f, 2.3f), t + new Vector2(-1.32f, 2.3f) }, Art.Ink);
             }
             // A little sailing boat.
             var boat = new Vector2(-3.6f, 0.2f);
@@ -145,7 +182,8 @@ namespace KnotLoose
             Planks(mb, far, rail);
             mb.Rect(new Rect(-far, rail - 0.05f, far * 2, 0.42f), Art.Rail, Art.Rail);
             mb.Rect(new Rect(-far, rail + 0.3f, far * 2, 0.07f), Art.Ink, Art.Ink);
-            foreach (var (x, y, coil) in new[] { (-4.6f, -5.2f, 0), (4.9f, -7.4f, 3) })
+            // (Out at the ends of the pier: the home screen's cards cover its middle; they show beside the cards in landscape.)
+            foreach (var (x, y, coil) in new[] { (-9.6f, -4.2f, 0), (9.8f, -5.6f, 3) })
             {
                 var c = new Vector2(x, y);
                 mb.Disc(c + new Vector2(0.08f, -0.1f), 1.05f, Art.WithAlpha(Art.Ink, 0.22f));
@@ -225,23 +263,23 @@ namespace KnotLoose
         public static bool OverUi() => EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
         /// <summary>A Kamo banner like the HUD's: Kamo on the left, a title and a line of text.</summary>
-        public static (RectTransform root, Text title, Text body, Image kamo) Banner(Transform parent)
+        public static (RectTransform root, TMP_Text title, TMP_Text body, Image kamo) Banner(Transform parent)
         {
             var fill = Ui.InkPanel("Banner", parent, Art.Panel);
             var root = Ui.RootOf(fill);
             var kamo = Ui.Icon("kamo_happy", fill.transform, Color.white, 150);
             var title = Ui.Text("Title", fill.transform, "", 34, Art.SubText, TextAnchor.MiddleLeft);
             var body = Ui.Text("Body", fill.transform, "", 44, Art.Ink, TextAnchor.UpperLeft);
-            body.resizeTextMinSize = 24;
+            body.fontSizeMin = 24;
             // Shrink to fit rather than spill into each other in a narrow column.
-            title.verticalOverflow = VerticalWrapMode.Truncate;
-            title.horizontalOverflow = HorizontalWrapMode.Wrap;
-            title.resizeTextMinSize = 18;
-            body.verticalOverflow = VerticalWrapMode.Truncate;
+            title.overflowMode = TextOverflowModes.Ellipsis;
+            title.textWrappingMode = TextWrappingModes.Normal;
+            title.fontSizeMin = 18;
+            body.overflowMode = TextOverflowModes.Ellipsis;
             return (root, title, body, kamo);
         }
 
-        public static void LayoutBanner(RectTransform root, Text title, Text body, Image kamo, float w, float h)
+        public static void LayoutBanner(RectTransform root, TMP_Text title, TMP_Text body, Image kamo, float w, float h)
         {
             Ui.Place((RectTransform)kamo.transform, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(Mathf.Min(100, h * 0.42f), 0), Vector2.one * Mathf.Min(150, h * 0.8f));
             float left = Mathf.Min(w < 700 ? 170 : 200, h * 0.85f);

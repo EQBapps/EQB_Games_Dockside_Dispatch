@@ -1,6 +1,7 @@
 using System;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -86,7 +87,7 @@ namespace KnotLoose
             {
                 var fill = _tabs[p].Find("Fill");
                 fill.GetComponent<Image>().color = p == _port ? Art.Blue : Art.Panel;
-                fill.Find("Label").GetComponent<Text>().color = p == _port ? Color.white : Art.Ink;
+                fill.Find("Label").GetComponent<TMP_Text>().color = p == _port ? Color.white : Art.Ink;
             }
             for (int i = 0; i < 6; i++)
             {

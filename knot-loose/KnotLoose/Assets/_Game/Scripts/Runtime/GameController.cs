@@ -31,7 +31,7 @@ namespace KnotLoose
         private bool _ending;
         private Vector2 _lastScreen;
         private MonoBehaviour _knotScreen;   // the knot lesson or Tie-it, while one is open
-        private readonly Dictionary<int, (RectTransform root, UnityEngine.UI.Text text)> _wetBadges = new Dictionary<int, (RectTransform, UnityEngine.UI.Text)>();
+        private readonly Dictionary<int, (RectTransform root, TMPro.TMP_Text text)> _wetBadges = new Dictionary<int, (RectTransform, TMPro.TMP_Text)>();
 
         public static GameController Instance { get; private set; }
         public GameSession Session => _session;
@@ -506,9 +506,9 @@ namespace KnotLoose
         {
             var card = CardView.Open(CardParent, "SETTINGS", Art.Blue);
             void Reopen() { CardView.Current?.Close(); OpenSettings(back); }
-            card.AddButton(Sfx.Enabled ? "Sound: on" : "Sound: off", Art.Panel, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
-            card.AddButton(TieItScreen.TapModeSaved ? "Tie-it tap mode: on" : "Tie-it tap mode: off", Art.Panel, () => { TieItScreen.TapModeSaved = !TieItScreen.TapModeSaved; Reopen(); });
-            card.AddButton(Notifications.Active ? "Reminders: on" : "Reminders: off", Art.Panel, () =>
+            card.AddToggle("Sound", Sfx.Enabled, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
+            card.AddToggle("Tie-it tap mode", TieItScreen.TapModeSaved, () => { TieItScreen.TapModeSaved = !TieItScreen.TapModeSaved; Reopen(); });
+            card.AddToggle("Reminders", Notifications.Active, () =>
             {
                 if (Notifications.Active) { Notifications.Enabled = false; Reopen(); return; }
                 StartCoroutine(Notifications.RequestPermission(ok =>
@@ -521,13 +521,13 @@ namespace KnotLoose
             if (Monetization.AdsAllowed)
             {
                 if (Privacy.GdprApplies || Privacy.GdprAnswer >= 0)
-                    card.AddButton(Privacy.GdprAnswer == 1 ? "Personalised ads: on" : "Personalised ads: off", Art.Panel, () =>
+                    card.AddToggle("Personalised ads", Privacy.GdprAnswer == 1, () =>
                     {
                         Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1;
                         if (LevelPlayInitializer.IsInitialized) Privacy.ApplyToLevelPlay();
                         Reopen();
                     });
-                card.AddButton(Privacy.CcpaOptOut ? "Don't sell or share my info: on" : "Don't sell or share my info: off", Art.Panel, () =>
+                card.AddToggle("Don't sell or share my info", Privacy.CcpaOptOut, () =>
                 {
                     Privacy.CcpaOptOut = !Privacy.CcpaOptOut;
                     if (LevelPlayInitializer.IsInitialized) Privacy.ApplyToLevelPlay();

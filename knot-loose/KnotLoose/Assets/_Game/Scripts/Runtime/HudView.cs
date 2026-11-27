@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 namespace KnotLoose
@@ -26,11 +27,11 @@ namespace KnotLoose
         private Canvas _canvas;
         private RectTransform _safe, _boardArea;
         private RectTransform _pause, _levelPill, _hearts, _banner, _progress, _boosterColumn;
-        private Text _levelText, _portText, _progressText, _bannerTitle, _bannerBody;
+        private TMP_Text _levelText, _portText, _progressText, _bannerTitle, _bannerBody;
         private Image _progressFill, _kamo;
         private readonly List<Image> _heartIcons = new List<Image>();
         private readonly Dictionary<BoosterType, Button> _boosters = new Dictionary<BoosterType, Button>();
-        private readonly Dictionary<BoosterType, Text> _badges = new Dictionary<BoosterType, Text>();
+        private readonly Dictionary<BoosterType, TMP_Text> _badges = new Dictionary<BoosterType, TMP_Text>();
         private readonly Dictionary<BoosterType, RectTransform> _boosterRoots = new Dictionary<BoosterType, RectTransform>();
         private bool _bannerShown;
         private Vector2Int _laidOutFor;
@@ -70,15 +71,15 @@ namespace KnotLoose
             _banner = Ui.RootOf(banner);
             _kamo = Ui.Icon("kamo_happy", banner.transform, Color.white, 128);
             _bannerTitle = Ui.Text("Title", banner.transform, "", 40, Art.Ink, TextAnchor.LowerLeft);
-            _bannerTitle.resizeTextMinSize = 22;
+            _bannerTitle.fontSizeMin = 22;
             _bannerBody = Ui.Text("Body", banner.transform, "", 30, Art.SubText, TextAnchor.UpperLeft);
             _banner.gameObject.SetActive(false);
 
             // Ropes freed
             _progress = UiFactory.Rect("Progress", _safe, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
-            var label = Ui.Text("Label", _progress, "Ropes freed", 32, Art.Ink, TextAnchor.MiddleLeft);
+            var label = Ui.Text("Label", _progress, "ROPES FREED", TypeScale.Overline, Art.Ink, TextAnchor.MiddleLeft);
             Ui.Place((RectTransform)label.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(4, 0), new Vector2(360, 44));
-            _progressText = Ui.Text("Count", _progress, "0 / 0", 32, Art.Ink, TextAnchor.MiddleRight);
+            _progressText = Ui.Text("Count", _progress, "0 / 0", TypeScale.Body, Art.Ink, TextAnchor.MiddleRight);
             Ui.Place((RectTransform)_progressText.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-4, 0), new Vector2(200, 44));
             var track = Ui.InkPanel("Track", _progress, Art.Track);
             var trackRoot = Ui.RootOf(track);
@@ -205,8 +206,8 @@ namespace KnotLoose
                 Ui.Place(kamo, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(124, 124));
                 Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -16), new Vector2(w - 180, 56));
                 Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -74), new Vector2(w - 180, 86));
-                _bannerTitle.alignment = TextAnchor.MiddleLeft;
-                _bannerBody.alignment = TextAnchor.UpperLeft;
+                _bannerTitle.alignment = TypeScale.Align(TextAnchor.MiddleLeft);
+                _bannerBody.alignment = TypeScale.Align(TextAnchor.UpperLeft);
             }
             else
             {
@@ -214,8 +215,8 @@ namespace KnotLoose
                 Ui.Place(kamo, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -12), new Vector2(92, 92));
                 Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(112, -12), new Vector2(w - 128, 92));
                 Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -116), new Vector2(w - 44, h - 130));
-                _bannerTitle.alignment = TextAnchor.MiddleLeft;
-                _bannerBody.alignment = TextAnchor.UpperLeft;
+                _bannerTitle.alignment = TypeScale.Align(TextAnchor.MiddleLeft);
+                _bannerBody.alignment = TypeScale.Align(TextAnchor.UpperLeft);
             }
         }
 
