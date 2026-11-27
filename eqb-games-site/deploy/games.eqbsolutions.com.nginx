@@ -26,6 +26,13 @@ server {
         default_type text/plain;
     }
 
+    # The web app manifest (names the Play app as the site's related app).
+    location = /site.webmanifest {
+        default_type application/manifest+json;
+        types { }
+        expires 1d;
+    }
+
     add_header X-Frame-Options         "SAMEORIGIN"   always;
     add_header X-Content-Type-Options  "nosniff"      always;
     add_header Referrer-Policy         "strict-origin-when-cross-origin" always;

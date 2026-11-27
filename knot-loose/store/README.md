@@ -17,7 +17,13 @@ Knot Loose is marketed to adults and families, like Dockside Dispatch. It stays 
 | Short description, early access | Early access: untangle the ropes, then tie the real knots you just undid. (73) |
 | Full description | `main_en.txt` (launch) and `early_access_en.txt` (the test build: 40 levels, 6 knots) |
 
-Category: Puzzle. Tags: Puzzle, Casual, Relaxing. Contact email and privacy policy: the same as Dockside's, on games.eqbsolutions.com.
+Category: Puzzle. Tags: Puzzle, Casual, Relaxing. Contact email: the same as Dockside's.
+
+**Privacy policy:** Knot Loose needs its own page; Dockside's names Dockside, its Premium and its game modes throughout.
+`privacy-policy.html` is Knot Loose's, adapted from Dockside's (same company, partners, rights and contact sections; Knot
+Loose's saved data, analytics events, purchases and Settings menu). Publish it next to Dockside's and put its address in
+Play Console > App content > Privacy policy, and in the game's store listing. The effective date (1 December 2026) should be
+the day it goes live.
 
 ## Graphics
 
@@ -26,9 +32,44 @@ Category: Puzzle. Tags: Puzzle, Casual, Relaxing. Contact email and privacy poli
 | `../../branding/knot-loose/KnotLoose_Icon_Play512.png` | App icon, 512 x 512 |
 | `play/feature_graphic_1024x500.png` | Feature graphic |
 | `play/screenshots/phone_01..06.png` | Phone screenshots, 1080 x 1920, captioned |
-| `../KnotLoose/Assets/_Game/Branding/TV_Banner.png` | Android TV banner (320 x 180; make a 1280 x 720 copy before the TV release) |
+| `play/screenshots/tablet_01..08.png` | 7-inch and 10-inch tablet screenshots, 1920 x 1200, captioned |
+| `play/screenshots/chromebook_01..08.png` | Chromebook screenshots, 1920 x 1080, captioned |
+| `play/screenshots/tv_01..08.png` | Android TV screenshots, 1920 x 1080, the game's TV screen as it is (no captions) |
+| `play/tv_banner_1280x720.png` | Android TV banner for Play (the game's own copy is 320 x 180) |
 
-Made by `python Tools/promo/make_ads.py <clips> store` from clips recorded with `Tools/promo/rec.py`.
+Screenshots: `python Tools/promo/store_shots.py` captures every scene at every device size in the open Editor, then adds the
+captions (`capture` / `compose`, a device or scene name to redo just that one). Raw captures go to `play/raw/` (not kept in
+git). The feature graphic: `python Tools/promo/make_ads.py <clips> store`.
+
+Upload 8 per device: Play shows the first 3 or 4 most; their order is the board, a knot level, the lesson, Tie-it.
+
+## Data safety (Play Console > App content > Data safety)
+
+Based on what the game and its partners collect (see `privacy-policy.html`). Check each partner's own Data safety
+guidance before submitting (Google Play SDK Index: Unity LevelPlay and its networks, GameAnalytics, Play Games Services).
+The answers should match Dockside's form, with the extra purchase item.
+
+- Does the app collect or share any of the required user data types? **Yes.**
+- Is all collected data encrypted in transit? **Yes** (every partner uses HTTPS).
+- Can users request that their data be deleted? **Yes**: by email (privacy policy, section 10); Play Games data from the
+  player's Play Games profile.
+- Account creation: **none** (the app doesn't have accounts; Play Games sign-in is Google's).
+
+| Data type | Collected | Shared | Optional? | Purposes |
+|---|---|---|---|---|
+| Location > Approximate location (from the IP address, by ad partners) | Yes | Yes (ad networks) | No | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
+| App activity > App interactions (levels, boosters, Tie-it, achievements) | Yes | No | No | Analytics, App functionality (achievements) |
+| App activity > Other actions (ads seen, clicked, completed) | Yes | Yes (ad networks) | No | Advertising or marketing, Analytics |
+| App info and performance > Diagnostics (error reports, SDK stability) | Yes | No | No | Analytics, App functionality |
+| Financial info > Purchase history (purchase started, completed or cancelled; no payment details) | Yes | No | No | Analytics |
+| Device or other IDs (advertising ID, the GameAnalytics install ID) | Yes | Yes (ad networks) | No | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
+
+Not collected: name, email, contacts, photos, files, precise location, health, messages, web history. Payment details stay
+with Google Play. "Shared" here means sent to the ad networks for their own use; GameAnalytics works as our service
+provider, which Play counts as collected, not shared.
+
+Other App content answers: ads **Yes**; target audience **13+** (not designed for children, outside Families); content rating
+questionnaire as Dockside (no violence, gambling, user content or chat); app access: nothing locked behind a login.
 
 ## Ad creatives (`ads/`)
 

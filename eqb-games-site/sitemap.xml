@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://games.eqbsolutions.com/</loc>
+    <lastmod>2026-11-27</lastmod>
+    <image:image><image:loc>https://games.eqbsolutions.com/assets/img/dockside-feature.webp</image:loc></image:image>
+    <image:image><image:loc>https://games.eqbsolutions.com/assets/img/og-image.jpg</image:loc></image:image>
+    <video:video>
+      <video:thumbnail_loc>https://games.eqbsolutions.com/assets/video/dockside-promo-poster.webp</video:thumbnail_loc>
+      <video:title>Dockside Dispatch gameplay</video:title>
+      <video:description>Send every container to the ship of its colour, fill the ships and keep the harbour moving.</video:description>
+      <video:content_loc>https://games.eqbsolutions.com/assets/video/dockside-promo.mp4</video:content_loc>
+      <video:duration>44</video:duration>
+    </video:video>
+  </url>
+</urlset>

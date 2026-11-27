@@ -59,3 +59,6 @@ desktop.ini
 
 # ---- Python ----
 __pycache__/
+
+# Knot Loose: raw Editor captures for the store screenshots (Tools/promo/store_shots.py)
+knot-loose/store/play/raw/

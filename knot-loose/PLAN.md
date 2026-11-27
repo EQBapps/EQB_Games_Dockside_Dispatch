@@ -133,7 +133,11 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ⬜ 🙋 A sailing instructor checks all 24 lessons. Look hardest at: the rolling hitch, figure-eight loop, halyard hitch (the last tuck: sources differ), buntline hitch, timber hitch (three twists drawn as three crossings), and whether the round turn and two half hitches (43) shows the hitches running the right way along the rope.
 
 ### M8. Soft launch
-- ⬜ Store listings, screenshots for every device family, privacy and data-safety forms.
+- Store listings, screenshots, privacy and data safety (27 Nov):
+  - ✅ Screenshots for every device family after the UI pass: 8 each for phone (1080 x 1920), tablets (1920 x 1200), Chromebook (1920 x 1080, captioned) and Android TV (1920 x 1080, plain), plus the TV banner at 1280 x 720. `Tools/promo/store_shots.py` captures them in the Editor and adds the captions; rerun it after UI changes.
+  - ✅ Listing text: 21 knots (not 24) until the last three are drawn; achievements added.
+  - ✅ Knot Loose's own privacy policy (`store/privacy-policy.html`; Dockside's names Dockside throughout). ⬜ 🙋 Publish it (next to Dockside's) and enter its address in Play Console.
+  - ✅ Data safety answers in `store/README.md`. ⬜ 🙋 Enter them in Play Console with the listing, screenshots and the App content forms.
 - ⬜ Soft launch in the Philippines, Canada and Australia; tune the economy from the data.
 
 ### M9. Shared package
