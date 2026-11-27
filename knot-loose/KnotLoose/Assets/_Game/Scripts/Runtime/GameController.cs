@@ -475,10 +475,29 @@ namespace KnotLoose
         {
             CloseKnotScreen();
             EnterKnotMode();
+            if (!SaveData.KnotLearned(def.Knot))
+            {
+                // Untied on its level but never tied: the lesson, then a guided Tie-it that adds it to the Knot Log.
+                _knotScreen = KnotLessonScreen.Open(_cam, def, "Tie it!", () => OpenLogTie(def), "Back", () => OpenKnotLog(def.Knot / 6),
+                                                    "Tie it once to add it to your Knot Log");
+                return;
+            }
             int best = SaveData.KnotBestTime(def.Knot);
             string status = SaveData.KnotMastered(def.Knot) ? $"MASTERED   ·   best time {best} s"
                 : best > 0 ? $"Best time {best} s   ·   3 stars from memory earns the Mastered stamp" : "Tie it from memory with 3 stars for the Mastered stamp";
             _knotScreen = KnotLessonScreen.Open(_cam, def, "Tie from memory", () => OpenMemoryTie(def), "Back", () => OpenKnotLog(def.Knot / 6), status);
+        }
+
+        /// <summary>A guided Tie-it from the Knot Log (a knot untied but not yet tied).</summary>
+        private void OpenLogTie(KnotDef def)
+        {
+            CloseKnotScreen();
+            EnterKnotMode();
+            _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Guided, done =>
+            {
+                if (done) OpenKnotLog(def.Knot / 6);
+                else OpenKnotPage(def);
+            }, "Back to the Knot Log");
         }
 
         private void OpenMemoryTie(KnotDef def)

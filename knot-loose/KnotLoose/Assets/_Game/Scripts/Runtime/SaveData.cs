@@ -50,6 +50,18 @@ namespace KnotLoose
         }
 
         /// <summary>Tied from memory with 3 stars (the gold Mastered stamp in the Knot Log).</summary>
+        /// <summary>
+        /// The player has untied this knot: they learned it (tied it in Tie-it), or they are past its knot level. Worked out
+        /// from the level, so a player who skipped the lesson, or whose progress came back from a backup, still finds the
+        /// knot in the Knot Log, ready to tie.
+        /// </summary>
+        public static bool KnotUntied(int knot)
+        {
+            if (KnotLearned(knot)) return true;
+            int level = KnotLogScreen.KnotLevel(knot);
+            return level > 0 && Level > level;
+        }
+
         public static bool KnotMastered(int knot) => PlayerPrefs.GetInt(KnotKey + knot + ".mastered", 0) == 1;
 
         public static void SetKnotMastered(int knot)

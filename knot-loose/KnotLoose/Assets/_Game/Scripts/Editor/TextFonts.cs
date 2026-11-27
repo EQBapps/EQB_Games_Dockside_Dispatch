@@ -36,9 +36,6 @@ namespace KnotLoose.EditorTools
                 var fa = TMP_FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
                 fa.name = name + " SDF";
                 fa.TryAddCharacters(all, out string missing);
-                // Keep the baked glyphs in builds (TextMeshPro clears a dynamic font's data on build by default, which
-                // would leave the device to draw every glyph the first time it shows).
-                fa.clearDynamicDataOnBuild = false;
                 var shader = Shader.Find("TextMeshPro/Mobile/Distance Field");
                 if (shader != null) fa.material.shader = shader;
                 AssetDatabase.CreateAsset(fa, path);
@@ -49,6 +46,11 @@ namespace KnotLoose.EditorTools
                 }
                 fa.material.name = name + " Material";
                 AssetDatabase.AddObjectToAsset(fa.material, fa);
+                // Keep the baked glyphs in builds (TextMeshPro clears a dynamic font's data on build by default, which
+                // would leave the device to draw every glyph the first time it shows). Not public: set the field.
+                var so = new SerializedObject(fa);
+                var clear = so.FindProperty("m_ClearDynamicDataOnBuild");
+                if (clear != null) { clear.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
                 EditorUtility.SetDirty(fa);
                 Debug.Log($"[KnotLoose] {path}: {fa.characterTable.Count} characters, {fa.atlasTextures.Length} atlas(es)" +
                           (string.IsNullOrEmpty(missing) ? "" : $", missing {missing.Length}"));

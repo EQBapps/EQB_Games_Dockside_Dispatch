@@ -139,7 +139,7 @@ After a knot level, the player ties that knot by dragging the rope's working end
 2. **The object.** Hitches tie round an object drawn on screen: a post, ring, rail, cleat or another line. The object is part of the knot definition. Passing behind it works like an under crossing.
 3. **Dragging.** Drag the end along the path. Each step of the lesson (for example "up through the loop") is one stretch of path, ending at a glowing ring.
 4. **Crossings.** Where the path meets the rope or the object, it splits into two lanes, *over* and *under*. Drag into the right lane, and the rope then draws on top of or beneath the other part.
-5. **Mistakes.** In the wrong lane or off the path, the end springs back to the last ring with a soft boing. No hearts are lost, and Kamo points at the right lane after 2 misses.
+5. **Mistakes.** In the wrong lane, the end waits at the crossing with a soft boing for another try; off the path, it simply waits for the finger to come back. Nothing has to be redone, no hearts are lost, and Kamo points at the right lane after 2 misses. A lane is picked by a clear move to one side or by tapping its OVER / UNDER chip, so a wobbling finger on a phone doesn't count as a choice. (Changed 27 Nov after phone testing: springing back to the last ring meant redoing a whole step after one slip.)
 6. **Pull tight.** The last step is a drag on the standing part. A tension meter fills:
    - Released in the green zone, the knot cinches with a sparkle burst and a horn toot.
    - Released too early, it stays loose. Released too late, the rope slips. Either way, try again.

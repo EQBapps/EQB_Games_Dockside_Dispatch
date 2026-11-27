@@ -108,27 +108,30 @@ namespace KnotLoose
                 var info = KnotCatalog.Get(knot);
                 var def = KnotLibrary.Get(knot);
                 bool learned = def != null && SaveData.KnotLearned(knot);
+                // Untied on its level but not tied yet: shown with its diagram, a tap away from its lesson.
+                bool untied = def != null && SaveData.KnotUntied(knot);
                 bool mastered = learned && SaveData.KnotMastered(knot);
-                var b = Ui.InkButton("Knot" + knot, _stage.Safe, learned ? Art.Panel : Art.Track, () =>
+                var b = Ui.InkButton("Knot" + knot, _stage.Safe, untied ? Art.Panel : Art.Track, () =>
                 {
-                    if (!learned) { Sfx.Play("blocked", 0.4f); StartCoroutine(Tween.Shake(_tiles[i], 10f, 0.3f)); return; }
+                    if (!untied) { Sfx.Play("blocked", 0.4f); StartCoroutine(Tween.Shake(_tiles[i], 10f, 0.3f)); return; }
                     Close();
                     _onKnot?.Invoke(def);
                 });
                 var tile = _tiles[i] = (RectTransform)b.transform;
                 var fill = tile.Find("Fill");
                 // The card itself is drawn on the stage (under the knot diagram); the UI keeps the text and the tap.
-                _learned[i] = learned;
+                _learned[i] = untied;
                 foreach (var part in new[] { "Shadow", "Border", "Fill" })
                     tile.Find(part).GetComponent<Image>().color = Color.clear;
-                var name = Ui.Text("Name", fill, info.Name, TypeScale.Body, learned ? Art.Ink : Art.SubText);
+                var name = Ui.Text("Name", fill, info.Name, TypeScale.Body, untied ? Art.Ink : Art.SubText);
                 name.textWrappingMode = TextWrappingModes.NoWrap;
                 name.fontSizeMin = TypeScale.Overline;
                 Place(name, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 58), new Vector2(-14, 104));
                 int level = KnotLevel(knot);
                 string line = learned ? (mastered ? $"{info.Japanese}  ·  best {SaveData.KnotBestTime(knot)} s" : info.Japanese)
+                    : untied ? "Tie it to learn it"
                     : def == null ? "In a later update" : level > 0 ? $"Untie it on level {level}" : info.Japanese;
-                var sub = Ui.Text("Sub", fill, line, TypeScale.Overline, Art.SubText, TextAnchor.MiddleCenter, false);
+                var sub = Ui.Text("Sub", fill, line, TypeScale.Overline, untied && !learned ? Art.Blue : Art.SubText, TextAnchor.MiddleCenter, false);
                 Place(sub, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 14), new Vector2(-14, 58));
                 var area = UiFactory.Rect("Diagram", fill, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 area.offsetMin = new Vector2(14, 108); area.offsetMax = new Vector2(-14, -14);
@@ -142,7 +145,7 @@ namespace KnotLoose
                     sroot.localRotation = Quaternion.Euler(0, 0, 8);
                     Ui.Text("Label", stamp.transform, "MASTERED", 28, Art.Ink);
                 }
-                if (learned)
+                if (untied)
                 {
                     var go = new GameObject("Knot " + knot);
                     go.transform.SetParent(transform, false);

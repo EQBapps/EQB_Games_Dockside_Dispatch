@@ -33,6 +33,8 @@ namespace KnotLoose
         private enum Phase { Tie, Pull, Done }
 
         private const float LaneStop = 0.55f;    // the end waits this far before a crossing until a lane is picked
+        private const float LanePick = 0.45f;    // how far to one side the finger must go to pick a lane (cells)
+        private bool _offPathTold;
         private const float GreenFrom = 0.62f, GreenTo = 0.86f;
 
         private KnotStage _stage;
@@ -180,8 +182,8 @@ namespace KnotLoose
         {
             var b = Ui.InkButton("Chip_" + label, _stage.Safe, color, onClick);
             var rt = (RectTransform)b.transform;
-            rt.sizeDelta = new Vector2(190, 84);
-            Ui.Text("Label", rt.Find("Fill"), label, 34, Color.white);
+            rt.sizeDelta = new Vector2(220, 100);   // big enough to tap: the lanes can be picked with the chips too
+            Ui.Text("Label", rt.Find("Fill"), label, TypeScale.Body, Color.white);
             rt.gameObject.SetActive(false);
             return rt;
         }
@@ -246,7 +248,7 @@ namespace KnotLoose
                 _bannerBody.text = _mode == Mode.Guided ? def.Steps[_step].Text : $"{def.Info.Name}: {def.Steps[_step].Text}";
                 KnotStage.SetKamo(_kamo, "kamo_happy");
                 _hint.text = TapMode ? $"{NavInput.Tap} to move the end on."
-                    : _view.ShowGuide ? "Drag the glowing end along the dots." : "Drag the glowing end on to the next ring.";
+                    : _view.ShowGuide ? "Drag the end along the dots. At a crossing, tap OVER or UNDER." : "Drag the end on to the next ring.";
             }
             _tapLabel.text = TapMode && NavInput.NavMode ? "Remote: tap mode" : _tapMode ? "Tap mode: on" : "Tap mode: off";
         }
@@ -312,19 +314,22 @@ namespace KnotLoose
         {
             var path = _g.WorkingPath;
             float best = _s, bestD = float.MaxValue;
-            for (float t = Mathf.Max(_g.TieStart, _s - 0.2f); t <= Mathf.Min(path.Length, _s + 1.2f); t += 0.04f)
+            // A window ahead of the end wide enough that a quick swipe is caught up with, not lost.
+            for (float t = Mathf.Max(_g.TieStart, _s - 0.2f); t <= Mathf.Min(path.Length, _s + 2.5f); t += 0.04f)
             {
                 float d = Vector2.Distance(path.At(t), finger);
                 if (d < bestD) { bestD = d; best = t; }
             }
-            if (bestD > 1.3f) { StartCoroutine(SpringBack("Stay on the dots!")); return; }
+            // Off the dots: the end just waits where it is until the finger comes back (no going back a step).
+            if (bestD > 1.3f) { if (!_offPathTold) { _offPathTold = true; ShowTip("Keep your finger on the dots."); } return; }
+            _offPathTold = false;
 
             if (Pending && best > _crossings[_next].arc - LaneStop)
             {
                 var (x, arc, side) = _crossings[_next];
                 var tan = _g.Tangent(_g.Working, best);
                 float offset = Vector2.Dot(finger - path.At(best), new Vector2(-tan.y, tan.x));
-                if (Mathf.Abs(offset) < 0.18f || best < arc - LaneStop - 0.1f) best = Mathf.Min(best, arc - LaneStop);
+                if (Mathf.Abs(offset) < LanePick || best < arc - LaneStop - 0.1f) best = Mathf.Min(best, arc - LaneStop);
                 else
                 {
                     bool over = Mathf.Sign(offset) == side;
@@ -354,8 +359,11 @@ namespace KnotLoose
             string right = x.LaterOver ? "over" : "under";
             string what = x.WithObject ? (_g.Def.Object == KnotObject.Rail ? "the rail" : "the cleat") : "the rope";
             string tip = _misses[_next] >= 2 ? $"This one goes {right.ToUpperInvariant()} {what}: follow the gold lane." : "Not that way! Read the step again.";
-            if (TapMode) { ShowTip(tip); return false; }
-            StartCoroutine(SpringBack(tip));
+            // The end waits at the crossing for another try (it used to go back to the step's start, which on a phone
+            // meant redoing every crossing of the step after one slip). The finger lifts before the next try.
+            ShowTip(tip);
+            _dragging = false;
+            if (_s > _crossings[_next].arc - LaneStop) MoveTo(_crossings[_next].arc - LaneStop);
             return false;
         }
 
@@ -409,22 +417,6 @@ namespace KnotLoose
             _busy = true;
             float from = _s, dist = Mathf.Abs(target - from);
             yield return Tween.Run(Mathf.Clamp(dist / 7f, 0.12f, 0.6f), e => MoveTo(Mathf.Lerp(from, target, e)), Tween.EaseInOutSine);
-            _busy = false;
-        }
-
-        private IEnumerator SpringBack(string tip)
-        {
-            _busy = true;
-            _dragging = false;
-            ShowTip(tip);
-            float from = _s, to = _g.StepStart(_step);
-            yield return Tween.Run(0.35f, e => { _s = Mathf.Lerp(from, to, e); _view.Laid = _s; }, Tween.EaseOutCubic);
-            _s = to;
-            _view.Laid = _s;
-            // Back before any crossing the end had passed in this step.
-            _next = 0;
-            while (_next < _crossings.Count && _crossings[_next].arc < _s) _next++;
-            _laneOk = false;
             _busy = false;
         }
 
