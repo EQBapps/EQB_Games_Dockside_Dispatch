@@ -72,7 +72,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Android test build (APK) for the team's phones (`Builds/Android/KnotLoose-0.1.0-1-testtools.apk`): tested on a phone by the team (26 Nov), looks good. ⬜ Try it on a TV.
 
 ### M4. Prototype A test
-- ⬜ 🙋 Play Console app (open testing, so it has an early-access store page). ✅ Store listing draft (`store/`): title, short and full descriptions (launch and early access), feature graphic, 6 captioned phone screenshots.
+- ✅ Play Console app: 0.3.0 (3) uploaded to testing (28 Nov; 0.2.0 (2) before it). ⬜ 🙋 Open testing, so it has an early-access store page. ✅ Store listing draft (`store/`): title, short and full descriptions (launch and early access), feature graphic, 6 captioned phone screenshots.
 - ✅ 11 ad creatives from the build (`store/ads/`, `Tools/promo/rec.py` + `make_ads.py`, adapted from Dockside): 6 hooks (top rope, fail, bowline, learn, hard, satisfying) in 9:16 and 1:1, plus a 16:9 listing video. The test plan is in `store/README.md`.
 - ⬜ A playable ad (an HTML5 level), if the video CTRs come in close to the bar.
 - ⬜ 🙋 US CPI/CTR campaign (about US$500) and a low-cost-market retention campaign (US$500–1,500).
@@ -106,7 +106,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
   - ✅ `GameServices.cs`: silent sign-in at start (not on TV), Settings > Achievements. Earned achievements are kept on the device and sent again at every sign-in, so players from before get credit for their levels and knots.
   - The 11 achievements: First Pull (level 1), Seto Harbour / Lantern Bay / Kujira Point / Hoshi Reef (levels 30/60/90/120), Long Haul (level 200), First Knot, Knot Keeper (10 knots), Master Rigger (20 knots), Clean Sweep (a Hard level without losing a heart), Daily Tie.
   - ✅ Created in Play Console from an import zip (27 Nov): `Tools/make_achievements.py` draws the 11 icons (512 × 512, no text, art inside the circle Play crops to) and writes the CSVs and zip in `branding/knot-loose/achievements/`. The plugin is set up with Play Console's resources XML (app ID in the Android manifest; IDs generated into `Runtime/Generated/KnotLoose/GPGSIds.cs`).
-  - ⬜ Check sign-in and unlocks on a phone (the tester's account must be on Play Games Services > Testers). ⬜ 🙋 Publish Play Games Services with the next release.
+  - ✅ Achievements and Play Games Services published and active (28 Nov). ⬜ Check sign-in and unlocks on a phone with 0.3.0.
   - ⬜ 🙋 Game Center achievements in App Store Connect (IDs `knotloose.first_pull`, ...).
 
 ### M7. Content and polish
@@ -165,7 +165,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 | ✅ Done | GDD v2 approved; name **Knot Loose** and app ID `com.eqbbusiness.knotloose` confirmed (26 Nov 2026) | |
 | Now | Direction A source files (the mock-up images or HTML behind the PDF), if you have them | So the in-game art matches the approved boards exactly |
 | M3 | GameAnalytics: ✅ Android keys received; iOS keys still to come | Prototype A analytics |
-| M4 | A Play Console app for Knot Loose (internal testing), and the ad-test budget and channel | The Prototype A test |
+| M4 | ✅ Play Console app (0.3.0 in testing, 28 Nov). Still needed: the ad-test budget and channel | The Prototype A test |
 | M5 | A sailing instructor to check the lessons | No knot ships unchecked |
 | M6 | LevelPlay: ✅ Android app key and ad units; AdMob: ✅ Android app ID in the manifest (its rewarded / interstitial units go into LevelPlay's AdMob setup). Still needed: the iOS LevelPlay and AdMob apps and their ad units | Ads |
 | M7 | Kamo's final art (in-house or commissioned) and music | The placeholder Kamo is fine until then |

@@ -33,6 +33,7 @@ System.Collections.IEnumerator Rec()
     Dockside.Sfx.EditorPlayed -= hook;
     UnityEngine.Time.captureFramerate = 0;
     System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, "sfx.csv"), log);
+    System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, "marks.csv"), marks);
     System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "done.txt"), frame.ToString());
 }
 
@@ -42,6 +43,36 @@ var tapM = T.GetMethod("OnContainerTapped", bf);
 void Tap(int i) => tapM.Invoke(gc, new object[] { Map()[i] });
 void Booster(Dockside.BoosterType b) => T.GetMethod("OnBooster", bf).Invoke(gc, new object[] { b });
 bool Won() => S() != null && S().IsWon;
+bool Lost() => S() != null && S().IsLost;
+
+// Marks (marks.csv: frame,what,...) tell the video builder where things happened: "tap,<container>,<x>,<y>" with
+// the container's position in the frame (pixels from the top left), "mv<i>" before move i of a line, or any label.
+var marks = new System.Collections.Generic.List<string>();
+void Mark(string what) => marks.Add(frame + "," + what);
+void TapAt(int i)
+{
+    var v = Map()[i] as UnityEngine.Component;
+    if (v) { var p = UnityEngine.Camera.main.WorldToScreenPoint(v.transform.position); Mark("tap," + i + "," + (int)p.x + "," + (int)(UnityEngine.Screen.height - p.y)); }
+    Tap(i);
+}
+
+// Plays the given moves from..to-1, one every `pace` seconds. A tap the game didn't take yet (a crane still busy) is
+// repeated until the container has left the yard, so the line never drifts from the one that was planned.
+System.Collections.IEnumerator Line(int[] mv, int from, int to, float pace, bool focus = false)
+{
+    for (int i = from; i < to && i < mv.Length; i++)
+    {
+        Mark("mv" + i);
+        if (focus) { FocusOn(mv[i]); yield return new UnityEngine.WaitForSeconds(pace * 0.5f); }
+        TapAt(mv[i]);
+        float t0 = UnityEngine.Time.time;
+        while (S().InYard(mv[i]) && !S().IsOver && UnityEngine.Time.time - t0 < 3f) { yield return null; Tap(mv[i]); }
+        yield return new UnityEngine.WaitForSeconds(focus ? pace * 0.5f : pace);
+    }
+}
+
+// Remote / TV: moves the gold cursor onto a container (as if the remote had stepped there).
+void FocusOn(int i) => T.GetField("_focus", bf).SetValue(gc, i);
 
 // Plays the solver's solution from move `from` for `count` moves, one every `pace` seconds.
 System.Collections.IEnumerator Solve(int from, int count, float pace)
