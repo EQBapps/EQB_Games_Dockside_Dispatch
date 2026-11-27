@@ -21,7 +21,7 @@ namespace KnotLoose
 
         public static HarbourScreen Open(Camera cam, Action onPlay, Action onDaily, Action onLog, Action onSettings, Action onShop)
         {
-            var stage = KnotStage.Create("Harbour", cam, harbour: true);
+            var stage = KnotStage.Create("Harbour", cam, harbour: true, port: Curriculum.Chapter(SaveData.Level));
             var screen = stage.gameObject.AddComponent<HarbourScreen>();
             screen._stage = stage;
             screen._onPlay = onPlay;

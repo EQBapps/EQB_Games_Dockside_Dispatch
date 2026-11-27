@@ -104,28 +104,25 @@ namespace KnotLoose
             // Sky and sea above the rail (behind the top of the HUD on a phone): the port's islands on the horizon, clouds,
             // a sailing boat (Direction A's harbour, as on the home screen).
             float horizon = railY + 1.6f;
-            mb.Rect(new Rect(-far, horizon, w + far * 2, far), Art.SkyBottom, Art.SkyTop);
+            var look = Art.Look(Curriculum.Chapter(Board.Level.number));
             var rng = new System.Random(Board.Level.number * 31 + 7);
+            var sun = new Vector2(w * 0.2f, horizon + 4.6f);
+            HarbourArt.Sky(mb, look, horizon, -far, w + far, sun, Board.Level.number);
             for (int i = 0; i < 6; i++)
             {
                 float cx = -3f + (float)rng.NextDouble() * (w + 6f), cy = horizon + 2.2f + (float)rng.NextDouble() * 4f, k = 0.5f + (float)rng.NextDouble() * 0.4f;
-                var white = Art.WithAlpha(Color.white, 0.9f);
-                mb.Disc(new Vector2(cx - 0.9f * k, cy), 0.7f * k, white);
-                mb.Disc(new Vector2(cx, cy + 0.35f * k), 0.95f * k, white);
-                mb.Disc(new Vector2(cx + 0.95f * k, cy + 0.05f * k), 0.75f * k, white);
-                mb.Strip(new[] { new Vector2(cx - 1.3f * k, cy - 0.3f * k), new Vector2(cx + 1.4f * k, cy - 0.3f * k) }, 0.8f * k, white);
+                HarbourArt.Cloud(mb, new Vector2(cx, cy), look.Overcast ? k * 1.3f : k, look.Cloud);
             }
+            if (look.Lanterns) HarbourArt.Lanterns(mb, new Vector2(-2f, horizon + 4.4f), new Vector2(w + 2f, horizon + 4.1f), 7, 0.8f);
             for (int i = 0; i < 5; i++)
             {
                 float r = 0.9f + (float)rng.NextDouble() * 1.3f;
-                mb.Disc(new Vector2(-2f + (float)rng.NextDouble() * (w + 4f), horizon - r * 0.55f), r, Art.Hex(i % 2 == 0 ? "9CCBC4" : "8DBFB5"), 40);
+                mb.Disc(new Vector2(-2f + (float)rng.NextDouble() * (w + 4f), horizon - r * 0.55f), r, i % 2 == 0 ? look.IslandA : look.IslandB, 40);
             }
-            mb.Rect(new Rect(-far, railY + 0.3f, w + far * 2, 1.3f), Art.Sea, Art.SeaLight);
-            var boat = new Vector2(w * 0.72f, railY + 0.75f);
-            mb.Polygon(new[] { boat + new Vector2(-0.55f, 0.2f), boat + new Vector2(0.6f, 0.2f), boat + new Vector2(0.42f, -0.1f), boat + new Vector2(-0.42f, -0.1f) }, Art.Ink);
-            mb.Polygon(new[] { boat + new Vector2(-0.48f, 0.16f), boat + new Vector2(0.52f, 0.16f), boat + new Vector2(0.38f, -0.05f), boat + new Vector2(-0.38f, -0.05f) }, Art.Red);
-            mb.Rect(new Rect(boat.x - 0.025f, boat.y + 0.18f, 0.05f, 0.9f), Art.Ink, Art.Ink);
-            mb.Polygon(new[] { boat + new Vector2(0.05f, 1.05f), boat + new Vector2(0.05f, 0.27f), boat + new Vector2(0.55f, 0.27f) }, Color.white);
+            mb.Rect(new Rect(-far, railY + 0.3f, w + far * 2, 1.3f), look.SeaDeep, look.SeaLight);
+            if (look.Whale) HarbourArt.WhaleTail(mb, new Vector2(w * 0.3f, railY + 0.55f), 0.55f);
+            if (look.Torii) HarbourArt.Torii(mb, new Vector2(w * 0.3f, railY + 0.5f), 0.45f);
+            HarbourArt.Boat(mb, new Vector2(w * 0.72f, railY + 0.75f), 0.45f, look.Night || look.Lanterns);
 
             // Vertical planks: two tones, a light edge and grain lines, seams, and end joints with their nail heads.
             const float plank = 1.5f, seam = 0.05f;

@@ -27,23 +27,24 @@ namespace KnotLoose
         private Rect _laidOutSafe;
 
         /// <param name="harbour">The harbour view (sky, sea, islands, the pier) instead of a plain deck: the home screen.</param>
-        public static KnotStage Create(string name, Camera cam, bool harbour = false)
+        /// <param name="port">Which port's harbour (0..3), for the home screen.</param>
+        public static KnotStage Create(string name, Camera cam, bool harbour = false, int port = 0)
         {
             var go = new GameObject(name);
             go.transform.position = Origin;
             var stage = go.AddComponent<KnotStage>();
             stage._cam = cam;
-            stage.Build(name, harbour);
+            stage.Build(name, harbour, port);
             return stage;
         }
 
-        private void Build(string name, bool harbour)
+        private void Build(string name, bool harbour, int port)
         {
             var deck = new GameObject("Deck");
             deck.transform.SetParent(transform, false);
             _deck = new Mesh { name = "Stage deck" };
             var mb = new MeshBuilder();
-            if (harbour) HarbourBackdrop(mb);
+            if (harbour) HarbourBackdrop(mb, port);
             else Planks(mb, 60f, 60f);
             mb.ApplyTo(_deck);
             deck.AddComponent<MeshFilter>().sharedMesh = _deck;
@@ -99,85 +100,42 @@ namespace KnotLoose
         }
 
         /// <summary>
-        /// The home screen's view, in Direction A: sky with the sun, clouds and gulls, the Seto inland sea with its islands, a
-        /// lighthouse, a vermilion torii in the water and a little sailing boat, and the pier in front (planks, rail, bollards
-        /// with coiled rope). The horizon is at y = 2;
-        /// <see cref="FitCover"/> frames it.
+        /// The home screen's view of the player's port (GDD: "Places"), in Direction A: the sky with the sun or the moon,
+        /// clouds and gulls, the inland sea with its islands and a lighthouse, the port's landmark (Seto's torii, Lantern
+        /// Bay's paper lanterns, Kujira Point's whale, Hoshi Reef's starry night), a little sailing boat, and the pier in
+        /// front (planks, rail, bollards with coiled rope). The horizon is at y = 2; <see cref="FitCover"/> frames it.
         /// </summary>
-        private static void HarbourBackdrop(MeshBuilder mb)
+        private static void HarbourBackdrop(MeshBuilder mb, int port)
         {
             const float far = 60f, horizon = 2f, rail = -2.2f;
-            mb.Rect(new Rect(-far, horizon, far * 2, 16f), Art.SkyBottom, Art.SkyTop);
-            mb.Rect(new Rect(-far, horizon + 16f, far * 2, far), Art.SkyTop, Art.SkyTop);
-            // Sun with soft rings.
-            var sun = new Vector2(3.6f, 9.5f);
-            mb.Disc(sun, 2.4f, Art.WithAlpha(Color.white, 0.18f), 48);
-            mb.Disc(sun, 1.7f, Art.WithAlpha(Color.white, 0.28f), 48);
-            mb.Disc(sun, 1.1f, Art.Hex("FFF4C8"), 48);
-            // Clouds: overlapping discs on a flat base.
-            var white = Art.WithAlpha(Color.white, 0.95f);
-            foreach (var (cx, cy, k) in new[] { (-4.2f, 8.4f, 1f), (5.8f, 6.6f, 0.8f), (-1f, 11.8f, 0.7f), (-7.5f, 5.6f, 0.6f) })
+            var look = Art.Look(port);
+            var sun = look.Lanterns ? new Vector2(-1.2f, horizon + look.SunHeight) : new Vector2(3.6f, horizon + look.SunHeight);
+            HarbourArt.Sky(mb, look, horizon, -far, far, sun, 5 + port);
+            // Clouds (more, and lower, under an overcast sky), then gulls by day.
+            var clouds = look.Overcast
+                ? new[] { (-4.2f, 8.4f, 1.3f), (3.4f, 9.6f, 1.4f), (5.8f, 6.6f, 1.1f), (-1f, 11.8f, 1.2f), (-7.5f, 5.6f, 1f), (0.6f, 6.2f, 0.9f), (-5.6f, 11f, 1.1f) }
+                : new[] { (-4.2f, 8.4f, 1f), (5.8f, 6.6f, 0.8f), (-1f, 11.8f, 0.7f), (-7.5f, 5.6f, 0.6f) };
+            foreach (var (cx, cy, k) in clouds) HarbourArt.Cloud(mb, new Vector2(cx, cy), k, look.Cloud);
+            if (!look.Night)
+                foreach (var (gx, gy, k) in new[] { (-5.4f, 4.6f, 1f), (-4.5f, 5.1f, 0.8f), (5.6f, 6.1f, 0.7f) })
+                    HarbourArt.Gull(mb, new Vector2(gx, gy), k);
+            if (look.Lanterns)
             {
-                mb.Disc(new Vector2(cx - 0.9f * k, cy), 0.7f * k, white);
-                mb.Disc(new Vector2(cx, cy + 0.35f * k), 0.95f * k, white);
-                mb.Disc(new Vector2(cx + 0.95f * k, cy + 0.05f * k), 0.75f * k, white);
-                mb.Strip(new[] { new Vector2(cx - 1.3f * k, cy - 0.3f * k), new Vector2(cx + 1.4f * k, cy - 0.3f * k) }, 0.8f * k, white);
+                // Strings of paper lanterns across the evening sky.
+                // (Under the top bar, either side of the logo.)
+                HarbourArt.Lanterns(mb, new Vector2(-9f, 10.2f), new Vector2(-3.3f, 9.9f), 4, 0.55f);
+                HarbourArt.Lanterns(mb, new Vector2(3.9f, 9.7f), new Vector2(9.5f, 10.3f), 4, 0.55f);
             }
-            // Gulls far off: little ink ticks.
-            foreach (var (gx, gy, k) in new[] { (-5.4f, 4.6f, 1f), (-4.5f, 5.1f, 0.8f), (5.6f, 6.1f, 0.7f) })
-                mb.Strip(new[] { new Vector2(gx - 0.32f * k, gy + 0.12f * k), new Vector2(gx - 0.12f * k, gy + 0.02f * k), new Vector2(gx, gy - 0.06f * k),
-                                 new Vector2(gx + 0.12f * k, gy + 0.02f * k), new Vector2(gx + 0.32f * k, gy + 0.12f * k) }, 0.07f * k, Art.Ink);
-            // Islands on the horizon.
-            foreach (var (cx, r, col) in new[] { (-6.5f, 2.6f, "9CCBC4"), (-2.2f, 1.6f, "9CCBC4"), (6.8f, 3.0f, "8DBFB5"), (2.4f, 1.2f, "8DBFB5") })
-                mb.Disc(new Vector2(cx, horizon - r * 0.55f), r, Art.Hex(col), 48);
-            // A lighthouse on the big island: white with red bands, a lamp on top.
-            {
-                var b = new Vector2(4.9f, 2.55f);
-                mb.Polygon(new[] { b + new Vector2(-0.36f, -0.04f), b + new Vector2(0.36f, -0.04f), b + new Vector2(0.24f, 1.5f), b + new Vector2(-0.24f, 1.5f) }, Art.Ink);
-                mb.Polygon(new[] { b + new Vector2(-0.29f, 0.02f), b + new Vector2(0.29f, 0.02f), b + new Vector2(0.19f, 1.44f), b + new Vector2(-0.19f, 1.44f) }, Color.white);
-                foreach (var y in new[] { 0.35f, 0.95f })
-                    mb.Polygon(new[] { b + new Vector2(-0.29f + y * 0.07f, y), b + new Vector2(0.29f - y * 0.07f, y), b + new Vector2(0.28f - (y + 0.22f) * 0.07f, y + 0.22f), b + new Vector2(-0.28f + (y + 0.22f) * 0.07f, y + 0.22f) }, Art.Red);
-                mb.Rect(new Rect(b.x - 0.3f, b.y + 1.44f, 0.6f, 0.1f), Art.Ink, Art.Ink);
-                mb.Rect(new Rect(b.x - 0.17f, b.y + 1.54f, 0.34f, 0.34f), Art.Ink, Art.Ink);
-                mb.Rect(new Rect(b.x - 0.11f, b.y + 1.59f, 0.22f, 0.24f), Art.Hex("FFE27A"), Art.Hex("FFE27A"));
-                mb.Polygon(new[] { b + new Vector2(-0.24f, 1.88f), b + new Vector2(0.24f, 1.88f), b + new Vector2(0f, 2.14f) }, Art.Red);
-            }
-            // The sea, with light streaks.
-            mb.Rect(new Rect(-far, rail, far * 2, horizon - rail), Art.Hex("2378C9"), Art.Hex("5FB3EA"));
-            var rng = new System.Random(11);
-            var streak = Art.WithAlpha(Color.white, 0.55f);
-            for (int i = 0; i < 40; i++)
-            {
-                float x = (float)rng.NextDouble() * 24f - 12f, y = rail + 0.4f + (float)rng.NextDouble() * (horizon - rail - 0.6f);
-                float w = 0.3f + (float)rng.NextDouble() * 0.9f;
-                mb.Rect(new Rect(x, y, w, 0.06f), streak, streak);
-            }
-            // A vermilion torii standing in the sea (the Seto inland sea's shrine gates), with its reflection.
-            {
-                var t = new Vector2(1.7f, -0.7f);
-                var verm = Art.Hex("E4483A");
-                var reflect = Art.WithAlpha(verm, 0.28f);
-                foreach (var dx in new[] { -0.62f, 0.62f })
-                    mb.Rect(new Rect(t.x + dx - 0.13f, t.y - 0.5f, 0.26f, 0.4f), reflect, reflect);
-                foreach (var dx in new[] { -0.62f, 0.62f })
-                {
-                    mb.Rect(new Rect(t.x + dx - 0.15f, t.y, 0.3f, 2.1f), Art.Ink, Art.Ink);
-                    mb.Rect(new Rect(t.x + dx - 0.09f, t.y + 0.04f, 0.18f, 2.02f), verm, verm);
-                }
-                // The tie beam, then the curved top beam over a black cap.
-                mb.Rect(new Rect(t.x - 0.98f, t.y + 1.46f, 1.96f, 0.26f), Art.Ink, Art.Ink);
-                mb.Rect(new Rect(t.x - 0.92f, t.y + 1.5f, 1.84f, 0.18f), verm, verm);
-                mb.Polygon(new[] { t + new Vector2(-1.32f, 2.32f), t + new Vector2(1.32f, 2.32f), t + new Vector2(1.12f, 2.02f), t + new Vector2(-1.12f, 2.02f) }, Art.Ink);
-                mb.Polygon(new[] { t + new Vector2(-1.18f, 2.2f), t + new Vector2(1.18f, 2.2f), t + new Vector2(1.06f, 2.08f), t + new Vector2(-1.06f, 2.08f) }, verm);
-                mb.Polygon(new[] { t + new Vector2(-1.4f, 2.44f), t + new Vector2(1.4f, 2.44f), t + new Vector2(1.32f, 2.3f), t + new Vector2(-1.32f, 2.3f) }, Art.Ink);
-            }
-            // A little sailing boat.
-            var boat = new Vector2(-3.6f, 0.2f);
-            mb.Polygon(new[] { boat + new Vector2(-1.25f, 0.45f), boat + new Vector2(1.35f, 0.45f), boat + new Vector2(0.95f, -0.2f), boat + new Vector2(-0.95f, -0.2f) }, Art.Ink);
-            mb.Polygon(new[] { boat + new Vector2(-1.1f, 0.38f), boat + new Vector2(1.2f, 0.38f), boat + new Vector2(0.88f, -0.12f), boat + new Vector2(-0.88f, -0.12f) }, Art.Red);
-            mb.Rect(new Rect(boat.x - 0.05f, boat.y + 0.4f, 0.1f, 2.0f), Art.Ink, Art.Ink);
-            mb.Polygon(new[] { boat + new Vector2(0.1f, 2.35f), boat + new Vector2(0.1f, 0.6f), boat + new Vector2(1.25f, 0.6f) }, Color.white);
-            mb.Polygon(new[] { boat + new Vector2(-0.1f, 2.0f), boat + new Vector2(-0.1f, 0.65f), boat + new Vector2(-0.95f, 0.65f) }, Art.Hex("FFF3D6"));
+            // Islands on the horizon, and the lighthouse on the big one.
+            foreach (var (cx, r, a) in new[] { (-6.5f, 2.6f, true), (-2.2f, 1.6f, true), (6.8f, 3.0f, false), (2.4f, 1.2f, false) })
+                mb.Disc(new Vector2(cx, horizon - r * 0.55f), r, a ? look.IslandA : look.IslandB, 48);
+            HarbourArt.Lighthouse(mb, new Vector2(4.9f, 2.55f), look.Night);
+            HarbourArt.Sea(mb, look, rail, horizon, -12f, 12f, 11, sun.x);
+            mb.Rect(new Rect(-far, rail, far - 12f, horizon - rail), look.SeaDeep, look.SeaLight);
+            mb.Rect(new Rect(12f, rail, far - 12f, horizon - rail), look.SeaDeep, look.SeaLight);
+            if (look.Torii) HarbourArt.Torii(mb, new Vector2(1.7f, -0.7f));
+            if (look.Whale) HarbourArt.WhaleTail(mb, new Vector2(1.6f, -0.4f), 1.1f);
+            HarbourArt.Boat(mb, new Vector2(-3.6f, 0.2f), 1f, look.Night || look.Lanterns);
             // The pier: planks from the rail down, the rail, and two bollards with coiled rope.
             Planks(mb, far, rail);
             mb.Rect(new Rect(-far, rail - 0.05f, far * 2, 0.42f), Art.Rail, Art.Rail);

@@ -16,7 +16,53 @@ namespace KnotLoose
         public static readonly Color Panel = Color.white, Blue = Hex("2F5BD9"), Red = Hex("F0504A"), Gold = Hex("FFC93C");
         public static readonly Color SubText = Hex("6C6480"), Track = Hex("E7E1EE");
 
-        /// <summary>Rope colours. Each also has its own twist pattern (the same index), so colour is never the only cue.</summary>
+        /// <summary>
+        /// How a port's harbour looks (GDD: "Places"): Seto Harbour in the morning, Lantern Bay at sunset, Kujira Point
+        /// under cloud, Hoshi Reef at night. The home screen and the sky above the board both use it.
+        /// </summary>
+        public struct PortLook
+        {
+            public Color SkyTop, SkyBottom, SeaDeep, SeaLight, IslandA, IslandB, Cloud, Sun, Streak;
+            /// <summary>The sun (or moon) height above the horizon, and its size.</summary>
+            public float SunHeight, SunSize;
+            public bool Night, Overcast, Lanterns, Whale, Torii;
+        }
+
+        public static PortLook Look(int chapter)
+        {
+            switch (((chapter % 4) + 4) % 4)
+            {
+                case 1:   // Lantern Bay: sunset, paper lanterns.
+                    return new PortLook
+                    {
+                        SkyTop = Hex("7A63D6"), SkyBottom = Hex("FFB98A"), SeaDeep = Hex("3D4A9C"), SeaLight = Hex("E98F72"),
+                        IslandA = Hex("9A78B4"), IslandB = Hex("85669F"), Cloud = WithAlpha(Hex("FFE0CC"), 0.9f), Sun = Hex("FFD47E"),
+                        Streak = WithAlpha(Hex("FFD9B0"), 0.6f), SunHeight = 1.6f, SunSize = 1.5f, Lanterns = true,
+                    };
+                case 2:   // Kujira Point: overcast, whale-watching boats.
+                    return new PortLook
+                    {
+                        SkyTop = Hex("8EA6B9"), SkyBottom = Hex("DCE5EA"), SeaDeep = Hex("33667F"), SeaLight = Hex("6F9DB2"),
+                        IslandA = Hex("87A4A0"), IslandB = Hex("769490"), Cloud = WithAlpha(Hex("F3F6F8"), 0.96f), Sun = WithAlpha(Color.white, 0.55f),
+                        Streak = WithAlpha(Color.white, 0.4f), SunHeight = 7.5f, SunSize = 0.9f, Overcast = true, Whale = true,
+                    };
+                case 3:   // Hoshi Reef: a starry night.
+                    return new PortLook
+                    {
+                        SkyTop = Hex("10173A"), SkyBottom = Hex("2D3A7C"), SeaDeep = Hex("0C1A44"), SeaLight = Hex("26468A"),
+                        IslandA = Hex("223265"), IslandB = Hex("1B2958"), Cloud = WithAlpha(Hex("B9C3F0"), 0.18f), Sun = Hex("FFF3C4"),
+                        Streak = WithAlpha(Hex("FFF3C4"), 0.35f), SunHeight = 7.8f, SunSize = 0.85f, Night = true,
+                    };
+                default:  // Seto Harbour: morning, a torii in the sea.
+                    return new PortLook
+                    {
+                        SkyTop = SkyTop, SkyBottom = SkyBottom, SeaDeep = Hex("2378C9"), SeaLight = SeaLight,
+                        IslandA = Hex("9CCBC4"), IslandB = Hex("8DBFB5"), Cloud = WithAlpha(Color.white, 0.95f), Sun = Hex("FFF4C8"),
+                        Streak = WithAlpha(Color.white, 0.55f), SunHeight = 7.5f, SunSize = 1.1f, Torii = true,
+                    };
+            }
+        }
+
         /// <summary>
         /// Rope colours: red, yellow, cream, blue, green, indigo, in the rope style the player has chosen
         /// (<see cref="Cosmetics"/>). Each also has its own twist pattern (the same index), so colour is never the only cue.

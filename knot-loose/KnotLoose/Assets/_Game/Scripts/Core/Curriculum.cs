@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace KnotLoose.Core
 {
@@ -115,10 +117,13 @@ namespace KnotLoose.Core
                     p.Ropes = Math.Max(3, p.Ropes - relax / 2);
                     LevelData best = null;
                     double bestScore = double.MaxValue;
+                    var scored = new List<(double score, LevelData data)>();
                     for (int i = 0; i < candidates * 3 && (best == null || i < candidates); i++)
                     {
                         var data = puzzle
-                            ? LinkPuzzle.Generate(p, level * 1000 + relax * 100 + i, hold: level != LinksFrom)
+                            // Every third candidate without the rope holding C down: a gentler puzzle, so a level
+                            // has easier and harder boards to choose from.
+                            ? LinkPuzzle.Generate(p, level * 1000 + relax * 100 + i, hold: level != LinksFrom && i % 3 != 2)
                             : LevelGenerator.Generate(p, level * 1000 + relax * 100 + i);
                         if (data == null) continue;
                         LevelElements.Add(data, level, level * 1000 + relax * 100 + i);
@@ -126,11 +131,25 @@ namespace KnotLoose.Core
                         var board = new Board(data);
                         if (!Solver.Solve(board).Solvable) continue;   // can't happen by construction: belt and braces
                         double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
+                        scored.Add((score, data));
                         if (score < bestScore) { bestScore = score; best = data; }
                     }
                     if (best == null) continue;
+                    // From link levels on, 300 plays are too few to tell boards apart (orders that jam make the result
+                    // swing), and the board that merely looked closest wins: measure the three best again, five times as
+                    // long, and take the closest of those.
+                    if (level >= LinksFrom && scored.Count > 1)
+                    {
+                        bestScore = double.MaxValue;
+                        foreach (var (_, d) in scored.OrderBy(c => c.score).Take(3))
+                        {
+                            double score = Math.Abs(Solver.CasualWinRate(new Board(d), 1500, level * 7 + 1) - target);
+                            if (score < bestScore) { bestScore = score; best = d; }
+                        }
+                    }
                     if (bestScore < overallScore) { overallScore = bestScore; overall = best; }
-                    if (overallScore <= 0.15) break;
+                    // Close enough: within 0.15, or 0.10 from link levels on (where the measure above is the longer one).
+                    if (overallScore <= (level >= LinksFrom ? 0.10 : 0.15)) break;
                 }
             }
             if (overall == null) return null;
