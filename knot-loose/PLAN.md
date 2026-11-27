@@ -123,7 +123,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ UI pass (27 Nov, after a game-ui-design review): TextMeshPro instead of legacy text, with M PLUS Rounded 1c as SDF font assets (`KnotLoose > Build Text Fonts`) and one type scale for the whole game (`Runtime/TypeScale.cs`: Display 84, Hero 64, Title 54, Heading 40, Body 33, Caption 28, Overline 24; letter spacing on capitals, a soft shadow under light text; no more per-box best fit). Harbour home rebuilt: icon top bar, a left-aligned port card (tag, name, levels, knots), a bigger PLAY, icon tiles; the scene gains a torii in the sea, a lighthouse and gulls, and the coils behind the cards moved to the pier ends. Settings use switches; shop cards left-aligned. Fixes: the harbour logo was squeezed (UI art was rounded to power-of-two sizes; `UiTextureImport` now keeps its shape) and the boot splash cut off Kamo's head (2:1 splash logos, `Tools/make_branding.py splash`). Second pass (27 Nov): the win card's reward line (coin and gold +amount), card buttons kept to one line, the Knot Log's locked tiles and its status line on the knot page, and lesson headers and harbour tiles sized to their real width; checked in the Editor at phone portrait, 4:3 tablet landscape and 1080p TV. ⬜ Check on real devices.
 - ⬜ 🙋 Final Kamo art (6 expressions, 3 outfits).
 - ⬜ 🙋 Music: one theme per port and a lesson theme.
-- ⬜ Japanese localisation. 🙋 Native-speaker review.
+- Not needed (team decision, 27 Nov): no Japanese localisation of the game. The game stays in English; Japanese is part of the theme only (the knots' Japanese names, the 結 stamp, port names and look). ⬜ 🙋 A native speaker checks the knots' Japanese names.
 - ⬜ 🙋 A sailing instructor checks all 24 lessons. Look hardest at: the rolling hitch, figure-eight loop, halyard hitch (the last tuck: sources differ), buntline hitch, timber hitch (three twists drawn as three crossings), and whether the round turn and two half hitches (43) shows the hitches running the right way along the rope.
 
 ### M8. Soft launch
@@ -159,4 +159,4 @@ Dockside's release builds must not be affected while its iOS version is in revie
 | M5 | A sailing instructor to check the lessons | No knot ships unchecked |
 | M6 | LevelPlay: ✅ Android app key and ad units; AdMob: ✅ Android app ID in the manifest (its rewarded / interstitial units go into LevelPlay's AdMob setup). Still needed: the iOS LevelPlay and AdMob apps and their ad units | Ads |
 | M7 | Kamo's final art (in-house or commissioned) and music | The placeholder Kamo is fine until then |
-| M7 | A native Japanese speaker with knot knowledge | Names and localisation |
+| M7 | A native Japanese speaker with knot knowledge | The knots' Japanese names (no full localisation, 27 Nov) |

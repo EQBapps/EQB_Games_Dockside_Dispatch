@@ -57,7 +57,7 @@ Four pillars decide every feature. A feature that serves none of them is cut.
 - The target age group is declared as adults. Kamo and the cel style make an "appeals to children" review likely, so the store listing and the first-run screens are written with that in mind.
 - Gambling and casino ad categories are blocked in every ad network before the first public build.
 
-**Markets:** soft launch in the Philippines, Canada and Australia, as the research recommends. Japan is a later, deliberate market because of the theme. It needs a full Japanese localisation and a native review.
+**Markets:** soft launch in the Philippines, Canada and Australia, as the research recommends. The game is in English only (team decision, 27 Nov 2026): Japanese is part of the theme (the knots' Japanese names, the 結 stamp, the ports), not a language of the game. Japan is not a planned market.
 
 ## Core gameplay
 
@@ -440,7 +440,7 @@ Knot Loose reuses most of the Dockside Dispatch codebase. Only the rope model, r
 | Escape puzzles are crowded | The over/under weave and the knot lessons must show in the first 3 seconds of every ad; make 10+ creatives before more content |
 | Tie-it feels like homework and hurts retention | Optional, under 45 seconds, rewarded, never followed by an ad. Watch the skip rate. Prototype B tests it separately. |
 | A knot is taught wrong | Every lesson is checked by a sailing instructor; a safety note says it is not for safety-critical use |
-| The Japanese theme reads as shallow or wrong | Native-speaker review of all Japanese text and names; Japanese localisation before marketing in Japan |
+| The Japanese theme reads as shallow or wrong | Native-speaker review of the knots' Japanese names and the other Japanese touches (no full localisation) |
 | Crossings are hard to read on small phones | Readability rules in the generator; test on a 5-inch phone and on a 21:9 phone |
 | Kamo is too close to an existing mascot | Design review against well-known bird mascots before final art |
 | The game is reviewed as appealing to children | Adult-facing store copy, adult target age group, no Families programme, gambling ads blocked |
