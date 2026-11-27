@@ -63,7 +63,14 @@ namespace KnotLoose
             name.fontSize = Mathf.Clamp((int)(860f / (info.Name.Length * 0.64f)), 34, 60);
             name.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
-            var sub = Ui.Text("Sub", head.transform, $"{info.Japanese}  ·  {info.Use}" + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
+            string subLine = $"{info.Japanese}  ·  {info.Use}";
+            var sub = Ui.Text("Sub", head.transform, subLine + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
+            // One line too: Japanese characters are a full em wide, the rest about half.
+            float ems = 0;
+            foreach (char c in subLine) ems += c > 0x2E80 ? 1f : 0.56f;
+            sub.resizeTextForBestFit = false;
+            sub.fontSize = Mathf.Clamp((int)(860f / ems), 22, 32);
+            sub.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Place((RectTransform)sub.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(900, 80));
             ((RectTransform)name.transform).anchorMin = new Vector2(0, 1);
             ((RectTransform)name.transform).anchorMax = new Vector2(1, 1);

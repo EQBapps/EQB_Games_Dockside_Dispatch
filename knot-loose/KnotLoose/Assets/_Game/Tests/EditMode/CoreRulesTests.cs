@@ -218,6 +218,32 @@ namespace KnotLoose.Tests
                 Assert.AreEqual(def.Knot, data.knot);
             }
         }
+
+        [Test]
+        public void EveryDrawnKnot_FollowsTheRules_AndHasItsLessonDrawing()
+        {
+            foreach (var def in KnotLibrary.All)
+            {
+                Assert.IsNull(def.Validate(), $"{def.Info.Name}: {def.Validate()}");
+                Assert.IsNotNull(def.Curves, $"{def.Info.Name} has no lesson drawing");
+                Assert.IsTrue(def.TieCrossings().Any(), $"{def.Info.Name} has no crossings to tie");
+            }
+        }
+
+        [Test]
+        public void BakedKnotLevels_HoldTheirKnot_AndCanBeCleared()
+        {
+            for (int level = 1; level <= Curriculum.LaunchLevels; level++)
+            {
+                int knot = Curriculum.KnotIndex(level);
+                if (knot < 0 || KnotLibrary.Get(knot) == null) continue;
+                // (An ordinary level stands in when no cut of the knot works: it would carry the knot's number too.)
+                Assert.IsNotNull(KnotLevelBuilder.Build(KnotLibrary.Get(knot), level, 1), $"level {level}: no cut of the knot works");
+                var data = LevelRepository.Get(level);
+                Assert.AreEqual(knot, data.knot, $"level {level}");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+            }
+        }
     }
 
     public class ElementTests

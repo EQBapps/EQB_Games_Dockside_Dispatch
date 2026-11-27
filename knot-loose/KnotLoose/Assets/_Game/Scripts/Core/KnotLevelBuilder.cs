@@ -22,6 +22,15 @@ namespace KnotLoose.Core
         /// <summary>How many pieces the knot is cut into on a level (GDD: 4–8; more as the game goes on).</summary>
         public static int Pieces(int level) => Math.Min(8, 4 + Math.Max(0, level - 3) / 12);
 
+        /// <summary>
+        /// The most pieces a knot level may have. The GDD asks for 4–8; the big knots of ports 3 and 4 need every one of
+        /// 8 cuts just to break their circles, which leaves almost no cut that can be undone, so they may go to 10.
+        /// </summary>
+        public const int MaxPieces = 10;
+
+        /// <summary>The first knot whose level keeps searching for a board nearer its target (see <see cref="Build"/>).</summary>
+        public const int RetuneFrom = 12;
+
         /// <summary>Null if no cut of this knot works on this level's board.</summary>
         public static LevelData Build(KnotDef def, int level, int candidates = 10)
         {
@@ -38,34 +47,48 @@ namespace KnotLoose.Core
             var rng = new Random(level * 7919 + 17);
             LevelData best = null;
             double bestScore = double.MaxValue;
+            void Search(int pieces, int pass)
+            {
+                int decoys = Math.Max(0, p.Ropes - pieces);
+                int found = 0;
+                for (int trial = 0; trial < 3000 && found < candidates; trial++)
+                {
+                    var knot = Cut(def, pieces, shift, p.Width, p.Height, rng, pass == 1, Math.Max(8, pieces));
+                    if (knot == null || knot.Validate() != null || !Solver.Solve(knot).Solvable) continue;
+
+                    var gp = new GenParams
+                    {
+                        Width = p.Width, Height = p.Height, Ropes = decoys, Pegs = 0, Colors = Math.Max(p.Colors, 5),
+                        MinLength = p.MinLength, MaxLength = p.MaxLength,
+                        Crossings = decoys == 0 ? 0 : Math.Max(1, decoys / 2),
+                    };
+                    var data = LevelGenerator.Generate(gp, level * 1000 + trial, knot);
+                    if (data == null) continue;
+                    var board = new Board(data);
+                    if (!Solver.Solve(board).Solvable) continue;
+                    found++;
+                    double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
+                    if (score < bestScore) { bestScore = score; best = data; }
+                }
+            }
+
             // Some knots can't be undone in so few pieces (every cut leaves a circle of ropes each lying on the next):
             // then one more piece at a time. Knots whose crossings sit cell to cell may still have no cut at all: then a
             // second search that may leave crossings out (gaps over crossing cells).
-            for (int pass = 0; pass < 2 && best == null; pass++)
-            for (int pieces = Pieces(level); pieces <= 8 && best == null; pieces++)
-            {
-            int decoys = Math.Max(0, p.Ropes - pieces);
-            int found = 0;
-            for (int trial = 0; trial < 3000 && found < candidates; trial++)
-            {
-                var knot = Cut(def, pieces, shift, p.Width, p.Height, rng, pass == 1);
-                if (knot == null || knot.Validate() != null || !Solver.Solve(knot).Solvable) continue;
-
-                var gp = new GenParams
-                {
-                    Width = p.Width, Height = p.Height, Ropes = decoys, Pegs = 0, Colors = Math.Max(p.Colors, 5),
-                    MinLength = p.MinLength, MaxLength = p.MaxLength,
-                    Crossings = decoys == 0 ? 0 : Math.Max(1, decoys / 2),
-                };
-                var data = LevelGenerator.Generate(gp, level * 1000 + trial, knot);
-                if (data == null) continue;
-                var board = new Board(data);
-                if (!Solver.Solve(board).Solvable) continue;
-                found++;
-                double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
-                if (score < bestScore) { bestScore = score; best = data; }
-            }
-            }
+            // Knots from port 3 on also keep looking while the best board is far from the target (their few cuts
+            // that work often all land too hard or too easy); port 1-2 knot levels stop at the first board, as baked.
+            bool Searching() => best == null || (def.Knot >= RetuneFrom && bestScore > 0.15);
+            for (int pass = 0; pass < 2 && Searching(); pass++)
+                for (int pieces = Pieces(level); pieces <= 8 && Searching(); pieces++)
+                    Search(pieces, pass);
+            // The big knots: more pieces than the GDD's 8 (searched after, so knots that fit in 8 bake as they always have).
+            for (int pass = 0; pass < 2 && Searching(); pass++)
+                for (int pieces = Math.Max(9, Pieces(level)); pieces <= MaxPieces && Searching(); pieces++)
+                    Search(pieces, pass);
+            // A short knot can't be cut into as many pieces as late levels ask for: fewer, then.
+            for (int pass = 0; pass < 2 && Searching(); pass++)
+                for (int pieces = Pieces(level) - 1; pieces >= 4 && Searching(); pieces--)
+                    Search(pieces, pass);
             if (best == null) return null;
             best.number = level;
             best.hard = Curriculum.IsHard(level);
@@ -77,7 +100,10 @@ namespace KnotLoose.Core
         /// <param name="mixDrops">May leave crossings out: a gap over crossing cells where no ordinary cut fixes a problem,
         /// and now and then where one would (the ordinary cut may leave no room for the gap a later problem needs). For
         /// knots no ordinary cuts can undo.</param>
-        public static LevelData Cut(KnotDef def, int pieces, Pt shift, int width, int height, Random rng, bool mixDrops = false)
+        /// <param name="maxPieces">The most pieces the cuts that must be made may leave (8, the GDD's limit, unless no
+        /// 8-piece cut of the knot works).</param>
+        public static LevelData Cut(KnotDef def, int pieces, Pt shift, int width, int height, Random rng, bool mixDrops = false,
+                                    int maxPieces = 8)
         {
             int strands = def.Strands.Count;
             if (pieces < strands) pieces = strands;
@@ -148,7 +174,7 @@ namespace KnotLoose.Core
             }
             for (int round = 0; ; round++)
             {
-                if (round > 24 || chosen.Count + strands > 8) return null;
+                if (round > 24 || chosen.Count + strands > maxPieces) return null;
                 var problem = FindProblem(def, Owners(def, strands, chosen));
                 if (problem == null) break;
                 bool cut = false;
