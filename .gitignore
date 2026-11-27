@@ -62,3 +62,7 @@ __pycache__/
 
 # Knot Loose: raw Editor captures for the store screenshots (Tools/promo/store_shots.py)
 knot-loose/store/play/raw/
+
+# Knot Loose level tools (dotnet build output)
+knot-loose/Tools/levels/bin/
+knot-loose/Tools/levels/obj/

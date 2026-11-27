@@ -16,6 +16,9 @@ namespace KnotLoose
     /// </summary>
     public static class Privacy
     {
+        /// <summary>Knot Loose's privacy policy (the same address as in Play Console).</summary>
+        public const string PolicyUrl = "https://games.eqbsolutions.com/knot-loose/privacy-policy/";
+
         private const string GdprKey = "kl.privacy.gdpr", CcpaKey = "kl.privacy.ccpa_optout";
 
         private static readonly HashSet<string> GdprRegions = new HashSet<string>

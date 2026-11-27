@@ -149,7 +149,9 @@ namespace KnotLoose.Core
                     }
                     if (bestScore < overallScore) { overallScore = bestScore; overall = best; }
                     // Close enough: within 0.15, or 0.10 from link levels on (where the measure above is the longer one).
-                    if (overallScore <= (level >= LinksFrom ? 0.10 : 0.15)) break;
+                    // Hard levels are each block's wall, so from link levels on they are aimed tighter: 0.05 (28 Nov;
+                    // at 0.10 several landed 0.08-0.12 too hard over 3,000 plays).
+                    if (overallScore <= (level < LinksFrom ? 0.15 : IsHard(level) ? 0.05 : 0.10)) break;
                 }
             }
             if (overall == null) return null;

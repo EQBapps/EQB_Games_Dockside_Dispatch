@@ -24,7 +24,7 @@ namespace KnotLoose
 
         public static bool NeedsPremium(int level) => ScreenInfo.IsTv && !Premium.Owned && level > TvFreeLevels;
 
-        public const int WinCoins = 20, ThreeStarBonus = 10, SecondChanceCoins = 120;
+        public const int WinCoins = 20, HardWinCoins = 30, ThreeStarBonus = 10, SecondChanceCoins = 120;   // Hard levels pay half as much again, as in Dockside
 
         /// <summary>The first guided tie of each knot (GDD: "Tie-it mini-game"); it also gives 1 booster.</summary>
         public const int TieItCoins = 30;

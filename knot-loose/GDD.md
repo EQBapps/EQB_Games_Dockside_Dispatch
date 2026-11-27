@@ -250,7 +250,7 @@ Every level is then solvable by design. Elements for the level number (pegs, tie
 
 The game earns from ads first and adds purchases at soft launch. Starting values mirror Dockside, so both games can be tuned from the same data.
 
-**Coins in:** 20 per level won, +10 for 3 stars, +30 for a first guided tie, plus daily knot and chapter rewards.
+**Coins in:** 20 per level won (30 on a Hard level, as in Dockside), +10 for 3 stars, +30 for a first guided tie, plus daily knot and chapter rewards.
 
 | Spend | Coins | Or |
 |---|---|---|

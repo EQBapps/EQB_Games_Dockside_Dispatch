@@ -79,6 +79,7 @@ namespace KnotLoose
             }
             card.AddButton("Yes, personalise ads", Art.Blue, () => Answer(true));
             card.AddButton("No, keep ads general", Art.Panel, () => Answer(false));
+            card.AddButton("Privacy policy", Art.Panel, () => Application.OpenURL(Privacy.PolicyUrl));
         }
 
         // =====================================================================
@@ -371,7 +372,7 @@ namespace KnotLoose
             _fx.Sparkle(centre, 1.6f, 8, Art.Red);
             yield return new WaitForSeconds(0.45f);
             int stars = _session.Stars;
-            int coins = Monetization.WinCoins + (stars == 3 ? Monetization.ThreeStarBonus : 0);
+            int coins = (_level.hard ? Monetization.HardWinCoins : Monetization.WinCoins) + (stars == 3 ? Monetization.ThreeStarBonus : 0);
             SaveData.Coins += coins;
             SaveData.Level = Mathf.Max(SaveData.Level, _levelNumber + 1);
             Analytics.Event("level_complete", ("level", _levelNumber), ("moves", _session.Moves), ("stars", stars), ("hearts_lost", _session.HeartsLost));
@@ -563,6 +564,9 @@ namespace KnotLoose
                     failed.AddText(GameServices.SignInHint + ".", 32, Art.Ink, 100);
                     failed.AddButton("OK", Art.Blue, () => { CardView.Current?.Close(); OpenSettings(back); });
                 }));
+            // A TV may have no browser: there the address is shown instead.
+            if (ScreenInfo.IsTv) card.AddText("Privacy policy: " + Privacy.PolicyUrl.Replace("https://", ""), 24, Art.Ink, 60);
+            else card.AddButton("Privacy policy", Art.Panel, () => Application.OpenURL(Privacy.PolicyUrl));
             card.AddButton("Close", Art.Blue, () => { CardView.Current?.Close(); back?.Invoke(); });
         }
 

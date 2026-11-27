@@ -21,9 +21,10 @@ Category: Puzzle. Tags: Puzzle, Casual, Relaxing. Contact email: the same as Doc
 
 **Privacy policy:** Knot Loose needs its own page; Dockside's names Dockside, its Premium and its game modes throughout.
 `privacy-policy.html` is Knot Loose's, adapted from Dockside's (same company, partners, rights and contact sections; Knot
-Loose's saved data, analytics events, purchases and Settings menu). Publish it next to Dockside's and put its address in
-Play Console > App content > Privacy policy, and in the game's store listing. The effective date (1 December 2026) should be
-the day it goes live.
+Loose's saved data, analytics events, purchases and Settings menu). **Live at
+https://games.eqbsolutions.com/knot-loose/privacy-policy/** (28 Nov 2026; on the EQB Games site, folder
+`/var/www/games.eqbsolutions.com/knot-loose/privacy-policy/`). Put that address in Play Console > App content > Privacy
+policy. The game links to it from Settings and the privacy consent card. Re-upload the file after any edit.
 
 ## Graphics
 
@@ -116,5 +117,13 @@ The IDs must match exactly. Set each product **Active**. App Store Connect gets 
      (pass: 15 minutes or more).
 4. **Go / no-go** against the GDD's Prototype A pass bar. A miss on CPI with good retention means fixing the creatives, not the game.
 
-A playable ad (the GDD's CTR measure) is not built yet: it needs an HTML5 version of one level. Build it if the video
-CTRs come in close to the bar.
+**Playable ad** (the GDD's CTR measure), in `ads/playable/`:
+- `knot_loose_playable_mraid.html`: for LevelPlay (ironSource Ads), Unity Ads, Meta, Mintegral and Liftoff. It is MRAID 2.0: it waits for the ad to be on screen, and "Play free" calls `mraid.open` with the Play listing.
+- `knot_loose_playable_google.zip`: for Google Ads HTML5 (Exit API, 320 × 480 and up).
+- `preview.html` opens in any browser.
+
+It's level 15 (Seto Harbour, Hard), with the real ropes and rules. Each build is about 100 KB, with everything inline.
+Rebuild with `python Tools/promo/make_playable.py <level.json>`. The level JSON comes from `Tools/levels`
+(`dotnet run -c Release -- adexport <LevelsDir> 15 level15.json`), which checks each rope's blockers against the game's
+rules. Check it in each network's playable preview tool
+before a campaign.

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+__HEAD_EXTRA__
+<title>Knot Loose</title>
+<style>
+@font-face { font-family: "KL"; src: url(data:font/woff;base64,__FONT_B64__) format("woff"); font-weight: 800; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #6EC4FF; touch-action: none; -webkit-user-select: none; user-select: none; }
+canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Knot Loose playable ad: one real level from the game (exported with the game's own rules: each rope lists the ropes
+// that must be gone before it can be pulled). Tap a rope on top to pull it out; a blocked pull costs a heart.
+(function () {
+"use strict";
+var LEVEL = __LEVEL_JSON__;
+var STORE_URL = "__STORE_URL__";
+var LOGO = new Image(); LOGO.src = "data:image/webp;base64,__LOGO_B64__";
+
+var ROPE = ["#F0504A", "#FFC93C", "#FFF3D6", "#2F9BE0", "#2DB37A", "#4B4FC9"];
+var INK = "#2A2140", RED = "#F0504A", GOLD = "#FFC93C", BLUE = "#2F5BD9";
+var FONT = '"KL", "M PLUS Rounded 1c", "Nunito", system-ui, sans-serif';
+
+var cv = document.getElementById("c"), g = cv.getContext("2d");
+var W = 0, H = 0, DPR = 1, cell = 0, ox = 0, oy = 0, boardW = 0, boardH = 0, headerH = 0;
+var land = false, rowX = 0, rowY = 0, rowW = 0, ctaX = 0, ctaY = 0, ctaW = 0, ctaH = 0;   // progress/hint row, button
+var GW = LEVEL.width, GH = LEVEL.height, N = LEVEL.ropes.length;
+
+// ---------- geometry ----------
+function centre(c) { return [c[0] + 0.5, GH - (c[1] + 0.5)]; }            // grid y runs up; screen y runs down
+var ropes = LEVEL.ropes.map(function (r, i) {
+  var tipFirst = r.cells.map(centre);
+  var pts = tipFirst.slice().reverse();                                      // tail ... tip
+  var tip = tipFirst[0], next = r.lane.length ? centre(r.lane[0]) : null;
+  var dir = next ? [next[0] - tip[0], next[1] - tip[1]] : [tipFirst[0][0] - tipFirst[1][0], tipFirst[0][1] - tipFirst[1][1]];
+  var len = Math.hypot(dir[0], dir[1]) || 1; dir = [dir[0] / len, dir[1] / len];
+  var ropeLen = polyLen(pts);
+  var ext = pts.slice();                                                     // the way out: along the lane and off the deck
+  var far = Math.max(GW, GH) + ropeLen + 2;
+  ext.push([tip[0] + dir[0] * far, tip[1] + dir[1] * far]);
+  return { i: i, color: r.color, pts: pts, ext: ext, dir: dir, len: ropeLen, extLen: polyLen(ext), blockers: r.blockers,
+           lane: r.lane.map(centre), onDeck: true, s: 0, leaving: false, wiggle: 0, flash: 0 };
+});
+function polyLen(p) { var L = 0; for (var k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return L; }
+// draw order: a rope that lies under another is drawn first
+var order = (function () {
+  var below = ropes.map(function () { return []; });
+  LEVEL.crossings.forEach(function (c) { below[c.top].push(c.under); });
+  var done = [], seen = {};
+  function visit(r) { if (seen[r]) return; seen[r] = 1; below[r].forEach(visit); done.push(r); }
+  for (var r = 0; r < N; r++) visit(r);
+  return done;
+})();
+function sub(p, a, b) {                                                       // the part of polyline p between lengths a and b
+  var out = [], acc = 0;
+  for (var k = 1; k < p.length; k++) {
+    var x0 = p[k - 1][0], y0 = p[k - 1][1], x1 = p[k][0], y1 = p[k][1], L = Math.hypot(x1 - x0, y1 - y0);
+    if (L === 0) continue;
+    var s0 = acc, s1 = acc + L;
+    if (s1 >= a && s0 <= b) {
+      var t0 = Math.max(0, (a - s0) / L), t1 = Math.min(1, (b - s0) / L);
+      if (!out.length) out.push([x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0]);
+      out.push([x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1]);
+    }
+    acc = s1;
+    if (acc > b) break;
+  }
+  return out;
+}
+
+// ---------- state ----------
+var hearts = 3, freed = 0, state = "play", shake = 0, idle = 0, pulledOnce = false, t0 = performance.now(), endT = 0;
+var sparks = [], tries = 1;
+function free(r) { return r.blockers.every(function (q) { return !ropes[q].onDeck; }); }
+function hintRope() {
+  for (var k = order.length - 1; k >= 0; k--) { var r = ropes[order[k]]; if (r.onDeck && !r.leaving && free(r)) return r; }
+  return null;
+}
+
+// ---------- layout ----------
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  land = W > H * 1.1;
+  headerH = Math.max(64, Math.min(H * (land ? 0.17 : 0.15), 130));
+  ctaH = Math.max(40, Math.min(58, H * 0.07));
+  if (land) {
+    // landscape: the board in the middle, the progress and hint on the left, the button on the right
+    cell = Math.min((W * 0.5) / GW, (H - headerH - 36) / GH);
+    boardW = cell * GW; boardH = cell * GH;
+    ox = (W - boardW) / 2; oy = headerH + 18 + ((H - headerH - 36) - boardH) / 2;
+    rowX = ox / 2; rowW = Math.min(ox * 0.88, 320); rowY = oy + boardH * 0.55;
+    ctaX = ox + boardW + (W - ox - boardW) / 2; ctaW = Math.min((W - ox - boardW) * 0.82, 240); ctaY = oy + boardH * 0.55;
+  } else {
+    var footer = ctaH + 70;                                                  // progress/hint row, then the button
+    cell = Math.min((W * 0.92) / GW, (H - headerH - footer - 24) / GH);
+    boardW = cell * GW; boardH = cell * GH;
+    ox = (W - boardW) / 2; oy = headerH + 12 + ((H - headerH - footer - 24) - boardH) / 2;
+    rowX = W / 2; rowW = Math.min(W * 0.9, 380); rowY = oy + boardH + cell * 0.35 + 28;
+    ctaX = W / 2; ctaW = Math.min(240, W * 0.55); ctaY = H - ctaH / 2 - 12;
+  }
+}
+window.addEventListener("resize", resize);
+
+// ---------- drawing ----------
+function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function px(p) { return [ox + p[0] * cell, oy + p[1] * cell]; }
+function strokePath(p, width, color, dash) {
+  if (p.length < 2) return;
+  g.beginPath();
+  var a = px(p[0]); g.moveTo(a[0], a[1]);
+  for (var k = 1; k < p.length - 1; k++) {                                   // rounded corners
+    var b = px(p[k]), c = px(p[k + 1]);
+    g.arcTo(b[0], b[1], c[0], c[1], cell * 0.38);
+  }
+  var e = px(p[p.length - 1]); g.lineTo(e[0], e[1]);
+  g.lineWidth = width; g.strokeStyle = color; g.lineCap = "round"; g.lineJoin = "round";
+  g.setLineDash(dash || []); g.stroke(); g.setLineDash([]);
+}
+function shade(hex, k) {                                                       // mix towards ink (k>0) or white (k<0)
+  var n = parseInt(hex.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+  var t = k > 0 ? [42, 33, 64] : [255, 255, 255], a = Math.abs(k);
+  return "rgb(" + Math.round(r + (t[0] - r) * a) + "," + Math.round(gg + (t[1] - gg) * a) + "," + Math.round(b + (t[2] - b) * a) + ")";
+}
+function drawRope(r, now) {
+  var p = r.leaving ? sub(r.ext, r.s, r.s + r.len) : r.wiggle > 0 ? sub(r.ext, r.wiggle, r.wiggle + r.len) : r.pts;
+  if (p.length < 2) return;
+  var col = ROPE[r.color % ROPE.length];
+  strokePath(p, cell * 0.56, "rgba(42,33,64,0.18)");                         // soft shadow
+  g.save(); g.translate(0, cell * 0.06); strokePath(p, cell * 0.5, "rgba(42,33,64,0.15)"); g.restore();
+  strokePath(p, cell * 0.5, shade(col, 0.45));                               // outline
+  strokePath(p, cell * 0.38, col);
+  strokePath(p, cell * 0.12, shade(col, -0.45), [cell * 0.22, cell * 0.16]);  // twist
+  if (r.flash > 0) strokePath(p, cell * 0.5, "rgba(240,80,74," + (r.flash * 0.7).toFixed(2) + ")");
+  if (!r.leaving && !(r.wiggle > 0)) {
+    var tq = px(p[0]);
+    g.beginPath(); g.arc(tq[0], tq[1], cell * 0.27, 0, 7); g.fillStyle = shade(col, 0.45); g.fill();
+    g.beginPath(); g.arc(tq[0], tq[1], cell * 0.22, 0, 7); g.fillStyle = col; g.fill();
+    g.beginPath(); g.arc(tq[0], tq[1], cell * 0.16, 0, 7); g.fillStyle = "#4A3A4F"; g.fill();
+    g.beginPath(); g.arc(tq[0] - cell * 0.03, tq[1] - cell * 0.04, cell * 0.09, 0, 7); g.fillStyle = "#6B5A70"; g.fill();
+  }
+  // arrowhead at the tip
+  var tip = p[p.length - 1], prev = p[p.length - 2];
+  var dx = tip[0] - prev[0], dy = tip[1] - prev[1], L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  var T = px([tip[0] + dx * 0.18, tip[1] + dy * 0.18]), s = cell * 0.36;
+  g.beginPath();
+  g.moveTo(T[0] + dx * s, T[1] + dy * s);
+  g.lineTo(T[0] - dy * s * 0.95, T[1] + dx * s * 0.95);
+  g.lineTo(T[0] + dy * s * 0.95, T[1] - dx * s * 0.95);
+  g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = cell * 0.06; g.strokeStyle = shade(col, 0.45); g.stroke();
+}
+function drawBollard(c) {
+  var q = px(c), r = cell * 0.24;
+  g.beginPath(); g.arc(q[0], q[1] + cell * 0.05, r, 0, 7); g.fillStyle = "rgba(42,33,64,0.25)"; g.fill();
+  g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = "#4A3A4F"; g.fill();
+  g.beginPath(); g.arc(q[0] - r * 0.15, q[1] - r * 0.2, r * 0.62, 0, 7); g.fillStyle = "#6B5A70"; g.fill();
+}
+function drawPeg(c) {
+  var q = px(centre(c)), r = cell * 0.28;
+  g.beginPath(); g.arc(q[0], q[1] + cell * 0.06, r, 0, 7); g.fillStyle = "rgba(42,33,64,0.25)"; g.fill();
+  g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = "#A8643A"; g.fill();
+  g.beginPath(); g.arc(q[0] - r * 0.12, q[1] - r * 0.18, r * 0.66, 0, 7); g.fillStyle = "#C9844F"; g.fill();
+}
+function heart(x, y, s, full) {
+  g.save(); g.translate(x, y); g.scale(s / 20, s / 20);
+  g.beginPath(); g.moveTo(0, 6); g.bezierCurveTo(-14, -4, -8, -16, 0, -8); g.bezierCurveTo(8, -16, 14, -4, 0, 6); g.closePath();
+  g.fillStyle = full ? RED : "#E7E1EE"; g.fill(); g.restore();
+}
+function text(str, x, y, size, color, align, weight) {
+  g.font = (weight || 800) + " " + Math.round(size) + "px " + FONT; g.fillStyle = color; g.textAlign = align || "center"; g.textBaseline = "middle";
+  g.fillText(str, x, y);
+}
+function button(label, x, y, w, h, fill, color, pulse) {
+  var s = 1 + (pulse ? 0.04 * Math.sin(performance.now() / 180) : 0);
+  g.save(); g.translate(x, y); g.scale(s, s);
+  rr(-w / 2, -h / 2 + 5, w, h, h / 2); g.fillStyle = shade(fill, 0.35); g.fill();
+  rr(-w / 2, -h / 2, w, h, h / 2); g.fillStyle = fill; g.fill();
+  text(label, 0, 1, h * 0.42, color || "#fff");
+  g.restore();
+  return { x: x - w / 2, y: y - h / 2, w: w, h: h };
+}
+var ctaRect = null, retryRect = null;
+
+function draw(now) {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var sx = shake > 0 ? Math.sin(now / 18) * shake * 10 : 0;
+  // sky and sea
+  var sky = g.createLinearGradient(0, 0, 0, headerH); sky.addColorStop(0, "#6EC4FF"); sky.addColorStop(1, "#D6F0FF");
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#2B8FD6"; g.fillRect(0, headerH * 0.78, W, H);
+  // deck
+  g.save(); g.translate(sx, 0);
+  g.fillStyle = "#8C4B2A"; g.fillRect(0, headerH * 0.92, W, H);
+  var pad = cell * 0.35;
+  rr(ox - pad, oy - pad, boardW + pad * 2, boardH + pad * 2, cell * 0.3); g.fillStyle = "#EDBE82"; g.fill();
+  for (var x = 0; x < GW; x++) {                                             // planks
+    g.fillStyle = x % 2 ? "#E8B678" : "#EDBE82"; g.fillRect(ox + x * cell, oy - pad, cell, boardH + pad * 2);
+    g.fillStyle = "#D9A266"; g.fillRect(ox + x * cell, oy - pad, 1.2, boardH + pad * 2);
+  }
+  g.lineWidth = cell * 0.12; g.strokeStyle = "#C99A5E"; rr(ox - pad, oy - pad, boardW + pad * 2, boardH + pad * 2, cell * 0.3); g.stroke();
+  g.setLineDash([cell * 0.1, cell * 0.08]); g.lineWidth = cell * 0.05; g.strokeStyle = "#F6DDB0"; g.stroke(); g.setLineDash([]);
+  [[ox - pad, oy - pad], [ox + boardW + pad, oy - pad], [ox - pad, oy + boardH + pad], [ox + boardW + pad, oy + boardH + pad]].forEach(function (c) {
+    g.beginPath(); g.arc(c[0], c[1], cell * 0.16, 0, 7); g.fillStyle = GOLD; g.fill(); g.lineWidth = cell * 0.05; g.strokeStyle = "#B8862A"; g.stroke();
+  });
+  (LEVEL.pegs || []).forEach(drawPeg);
+  ropes.forEach(function (r) { drawBollard(r.pts[0]); });
+  order.forEach(function (i) { if (ropes[i].onDeck && !ropes[i].leaving) drawRope(ropes[i], now); });
+  ropes.forEach(function (r) { if (r.leaving) drawRope(r, now); });
+  sparks.forEach(function (s) { g.globalAlpha = Math.max(0, s.life); g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); });
+  g.globalAlpha = 1;
+  g.restore();
+
+  // header: level card and hearts
+  var cw = Math.min(W * 0.5, 260), ch = headerH * 0.62, cy = headerH * 0.46;
+  rr(W / 2 - cw / 2, cy - ch / 2 + 4, cw, ch, 14); g.fillStyle = "rgba(42,33,64,0.25)"; g.fill();
+  rr(W / 2 - cw / 2, cy - ch / 2, cw, ch, 14); g.fillStyle = "#fff"; g.fill();
+  text("LEVEL " + LEVEL.level, W / 2, cy - ch * 0.15, ch * 0.34, INK);
+  text(LEVEL.hard ? "HARD LEVEL" : "Seto Harbour", W / 2, cy + ch * 0.25, ch * 0.2, LEVEL.hard ? RED : "#6C6480");
+  var hs = Math.min(26, headerH * 0.2);
+  for (var k = 0; k < 3; k++) heart(W - 16 - hs * 0.8 - k * hs * 1.35, cy, hs, k < hearts);
+  // progress
+  var by = rowY - 8, bw = Math.min(rowW, 420);
+  var hinting = state === "play" && (!pulledOnce || idle > 5) && hintRope();
+  if (!hinting) text("ROPES FREED  " + freed + " / " + N, rowX, by, Math.max(13, Math.min(18, cell * 0.3)), "#fff");
+  rr(rowX - bw / 2, by + 16, bw, 10, 5); g.fillStyle = "rgba(255,255,255,0.35)"; g.fill();
+  rr(rowX - bw / 2, by + 16, Math.max(10, bw * freed / N), 10, 5); g.fillStyle = GOLD; g.fill();
+  // the small install button
+  if (state === "play") ctaRect = button("GET IT FREE", ctaX, ctaY, ctaW, ctaH, "#2DB37A", "#fff", false);
+
+  // hint: Kamo's words and a pointing hand on a free rope
+  if (state === "play" && (!pulledOnce || idle > 5)) {
+    var r = hintRope();
+    if (r) {
+      var mid = r.pts[Math.floor(r.pts.length / 2)], q = px(mid), bob = Math.sin(now / 220) * cell * 0.15;
+      g.save(); g.translate(q[0] + cell * 0.25, q[1] + cell * 0.3 + bob);
+      g.beginPath(); g.arc(0, 0, cell * 0.32, 0, 7); g.fillStyle = "rgba(255,255,255,0.9)"; g.fill();
+      g.lineWidth = cell * 0.08; g.strokeStyle = INK; g.stroke();
+      g.beginPath(); g.arc(0, 0, cell * 0.5 + Math.abs(bob) * 2, 0, 7); g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 3; g.stroke();
+      g.restore();
+      var tw = rowW, th = 40, ty = rowY - 8;
+      var msg = pulledOnce ? "Try a rope that's on top!" : "Tap a rope on top to pull it out";
+      var fs = 18; g.font = "800 " + fs + "px " + FONT;
+      while (fs > 11 && g.measureText(msg).width > tw - 24) { fs--; g.font = "800 " + fs + "px " + FONT; }
+      rr(rowX - tw / 2, ty - th / 2, tw, th, th / 2); g.fillStyle = "rgba(42,33,64,0.82)"; g.fill();
+      text(msg, rowX, ty + 1, fs, "#fff");
+    }
+  }
+  if (state === "won" || state === "lost") endCard(now);
+}
+
+function endCard(now) {
+  var k = Math.min(1, (now - endT) / 400);
+  g.fillStyle = "rgba(42,33,64," + (0.72 * k).toFixed(2) + ")"; g.fillRect(0, 0, W, H);
+  g.globalAlpha = k;
+  var cw = Math.min(W * 0.88, 420, H * 0.8), ch = Math.min(H * 0.9, 600, cw * 1.45), cx = W / 2, cy = H / 2;
+  rr(cx - cw / 2, cy - ch / 2 + 8, cw, ch, 26); g.fillStyle = "rgba(0,0,0,0.25)"; g.fill();
+  rr(cx - cw / 2, cy - ch / 2, cw, ch, 26); g.fillStyle = "#FFF8EC"; g.fill();
+  var y = cy - ch / 2 + ch * 0.1;
+  text(state === "won" ? "Deck clear!" : "Out of hearts!", cx, y, ch * 0.07, state === "won" ? "#2DB37A" : RED); y += ch * 0.09;
+  if (LOGO.complete && LOGO.naturalWidth) {
+    var lh = ch * 0.34, lw = lh * LOGO.naturalWidth / LOGO.naturalHeight;
+    if (lw > cw * 0.86) { lw = cw * 0.86; lh = lw * LOGO.naturalHeight / LOGO.naturalWidth; }
+    g.drawImage(LOGO, cx - lw / 2, y, lw, lh); y += lh + ch * 0.03;
+  }
+  text("200 harbour puzzles", cx, y, ch * 0.05, INK); y += ch * 0.065;
+  text("21 real knots to tie", cx, y, ch * 0.05, INK); y += ch * 0.065;
+  text("No timers. Play at your pace.", cx, y, ch * 0.038, "#6C6480", "center", 700);
+  var bottom = cy + ch / 2, lost = state === "lost";
+  var by2 = bottom - ch * (lost ? 0.17 : 0.1);
+  ctaRect = button("PLAY FREE", cx, by2, cw * 0.72, ch * 0.11, "#2DB37A", "#fff", true);
+  retryRect = lost ? { x: cx - cw * 0.3, y: bottom - ch * 0.09, w: cw * 0.6, h: ch * 0.075 } : null;
+  if (retryRect) text("Try again", cx, bottom - ch * 0.052, ch * 0.042, BLUE);
+  g.globalAlpha = 1;
+}
+
+// ---------- play ----------
+function nearest(x, y) {
+  var best = null, bestD = 0.48, gx = (x - ox) / cell, gy = (y - oy) / cell;
+  for (var k = order.length - 1; k >= 0; k--) {                              // topmost first
+    var r = ropes[order[k]];
+    if (!r.onDeck || r.leaving) continue;
+    for (var j = 1; j < r.pts.length; j++) {
+      var a = r.pts[j - 1], b = r.pts[j], dx = b[0] - a[0], dy = b[1] - a[1];
+      var t = Math.max(0, Math.min(1, ((gx - a[0]) * dx + (gy - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      var d = Math.hypot(gx - a[0] - dx * t, gy - a[1] - dy * t);
+      if (d < bestD - 0.12) { bestD = d; best = r; }
+    }
+  }
+  return best;
+}
+function burst(p, color, n) {
+  var q = px(p);
+  for (var k = 0; k < n; k++) {
+    var a = Math.random() * 6.28, v = (0.4 + Math.random()) * cell * 0.09;
+    sparks.push({ x: q[0], y: q[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v - cell * 0.03, r: cell * (0.05 + Math.random() * 0.07), life: 1, c: color });
+  }
+}
+function tap(x, y) {
+  idle = 0;
+  if (state !== "play") {
+    if (retryRect && x > retryRect.x && x < retryRect.x + retryRect.w && y > retryRect.y && y < retryRect.y + retryRect.h) return restart();
+    return install();
+  }
+  if (ctaRect && x > ctaRect.x && x < ctaRect.x + ctaRect.w && y > ctaRect.y && y < ctaRect.y + ctaRect.h) return install();
+  var r = nearest(x, y);
+  if (!r) return;
+  if (free(r)) {
+    r.leaving = true; r.onDeck = false; r.s = 0; pulledOnce = true;   // off the deck at once, as in the game
+    burst(r.pts[r.pts.length - 1], ROPE[r.color % ROPE.length], 10);
+  } else {
+    r.wiggle = 0.01; r.wiggleT = 0;
+    var q = ropes[r.blockers.filter(function (b) { return ropes[b].onDeck; })[0]];
+    if (q) q.flash = 1;
+    hearts--; shake = 1;
+    if (hearts <= 0) setTimeout(function () { state = "lost"; endT = performance.now(); }, 500);
+  }
+}
+function restart() {
+  ropes.forEach(function (r) { r.onDeck = true; r.leaving = false; r.s = 0; r.wiggle = 0; r.flash = 0; });
+  hearts = 3; freed = 0; state = "play"; tries++; idle = 0;
+}
+function install() {
+  try {
+    if (window.ExitApi && window.ExitApi.exit) return window.ExitApi.exit();
+    if (window.mraid && window.mraid.open) return window.mraid.open(STORE_URL);
+  } catch (e) { }
+  window.open(STORE_URL, "_blank");
+}
+cv.addEventListener("pointerdown", function (e) { e.preventDefault(); tap(e.clientX, e.clientY); });
+
+var last = performance.now();
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  idle += dt; shake = Math.max(0, shake - dt * 3);
+  ropes.forEach(function (r) {
+    if (r.leaving) {
+      r.s += dt * (6 + r.s * 3);                                             // pulls out, speeding up
+      if (r.s > r.extLen - r.len) { r.leaving = false; freed++;
+        if (freed === N) { state = "won"; endT = now; for (var k = 0; k < 4; k++) burst([GW / 2, GH / 2], ROPE[k], 14); } }
+    }
+    if (r.wiggle > 0) { r.wiggleT += dt; r.wiggle = Math.max(0, Math.sin(Math.min(1, r.wiggleT / 0.35) * Math.PI) * 0.3); if (r.wiggleT > 0.35) r.wiggle = 0; }
+    r.flash = Math.max(0, r.flash - dt * 1.6);
+  });
+  sparks.forEach(function (s) { s.x += s.vx; s.y += s.vy; s.vy += cell * 0.004; s.life -= dt * 1.4; });
+  sparks = sparks.filter(function (s) { return s.life > 0; });
+  draw(now);
+  requestAnimationFrame(frame);
+}
+
+function start() {
+  resize();
+  var go = function () { requestAnimationFrame(frame); };
+  if (document.fonts && document.fonts.load) document.fonts.load("800 20px KL").then(go, go); else go();
+}
+// Test pages (Tools/promo/test_playable.py) define window.__KL_TEST before this script to drive taps; ads never do.
+if (window.__KL_TEST) window.__KL_TEST({ tap: tap, ropes: ropes, px: px, free: free, state: function () { return state; } });
+// MRAID: start once the ad container is ready and on screen.
+if (window.mraid) {
+  var ready = function () {
+    if (!mraid.isViewable || mraid.isViewable()) start();
+    else mraid.addEventListener("viewableChange", function v(on) { if (on) { mraid.removeEventListener("viewableChange", v); start(); } });
+  };
+  if (mraid.getState() === "loading") mraid.addEventListener("ready", ready); else ready();
+} else start();
+})();
+</script>
+</body>
+</html>

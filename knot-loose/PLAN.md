@@ -50,7 +50,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Backwards generator: solvable by construction, with readability rules.
 - ✅ Solver: a greedy check for the core rules, and the number of free ropes at each step for the difficulty rating.
 - ✅ EditMode tests for the rules, the generator and the solver.
-- 🔄 Casual-player win-rate rating and difficulty bands: levels 1–40 land near their targets; levels 50+ still swing widely and need tuning.
+- ✅ Casual-player win-rate rating and difficulty bands. Levels 26–200 tuned on 27 Nov. On 28 Nov the Hard levels were aimed tighter (within 0.05 of their target from link levels on; at 0.10 six of them, 65/110/125/145/155/175, landed 0.08–0.12 too hard). Hard levels 30–200 were re-baked; over 3,000 plays they are now 0.027 off on average, none more than 0.07 (before: 0.044, worst 0.12).
 - ✅ Levels 1–40 baked to JSON (**KnotLoose > Bake Levels**). Every level 1–200 builds and can be cleared.
 
 ### M2. Board on screen (Direction A)
@@ -74,7 +74,7 @@ Dockside's release builds must not be affected while its iOS version is in revie
 ### M4. Prototype A test
 - ✅ Play Console app: 0.3.0 (3) uploaded to testing (28 Nov; 0.2.0 (2) before it). ⬜ 🙋 Open testing, so it has an early-access store page. ✅ Store listing draft (`store/`): title, short and full descriptions (launch and early access), feature graphic, 6 captioned phone screenshots.
 - ✅ 11 ad creatives from the build (`store/ads/`, `Tools/promo/rec.py` + `make_ads.py`, adapted from Dockside): 6 hooks (top rope, fail, bowline, learn, hard, satisfying) in 9:16 and 1:1, plus a 16:9 listing video. The test plan is in `store/README.md`.
-- ⬜ A playable ad (an HTML5 level), if the video CTRs come in close to the bar.
+- ✅ Playable ad (28 Nov): level 15 (Seto Harbour's Hard level) as one HTML file (`store/ads/playable/`, ~100 KB): the real level and rules (each rope's blockers come from the game's own `Board.CanPull`, checked on 20,000 random decks), hint, hearts, the out-of-hearts and deck-clear cards. One MRAID build (ironSource, Unity Ads and the other LevelPlay networks) and one Google Ads zip. Built by `Tools/promo/make_playable.py` from `Tools/levels` (adexport); `Tools/promo/test_playable.py` plays it in headless Edge on a phone, in landscape and on a tablet. ⬜ Test in each network's preview tool before the campaign.
 - ⬜ 🙋 US CPI/CTR campaign (about US$500) and a low-cost-market retention campaign (US$500–1,500).
 - ⬜ Go / no-go on the Prototype A pass bar.
 
@@ -136,8 +136,14 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - Store listings, screenshots, privacy and data safety (27 Nov):
   - ✅ Screenshots for every device family after the UI pass: 8 each for phone (1080 x 1920), tablets (1920 x 1200), Chromebook (1920 x 1080, captioned) and Android TV (1920 x 1080, plain), plus the TV banner at 1280 x 720. `Tools/promo/store_shots.py` captures them in the Editor and adds the captions; rerun it after UI changes.
   - ✅ Listing text: 21 knots (not 24) until the last three are drawn; achievements added.
-  - ✅ Knot Loose's own privacy policy (`store/privacy-policy.html`; Dockside's names Dockside throughout). ⬜ 🙋 Publish it (next to Dockside's) and enter its address in Play Console.
+  - ✅ Knot Loose's own privacy policy (`store/privacy-policy.html`; Dockside's names Dockside throughout), live at https://games.eqbsolutions.com/knot-loose/privacy-policy/ (28 Nov), and linked in the game: Settings and the privacy consent card (on TV the address is shown as text). ⬜ 🙋 Enter the address in Play Console (App content > Privacy policy).
   - ✅ Data safety answers in `store/README.md`. ⬜ 🙋 Enter them in Play Console with the listing, screenshots and the App content forms.
+- ✅ Economy check before soft launch (28 Nov): 3,000 simulated players of each kind through the 200 levels, using the game's casual-player model, which is weaker than a real player:
+  - A player who never spends holds about 1,900 coins by level 50 and 6,800 by level 200. That is enough to buy every rope style and outfit for coins (about 4,800 in all), so the shop is the coin sink for savers.
+  - A player who buys the 120-coin second chance after each loss stays at about 100–350 coins all game. They are short of 120 on about 40 Hard-level losses, which is where a rewarded video or a purchase comes in.
+  - A player who takes the video second chance watches about one rewarded video every 1.5 levels.
+  - Hard levels now pay 30 coins instead of 20, as in Dockside: the GDD's values mirror Dockside, but the bonus had been left out.
+  - The prices (Peek 40, Mend 60, Snip 90, second chance 120) stay until real data comes in.
 - ⬜ Soft launch in the Philippines, Canada and Australia; tune the economy from the data.
 
 ### M9. Shared package
