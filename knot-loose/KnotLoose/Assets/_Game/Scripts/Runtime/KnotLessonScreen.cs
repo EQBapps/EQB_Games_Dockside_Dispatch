@@ -58,6 +58,10 @@ namespace KnotLoose
             var head = Ui.InkPanel("Header", safe, Art.Panel);
             _header = Ui.RootOf(head);
             var name = Ui.Text("Name", head.transform, info.Name.ToUpperInvariant(), 60, Art.Red);
+            // One line always: long names ("Round turn and two half hitches") get a smaller size rather than wrapping.
+            name.resizeTextForBestFit = false;
+            name.fontSize = Mathf.Clamp((int)(860f / (info.Name.Length * 0.64f)), 34, 60);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
             var sub = Ui.Text("Sub", head.transform, $"{info.Japanese}  ·  {info.Use}" + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
             Ui.Place((RectTransform)sub.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(900, 80));

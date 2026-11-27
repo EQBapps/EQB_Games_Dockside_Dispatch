@@ -39,14 +39,16 @@ namespace KnotLoose.Core
             LevelData best = null;
             double bestScore = double.MaxValue;
             // Some knots can't be undone in so few pieces (every cut leaves a circle of ropes each lying on the next):
-            // then one more piece at a time.
+            // then one more piece at a time. Knots whose crossings sit cell to cell may still have no cut at all: then a
+            // second search that may leave crossings out (gaps over crossing cells).
+            for (int pass = 0; pass < 2 && best == null; pass++)
             for (int pieces = Pieces(level); pieces <= 8 && best == null; pieces++)
             {
             int decoys = Math.Max(0, p.Ropes - pieces);
             int found = 0;
             for (int trial = 0; trial < 3000 && found < candidates; trial++)
             {
-                var knot = Cut(def, pieces, shift, p.Width, p.Height, rng);
+                var knot = Cut(def, pieces, shift, p.Width, p.Height, rng, pass == 1);
                 if (knot == null || knot.Validate() != null || !Solver.Solve(knot).Solvable) continue;
 
                 var gp = new GenParams
@@ -72,7 +74,10 @@ namespace KnotLoose.Core
         }
 
         /// <summary>One random cut of the knot into <paramref name="pieces"/> ropes, or null if this try broke a rule.</summary>
-        public static LevelData Cut(KnotDef def, int pieces, Pt shift, int width, int height, Random rng)
+        /// <param name="mixDrops">May leave crossings out: a gap over crossing cells where no ordinary cut fixes a problem,
+        /// and now and then where one would (the ordinary cut may leave no room for the gap a later problem needs). For
+        /// knots no ordinary cuts can undo.</param>
+        public static LevelData Cut(KnotDef def, int pieces, Pt shift, int width, int height, Random rng, bool mixDrops = false)
         {
             int strands = def.Strands.Count;
             if (pieces < strands) pieces = strands;
@@ -87,29 +92,56 @@ namespace KnotLoose.Core
                 crossingIdx[x.LaterStrand].Add(x.LaterIndex);
             }
 
-            // Candidate cuts: (strand, index, gap). Without a gap the cut falls between cells index-1 and index; with a
-            // gap, cell index is left out. Cells next to a cut become rope ends, so none of them may be a crossing.
-            var options = new List<(int s, int i, bool gap)>();
+            // Candidate cuts: (strand, index, gap). Without a gap (0) the cut falls between cells index-1 and index; with a
+            // gap, that many cells from index on are left out. Cells next to a cut become rope ends, so none of them may be
+            // a crossing.
+            var options = new List<(int s, int i, int gap)>();
             for (int s = 0; s < strands; s++)
             {
                 int n = def.Strands[s].Cells.Count;
                 for (int i = 2; i < n - 1; i++)
                 {
-                    if (!crossingIdx[s].Contains(i - 1) && !crossingIdx[s].Contains(i)) options.Add((s, i, false));
+                    if (!crossingIdx[s].Contains(i - 1) && !crossingIdx[s].Contains(i)) options.Add((s, i, 0));
                     if (i < n - 2 && !crossingIdx[s].Contains(i - 1) && !crossingIdx[s].Contains(i) && !crossingIdx[s].Contains(i + 1))
-                        options.Add((s, i, true));
+                        options.Add((s, i, 1));
+                }
+            }
+
+            // Last-resort cuts for knots whose crossings sit cell to cell (a doubled knot, the double sheet bend): a gap
+            // over a whole run of crossing cells. Those crossings leave the board (the other ropes just run through the
+            // gap), the rest of the knot stays. Only used where no ordinary cut can fix a problem.
+            var dropOptions = new List<(int s, int i, int gap)>();
+            for (int s = 0; s < strands; s++)
+            {
+                int n = def.Strands[s].Cells.Count;
+                for (int i = 2; i < n - 2; i++)
+                {
+                    if (!crossingIdx[s].Contains(i) || crossingIdx[s].Contains(i - 1)) continue;
+                    int j = i;
+                    while (j + 1 < n && crossingIdx[s].Contains(j + 1)) j++;
+                    if (j <= n - 3 && j - i < 4) dropOptions.Add((s, i, j - i + 1));
                 }
             }
 
             // 1. Cuts that must be made: a piece can't cross itself, and the pieces' "lies on top of" order can't go
             //    round in a circle. Each round finds one such problem and cuts one of the pieces involved, between the
             //    two crossings that cause it.
-            var chosen = new List<(int s, int i, bool gap)>();
-            bool Fits((int s, int i, bool gap) o) => !chosen.Any(c => c.s == o.s && Math.Abs(c.i - o.i) < 4);
-            bool CutBetween(int s, int lo, int hi)
+            var chosen = new List<(int s, int i, int gap)>();
+            // At least 3 cells between any two cuts (the stretch a cut or gap starts at counts as one).
+            bool Fits((int s, int i, int gap) o) => !chosen.Any(c => c.s == o.s
+                && (o.i < c.i ? c.i - (o.i + Math.Max(1, o.gap)) : o.i - (c.i + Math.Max(1, c.gap))) < 3);
+            (int s, int i, int gap) GapBetween(int s, int lo, int hi) =>
+                dropOptions.Where(o => o.s == s && o.i <= hi && o.i + o.gap - 1 >= lo && Fits(o)).OrderBy(_ => rng.Next()).FirstOrDefault();
+            bool CutBetween(int s, int lo, int hi, bool drop)
             {
-                var pick = options.Where(o => o.s == s && o.i > lo && o.i <= hi && (!o.gap || o.i < hi) && Fits(o))
-                                  .OrderBy(_ => rng.Next()).FirstOrDefault();
+                var pick = drop ? GapBetween(s, lo, hi)
+                    : options.Where(o => o.s == s && o.i > lo && o.i <= hi && (o.gap == 0 || o.i < hi) && Fits(o))
+                             .OrderBy(_ => rng.Next()).FirstOrDefault();
+                if (!drop && pick.i != 0 && mixDrops && rng.Next(3) == 0)
+                {
+                    var gap = GapBetween(s, lo, hi);
+                    if (gap.i != 0) pick = gap;
+                }
                 if (pick.i == 0) return false;
                 chosen.Add(pick);
                 return true;
@@ -120,8 +152,13 @@ namespace KnotLoose.Core
                 var problem = FindProblem(def, Owners(def, strands, chosen));
                 if (problem == null) break;
                 bool cut = false;
+                // (Enumerated lazily, as the levels were baked: a list would draw the random numbers in another order.)
                 foreach (var (s, lo, hi) in problem.OrderBy(_ => rng.Next()))
-                    if (CutBetween(s, lo, hi)) { cut = true; break; }
+                    if (CutBetween(s, lo, hi, false)) { cut = true; break; }
+                // No ordinary cut fixes it: a gap over crossing cells.
+                if (!cut && mixDrops)
+                    foreach (var (s, lo, hi) in problem.OrderBy(_ => rng.Next()))
+                        if (CutBetween(s, lo, hi, true)) { cut = true; break; }
                 if (!cut) return null;
             }
 
@@ -140,7 +177,7 @@ namespace KnotLoose.Core
                 var cuts = chosen.Where(c => c.s == s).OrderBy(c => c.i).ToList();
                 var cells = def.Strands[s].Cells;
                 int start = 0;
-                foreach (var cut in cuts.Concat(new[] { (s, cells.Count, false) }))
+                foreach (var cut in cuts.Concat(new[] { (s, cells.Count, 0) }))
                 {
                     int end = cut.Item2;   // exclusive
                     var piece = new List<Pt>();
@@ -151,7 +188,7 @@ namespace KnotLoose.Core
                     }
                     if (piece.Count < 3 || piece.Distinct().Count() != piece.Count) return null;   // too short, or crosses itself
                     ropes.Add(piece);
-                    start = cut.Item3 ? end + 1 : end;
+                    start = end + cut.Item3;
                 }
             }
 
@@ -164,7 +201,8 @@ namespace KnotLoose.Core
             foreach (var x in def.Crossings)
             {
                 if (x.WithObject) continue;
-                int a = owner[(x.FirstStrand, x.FirstIndex)], b = owner[(x.LaterStrand, x.LaterIndex)];
+                // A crossing dropped by a gap on its cell.
+                if (!owner.TryGetValue((x.FirstStrand, x.FirstIndex), out int a) || !owner.TryGetValue((x.LaterStrand, x.LaterIndex), out int b)) continue;
                 var cell = x.Cell + shift;
                 level.crossings.Add(new CrossingSpec { x = cell.X, y = cell.Y, top = x.LaterOver ? b : a, under = x.LaterOver ? a : b });
             }
@@ -172,7 +210,7 @@ namespace KnotLoose.Core
         }
 
         /// <summary>Which piece each strand cell falls in, for a set of cuts (a gap cell belongs to no piece).</summary>
-        private static Dictionary<(int s, int i), int> Owners(KnotDef def, int strands, List<(int s, int i, bool gap)> cuts)
+        private static Dictionary<(int s, int i), int> Owners(KnotDef def, int strands, List<(int s, int i, int gap)> cuts)
         {
             var own = new Dictionary<(int s, int i), int>();
             int piece = 0;
@@ -183,7 +221,7 @@ namespace KnotLoose.Core
                 foreach (var c in cuts)
                 {
                     if (c.s != s) continue;
-                    if (c.gap) { gaps.Add(c.i); starts.Add(c.i + 1); }
+                    if (c.gap > 0) { for (int g = 0; g < c.gap; g++) gaps.Add(c.i + g); starts.Add(c.i + c.gap); }
                     else starts.Add(c.i);
                 }
                 int n = def.Strands[s].Cells.Count;
@@ -206,7 +244,8 @@ namespace KnotLoose.Core
         {
             // A piece through the same cell twice.
             foreach (var x in def.Crossings)
-                if (!x.WithObject && x.FirstStrand == x.LaterStrand && own[(x.FirstStrand, x.FirstIndex)] == own[(x.LaterStrand, x.LaterIndex)])
+                if (!x.WithObject && x.FirstStrand == x.LaterStrand && own.TryGetValue((x.FirstStrand, x.FirstIndex), out int fa)
+                    && own.TryGetValue((x.LaterStrand, x.LaterIndex), out int fb) && fa == fb)
                     return new List<(int, int, int)> { (x.FirstStrand, x.FirstIndex, x.LaterIndex) };
 
             // "Lies on top of" edges between pieces, each with the crossing that makes it.
@@ -214,7 +253,7 @@ namespace KnotLoose.Core
             foreach (var x in def.Crossings)
             {
                 if (x.WithObject) continue;
-                int a = own[(x.FirstStrand, x.FirstIndex)], b = own[(x.LaterStrand, x.LaterIndex)];
+                if (!own.TryGetValue((x.FirstStrand, x.FirstIndex), out int a) || !own.TryGetValue((x.LaterStrand, x.LaterIndex), out int b)) continue;
                 int top = x.LaterOver ? b : a, under = x.LaterOver ? a : b;
                 if (!edges.TryGetValue(top, out var list)) edges[top] = list = new List<(int, KnotCrossing)>();
                 list.Add((under, x));

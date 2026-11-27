@@ -47,6 +47,15 @@ namespace KnotLoose
             }
         }
 
+        /// <summary>A rope along a drawn curve (a knot lesson's smooth drawing), as given: no rounding, no exit lane.</summary>
+        public RopePath(List<Vector2> points)
+        {
+            Resample(points, Points, Arc);
+            Length = Arc[Arc.Count - 1];
+            int n = Points.Count;
+            TipDir = n > 1 ? (Points[n - 1] - Points[n - 2]).normalized : Vector2.right;
+        }
+
         private static List<Vector2> Chaikin(List<Vector2> p)
         {
             if (p.Count < 3) return p;

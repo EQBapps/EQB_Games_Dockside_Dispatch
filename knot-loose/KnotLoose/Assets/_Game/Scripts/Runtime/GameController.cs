@@ -376,12 +376,14 @@ namespace KnotLoose
         private void OpenLesson(KnotDef def)
         {
             CardView.Current?.Close();
+            CloseKnotScreen();
             EnterKnotMode();
             _knotScreen = KnotLessonScreen.Open(_cam, def, () => OpenTieIt(def), () => StartLevel(_levelNumber + 1));
         }
 
         private void OpenTieIt(KnotDef def)
         {
+            CloseKnotScreen();
             EnterKnotMode();
             _knotScreen = TieItScreen.Open(_cam, def, TieItScreen.Mode.Guided, _ => StartLevel(_levelNumber + 1));
         }

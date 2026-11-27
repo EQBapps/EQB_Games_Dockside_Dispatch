@@ -98,15 +98,15 @@ namespace KnotLoose
             }
 
             // At each crossing, the stretch on top is drawn again over the one beneath.
-            foreach (var x in def.Crossings)
+            for (int k = 0; k < def.Crossings.Count; k++)
             {
-                bool overIsLater = x.LaterOver;
-                int overS = overIsLater ? x.LaterStrand : x.FirstStrand;
-                int overI = overIsLater ? x.LaterIndex : x.FirstIndex;
+                var x = def.Crossings[k];
+                var (firstArc, laterArc, at) = G.Cross[k];
+                int overS = x.LaterOver ? x.LaterStrand : x.FirstStrand;
                 // Only once both stretches are down (the working rope may not have reached it yet).
-                if (x.LaterStrand == w && G.ArcOf(w, x.LaterIndex) > laid - 0.05f) continue;
-                if (overS < 0) { ObjectPatch(RopePath.Centre(x.Cell)); continue; }
-                float arc = G.ArcOf(overS, overI);
+                if (x.LaterStrand == w && laterArc > laid - 0.05f) continue;
+                if (overS < 0) { ObjectPatch(at); continue; }
+                float arc = x.LaterOver ? laterArc : firstArc;
                 float to = overS == w ? Mathf.Min(arc + PatchHalf, laid) : arc + PatchHalf;
                 DrawRope(overS, arc - PatchHalf, to, false);
             }
@@ -160,7 +160,7 @@ namespace KnotLoose
             var def = G.Def;
             if (def.Object == KnotObject.Rail)
             {
-                var (a, b) = G.ObjectEnds(1.4f);
+                var (a, b) = G.ObjectEnds(KnotGeometry.RailOverhang);
                 Bar(a, b, 0.62f, Art.Rail, Art.Hex("A9653D"), true);
             }
             else if (def.Object == KnotObject.Cleat)

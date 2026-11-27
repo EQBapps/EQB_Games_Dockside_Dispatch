@@ -59,6 +59,15 @@ namespace KnotLoose.Core
         public List<KnotStep> Steps = new List<KnotStep>();
         /// <summary>Every crossing, in the order the rope is laid.</summary>
         public List<KnotCrossing> Crossings = new List<KnotCrossing>();
+        /// <summary>The lesson drawing: smooth curves for the lesson and Tie-it (null: the grid version is used, rounded).</summary>
+        public KnotCurves Curves;
+
+        /// <summary>Adds the lesson drawing (see <see cref="KnotCurves.Parse"/>). <see cref="Validate"/> checks it matches.</summary>
+        public KnotDef Draw(string objectLine, params string[] strands)
+        {
+            Curves = KnotCurves.Parse(objectLine, strands);
+            return this;
+        }
 
         public int WorkingStrand => Strands.Count - 1;
         public KnotStrand Working => Strands[Strands.Count - 1];
@@ -177,7 +186,7 @@ namespace KnotLoose.Core
                 prev = st.End;
             }
             if (TieFrom < 1) return "Tie-it must start with some standing part laid";
-            return null;
+            return Curves?.Check(this);
         }
 
         /// <summary>True: the stretch runs straight across (left-right) at this cell; false: up-down; null: it turns or ends here.</summary>
