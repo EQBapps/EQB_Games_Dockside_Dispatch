@@ -63,6 +63,22 @@ namespace KnotLoose
             return t;
         }
 
+        /// <summary>A reward line: the coin, "+30" in gold, and a caption after it ("coins · 230 in all").</summary>
+        public void AddReward(int amount, string caption)
+        {
+            var row = UiFactory.Rect("Reward", _content, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(_content.rect.width - 60, 70));
+            string sub = ColorUtility.ToHtmlStringRGB(Art.SubText);
+            var t = Ui.Text("Text", row, $"+{amount}  <size=70%><color=#{sub}>{caption}</color></size>", TypeScale.Heading, Art.Ink);
+            t.enableAutoSizing = false;
+            t.ForceMeshUpdate();
+            // The coin sits just left of the centred text; the text shifts right by half the coin so the pair is centred.
+            Ui.Icon("icon_coin", row, Art.Gold, 56, new Vector2(-t.preferredWidth * 0.5f - 6, 2));
+            ((RectTransform)t.transform).offsetMin = new Vector2(30, 0);
+            ((RectTransform)t.transform).offsetMax = new Vector2(30, 0);
+            _y += 70 + 16;
+            Grow();
+        }
+
         public void AddStars(int stars)
         {
             var row = UiFactory.Rect("Stars", _content, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(420, 130));
@@ -83,12 +99,17 @@ namespace KnotLoose
             Ui.Place(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -_y), new Vector2(Mathf.Min(560, _content.rect.width - 80), 120));
             var fill = rt.Find("Fill");
             bool light = color == Art.Panel;
-            var text = Ui.Text("Label", fill, label, 44, light ? Art.Ink : Color.white);
+            // One line always: a long label ("+2 hearts · Watch a video") steps down to body size rather than wrapping.
+            var text = Ui.Text("Label", fill, label, TypeScale.Heading, light ? Art.Ink : Color.white);
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.fontSizeMin = TypeScale.Caption;
+            ((RectTransform)text.transform).offsetMax = new Vector2(-24, 0);
             if (icon != null)
             {
                 Ui.Icon(icon, fill, light ? Art.Ink : Color.white, 56, new Vector2(-rt.sizeDelta.x * 0.5f + 60, 0));
-                ((RectTransform)text.transform).offsetMin = new Vector2(70, 0);
+                ((RectTransform)text.transform).offsetMin = new Vector2(96, 0);
             }
+            else ((RectTransform)text.transform).offsetMin = new Vector2(24, 0);
             _y += 120 + 30;
             _buttons.Add(b);
             Grow();

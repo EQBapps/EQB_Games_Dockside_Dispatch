@@ -121,12 +121,14 @@ namespace KnotLoose
                 _learned[i] = learned;
                 foreach (var part in new[] { "Shadow", "Border", "Fill" })
                     tile.Find(part).GetComponent<Image>().color = Color.clear;
-                var name = Ui.Text("Name", fill, info.Name, 34, learned ? Art.Ink : Art.SubText);
+                var name = Ui.Text("Name", fill, info.Name, TypeScale.Body, learned ? Art.Ink : Art.SubText);
+                name.textWrappingMode = TextWrappingModes.NoWrap;
+                name.fontSizeMin = TypeScale.Overline;
                 Place(name, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 58), new Vector2(-14, 104));
                 int level = KnotLevel(knot);
                 string line = learned ? (mastered ? $"{info.Japanese}  ·  best {SaveData.KnotBestTime(knot)} s" : info.Japanese)
                     : def == null ? "In a later update" : level > 0 ? $"Untie it on level {level}" : info.Japanese;
-                var sub = Ui.Text("Sub", fill, line, 26, Art.SubText);
+                var sub = Ui.Text("Sub", fill, line, TypeScale.Overline, Art.SubText, TextAnchor.MiddleCenter, false);
                 Place(sub, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 14), new Vector2(-14, 58));
                 var area = UiFactory.Rect("Diagram", fill, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 area.offsetMin = new Vector2(14, 108); area.offsetMax = new Vector2(-14, -14);
@@ -150,7 +152,15 @@ namespace KnotLoose
                 }
                 else
                 {
-                    var q = Ui.Text("Locked", area, def == null ? "…" : "?", 120, Art.WithAlpha(Art.SubText, 0.6f));
+                    // A quiet "not yet": a ringed disc with a question mark, the name and how to unlock it below.
+                    var ring = UiFactory.Rect("Locked", area, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -6), new Vector2(116, 116));
+                    var ri = ring.gameObject.AddComponent<Image>();
+                    ri.sprite = UiFactory.Disc; ri.color = Art.WithAlpha(Art.SubText, 0.35f); ri.raycastTarget = false;
+                    var inner = UiFactory.Rect("Fill", ring, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                    UiFactory.Stretch(inner, 7);
+                    var ii = inner.gameObject.AddComponent<Image>();
+                    ii.sprite = UiFactory.Disc; ii.color = Art.WithAlpha(Color.white, 0.55f); ii.raycastTarget = false;
+                    var q = Ui.Text("Mark", inner, def == null ? "…" : "?", TypeScale.Title, Art.WithAlpha(Art.SubText, 0.8f));
                     UiFactory.Stretch((RectTransform)q.transform);
                 }
             }

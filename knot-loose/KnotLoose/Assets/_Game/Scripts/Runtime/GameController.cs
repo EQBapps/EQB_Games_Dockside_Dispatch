@@ -379,13 +379,13 @@ namespace KnotLoose
 
             var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
             card.AddStars(stars);
-            card.AddText($"+{coins} coins   ·   {SaveData.Coins} in all", 36, Art.SubText);
+            card.AddReward(coins, $"coins · {SaveData.Coins:N0} in all");
             var knotDef = _level.knot >= 0 ? KnotLibrary.Get(_level.knot) : null;
             if (_level.knot >= 0)
             {
                 var knot = KnotCatalog.Get(_level.knot);
                 string more = knotDef != null ? "Now learn to tie it!" : "Its lesson arrives in a later build.";
-                card.AddText($"You untied the {knot.Name} ({knot.Japanese}). {more}", 30, Art.SubText, 90);
+                card.AddText($"You untied the <color=#{ColorUtility.ToHtmlStringRGB(Art.Red)}>{knot.Name}</color> ({knot.Japanese}). {more}", TypeScale.Body, Art.Ink, 100);
             }
             // No interstitial ever follows a knot level's lesson (GDD: ads), so both ways on go straight to the next level.
             if (knotDef != null) card.AddButton("Learn the knot", Art.Red, () => OpenLesson(knotDef), "icon_play");

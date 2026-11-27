@@ -1,6 +1,7 @@
 using System;
 using KnotLoose.Core;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -169,8 +170,13 @@ namespace KnotLoose
             di.sprite = UiFactory.Disc; di.color = lit ? Color.white : Art.Track; di.raycastTarget = false;
             Ui.Icon(icon, disc, lit ? Art.Blue : Art.Ink, 50);
             var h = Ui.Text("Label", fill, heading, TypeScale.Heading, lit ? Color.white : Art.Ink, TextAnchor.LowerLeft);
+            h.textWrappingMode = TextWrappingModes.NoWrap;
+            h.fontSizeMin = TypeScale.Body - 3;
             Stretch(h, new Vector2(0, 0.46f), new Vector2(1, 1), new Vector2(126, 0), new Vector2(-16, -12));
             var c = Ui.Text("Sub", fill, caption, TypeScale.Caption, lit ? Color.white : Art.SubText, TextAnchor.UpperLeft, false);
+            c.textWrappingMode = TextWrappingModes.NoWrap;
+            c.fontSizeMin = TypeScale.Overline - 4;
+            c.overflowMode = TextOverflowModes.Ellipsis;
             Stretch(c, new Vector2(0, 0), new Vector2(1, 0.46f), new Vector2(126, 12), new Vector2(-16, -4));
         }
 
@@ -213,7 +219,7 @@ namespace KnotLoose
             }
             else
             {
-                float colW = Mathf.Clamp(W * 0.42f, 640, 860);
+                float colW = Mathf.Clamp(W * 0.44f, 720, 880);   // wide enough for the tiles on 4:3 tablets
                 float x = W - m - colW;
                 Ui.Place(_port, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -(m + 130)), new Vector2(colW, 260));
                 Ui.Place(_play, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -(m + 130 + 260 + 40)), new Vector2(colW, 180));

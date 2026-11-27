@@ -25,6 +25,9 @@ namespace KnotLoose
         private RectTransform _header, _diagrams, _notes, _tie, _next;
         private Action _onTie, _onNext;
         private string _tieLabel = "Tie it!", _nextLabel = "Next level", _status;
+
+        /// <summary>The header's height: taller when it carries the Knot Log's status line.</summary>
+        private float HeaderH => string.IsNullOrEmpty(_status) ? 190 : 230;
         private Vector2[] _frameOffsets = new Vector2[4];
         private Vector2 _frameSize;
 
@@ -60,17 +63,17 @@ namespace KnotLoose
             _header = Ui.RootOf(head);
             var name = Ui.Text("Name", head.transform, info.Name.ToUpperInvariant(), 60, Art.Red);
             // One line always: long names ("Round turn and two half hitches") get a smaller size rather than wrapping.
-            name.enableAutoSizing = false;
-            name.fontSize = Mathf.Clamp((int)(860f / (info.Name.Length * 0.64f)), 34, 60);
             name.textWrappingMode = TextWrappingModes.NoWrap;
+            name.enableAutoSizing = true;
+            name.fontSizeMax = TypeScale.Hero;
+            name.fontSizeMin = TypeScale.Body;
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
             string subLine = $"{info.Japanese}  ·  {info.Use}";
-            var sub = Ui.Text("Sub", head.transform, subLine + (string.IsNullOrEmpty(_status) ? "" : "\n" + _status), 32, Art.SubText);
-            // One line too: Japanese characters are a full em wide, the rest about half.
-            float ems = 0;
-            foreach (char c in subLine) ems += c > 0x2E80 ? 1f : 0.56f;
-            sub.enableAutoSizing = false;
-            sub.fontSize = Mathf.Clamp((int)(860f / ems), 22, 32);
+            var sub = Ui.Text("Sub", head.transform, subLine, 32, Art.SubText);
+            // One line too, sized to whatever width the header has (portrait, landscape, TV).
+            sub.enableAutoSizing = true;
+            sub.fontSizeMax = TypeScale.Caption + 4;
+            sub.fontSizeMin = 20;
             sub.textWrappingMode = TextWrappingModes.NoWrap;
             Ui.Place((RectTransform)sub.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(900, 80));
             ((RectTransform)name.transform).anchorMin = new Vector2(0, 1);
@@ -79,6 +82,17 @@ namespace KnotLoose
             ((RectTransform)sub.transform).anchorMin = new Vector2(0, 1);
             ((RectTransform)sub.transform).anchorMax = new Vector2(1, 1);
             ((RectTransform)sub.transform).sizeDelta = new Vector2(-40, 80);
+            // The Knot Log's status ("Tie it from memory...", "Mastered") on a line of its own, in blue.
+            if (!string.IsNullOrEmpty(_status))
+            {
+                var status = Ui.Text("Status", head.transform, _status, TypeScale.Caption, Art.Blue);
+                status.textWrappingMode = TextWrappingModes.NoWrap;
+                status.fontSizeMin = TypeScale.Overline;
+                Ui.Place((RectTransform)status.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -158), new Vector2(900, 44));
+                ((RectTransform)status.transform).anchorMin = new Vector2(0, 1);
+                ((RectTransform)status.transform).anchorMax = new Vector2(1, 1);
+                ((RectTransform)status.transform).sizeDelta = new Vector2(-40, 44);
+            }
 
             _diagrams = UiFactory.Rect("Diagrams", safe, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
 
@@ -177,23 +191,23 @@ namespace KnotLoose
             if (!_stage.Landscape)
             {
                 float cw = Mathf.Min(W - 2 * m, 1000);
-                Ui.Place(_header, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -m), new Vector2(cw, 190));
+                Ui.Place(_header, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -m), new Vector2(cw, HeaderH));
                 float buttonsH = 120, notesH = Mathf.Clamp(H * 0.26f, 330, 440);
                 Ui.Place(_tie, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-(cw * 0.25f + 8), m + 10), new Vector2(cw * 0.5f - 16, buttonsH));
                 Ui.Place(_next, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(cw * 0.25f + 8, m + 10), new Vector2(cw * 0.5f - 16, buttonsH));
                 Ui.Place(_notes, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, m + 10 + buttonsH + 36), new Vector2(cw, notesH));
-                float top = m + 190 + 24, bottom = m + 10 + buttonsH + 36 + notesH + 24;
+                float top = m + HeaderH + 24, bottom = m + 10 + buttonsH + 36 + notesH + 24;
                 Ui.Place(_diagrams, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -top), new Vector2(cw, H - top - bottom));
             }
             else
             {
                 float colW = Mathf.Clamp(W * 0.38f, 560, 800);
                 float x = W - m - colW;
-                Ui.Place(_header, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -m), new Vector2(colW, 190));
+                Ui.Place(_header, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -m), new Vector2(colW, HeaderH));
                 float buttonsH = 116;
                 Ui.Place(_tie, new Vector2(0, 0), new Vector2(0, 0), new Vector2(x, m + 10), new Vector2(colW * 0.5f - 10, buttonsH));
                 Ui.Place(_next, new Vector2(0, 0), new Vector2(0, 0), new Vector2(x + colW * 0.5f + 10, m + 10), new Vector2(colW * 0.5f - 10, buttonsH));
-                float notesTop = m + 190 + 26, notesBottom = m + 10 + buttonsH + 30;
+                float notesTop = m + HeaderH + 26, notesBottom = m + 10 + buttonsH + 30;
                 Ui.Place(_notes, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -notesTop), new Vector2(colW, H - notesTop - notesBottom));
                 Ui.Place(_diagrams, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(m, 0), new Vector2(x - 2 * m, H - 2 * m));
             }
