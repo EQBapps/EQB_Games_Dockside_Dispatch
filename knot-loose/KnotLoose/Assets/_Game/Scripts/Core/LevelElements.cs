@@ -83,9 +83,10 @@ namespace KnotLoose.Core
             candidates = candidates.OrderByDescending(c => trapping.Contains(c.follower) ? 1 : 0)
                                    .ThenByDescending(c => Math.Min(2, blocking[c.follower]))
                                    .ThenBy(_ => rng.Next()).ToList();
-            var links = new List<int>();
-            var used = new HashSet<int>();
-            for (int round = 0; round < count; round++)
+            // A link already set (the order-puzzle set piece, LinkPuzzle) stays and counts towards the number.
+            var links = new List<int>(data.links ?? Array.Empty<int>());
+            var used = new HashSet<int>(links);
+            for (int round = links.Count / 2; round < count; round++)
             {
                 (int leader, int follower) pick = (-1, -1);
                 double pickDead = intro ? 100 : -1;

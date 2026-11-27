@@ -154,7 +154,8 @@ namespace KnotLoose.Core
             for (int i = 0, guard = 0; i < p.Pegs && guard < 200; guard++)
             {
                 var c = new Pt(rng.Next(1, p.Width - 1), rng.Next(1, p.Height - 1));
-                if (b.Post[c.X, c.Y] || b.Pegs.Any(q => q.Manhattan(c) < 3)) continue;
+                // (Not on a ready-made rope or in its exit lane.)
+                if (b.Post[c.X, c.Y] || b.First[c.X, c.Y] >= 0 || b.LaneCount[c.X, c.Y] > 0 || b.Pegs.Any(q => q.Manhattan(c) < 3)) continue;
                 b.Post[c.X, c.Y] = true;
                 b.Pegs.Add(c);
                 i++;

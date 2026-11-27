@@ -103,26 +103,35 @@ namespace KnotLoose.Core
             // ease off a step at a time: fewer crossings first, then fewer ropes. The closest board wins.
             LevelData overall = null;
             double overallScore = double.MaxValue;
-            for (int relax = 0; relax < 8; relax++)
+            // Link levels are built round an order puzzle (LinkPuzzle), gentler on the level that brings links in; only
+            // if no seed builds one does the level fall back to an ordinary board.
+            for (int pass = LevelElements.Links(level) > 0 ? 0 : 1; pass < 2 && overall == null; pass++)
             {
-                var p = Params(level);
-                p.Crossings = Math.Max(0, (int)Math.Round(p.Crossings * Math.Pow(0.85, relax)));
-                p.Ropes = Math.Max(3, p.Ropes - relax / 2);
-                LevelData best = null;
-                double bestScore = double.MaxValue;
-                for (int i = 0; i < candidates * 3 && (best == null || i < candidates); i++)
+                bool puzzle = pass == 0;
+                for (int relax = 0; relax < 8; relax++)
                 {
-                    var data = LevelGenerator.Generate(p, level * 1000 + relax * 100 + i);
-                    if (data == null) continue;
-                    LevelElements.Add(data, level, level * 1000 + relax * 100 + i);
-                    var board = new Board(data);
-                    if (!Solver.Solve(board).Solvable) continue;   // can't happen by construction: belt and braces
-                    double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
-                    if (score < bestScore) { bestScore = score; best = data; }
+                    var p = Params(level);
+                    p.Crossings = Math.Max(0, (int)Math.Round(p.Crossings * Math.Pow(0.85, relax)));
+                    p.Ropes = Math.Max(3, p.Ropes - relax / 2);
+                    LevelData best = null;
+                    double bestScore = double.MaxValue;
+                    for (int i = 0; i < candidates * 3 && (best == null || i < candidates); i++)
+                    {
+                        var data = puzzle
+                            ? LinkPuzzle.Generate(p, level * 1000 + relax * 100 + i, hold: level != LinksFrom)
+                            : LevelGenerator.Generate(p, level * 1000 + relax * 100 + i);
+                        if (data == null) continue;
+                        LevelElements.Add(data, level, level * 1000 + relax * 100 + i);
+                        if (data.Validate() != null) continue;
+                        var board = new Board(data);
+                        if (!Solver.Solve(board).Solvable) continue;   // can't happen by construction: belt and braces
+                        double score = Math.Abs(Solver.CasualWinRate(board, 300, level) - target);
+                        if (score < bestScore) { bestScore = score; best = data; }
+                    }
+                    if (best == null) continue;
+                    if (bestScore < overallScore) { overallScore = bestScore; overall = best; }
+                    if (overallScore <= 0.15) break;
                 }
-                if (best == null) continue;
-                if (bestScore < overallScore) { overallScore = bestScore; overall = best; }
-                if (overallScore <= 0.15) break;
             }
             if (overall == null) return null;
             overall.number = level;

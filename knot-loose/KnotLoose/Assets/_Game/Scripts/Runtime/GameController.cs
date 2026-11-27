@@ -130,7 +130,7 @@ namespace KnotLoose
             else if (_levelNumber == Curriculum.HatchesFrom)
                 _hud.ShowBanner("Hatches!", "A hatch only lets a rope of its own colour slide through.", "kamo_thinking");
             else if (_levelNumber == Curriculum.LinksFrom)
-                _hud.ShowBanner("Linked ropes!", "A cord ties two ropes. Pull one and it drags the other along: watch where it ends up.", "kamo_thinking");
+                _hud.ShowBanner("Linked ropes!", "A cord ties two ropes. Pull one and it drags the other along, maybe into another rope's way. Pick your order.", "kamo_thinking");
             else if (_levelNumber == Curriculum.PulleysFrom)
                 _hud.ShowBanner("Pulleys!", "A pulley ahead turns a rope round: it backs out tail first, so check the way behind it.", "kamo_thinking");
             else if (_levelNumber == Curriculum.TarpsFrom)
@@ -334,6 +334,30 @@ namespace KnotLoose
             _board.RefreshLinks(_session);
             _hud.SetProgress(_session.Freed, _session.Board.RopeCount);
             if (_session.Won && !_ending) StartCoroutine(WinAfterPull());
+            else if (!_ending && _session.Jammed) StartCoroutine(JammedAfterDrag());
+        }
+
+        /// <summary>
+        /// A linked rope was dragged into the way and nothing can move now. Rather than let the player tap away their
+        /// hearts, say so: a Snip cuts a way out, or try the level again.
+        /// </summary>
+        private IEnumerator JammedAfterDrag()
+        {
+            yield return new WaitForSeconds(0.7f);
+            if (_session.Over || _ending || CardView.Current != null || !_session.Jammed) yield break;
+            Analytics.Event("level_jammed", ("level", _levelNumber), ("freed", _session.Freed));
+            Sfx.Play("blocked");
+            Haptics.Heavy();
+            var card = CardView.Open(_hud.CanvasRoot, "JAMMED!", Art.Ink);
+            card.AddText("A linked rope was dragged into the way. Nothing can move now.", 34, Art.SubText, 110);
+            card.AddText("Next time, free the ropes in its way before you pull the rope it's tied to.", 30, Art.SubText, 100);
+            int snips = SaveData.Boosters(BoosterType.Snip);
+            card.AddButton(snips > 0 ? $"Snip a rope ({snips} left)" : "Snip a rope", Art.Blue, () =>
+            {
+                CardView.Current?.Close();
+                OnBooster(BoosterType.Snip);
+            }, "icon_snip");
+            card.AddButton("Try again", Art.Panel, () => StartLevel(_levelNumber), "icon_retry");
         }
 
         private IEnumerator WinAfterPull()

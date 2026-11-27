@@ -138,7 +138,7 @@ namespace KnotLoose.Tests
 
     public class GeneratorTests
     {
-        [Test]
+        [Test, Timeout(600000)]   // link levels search every order, and are built round an order puzzle (LinkPuzzle)
         public void First60Levels_AreValid_Solvable_AndRepeatable()
         {
             for (int n = 1; n <= 60; n++)
@@ -420,6 +420,34 @@ namespace KnotLoose.Tests
                 Assert.IsNull(data.Validate(), $"level {level}: {data.Validate()}");
                 Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
                 Assert.Greater(data.PulleyCount, 0, $"level {level} has no pulley");
+            }
+        }
+    }
+
+    public class LinkPuzzleTests
+    {
+        [Test]
+        public void LinkLevels_CanBeCleared_ButAWrongOrderJams()
+        {
+            foreach (int level in new[] { 27, 31, 44, 52 })
+            {
+                var data = Curriculum.Build(level);
+                Assert.Greater(data.LinkCount, 0, $"level {level} has no link");
+                Assert.IsTrue(Solver.Solve(data).Solvable, $"level {level} can't be cleared");
+                // Careful but careless play: only ever pull a free rope, in any order. Some orders must jam.
+                var rng = new System.Random(level);
+                bool jammed = false;
+                for (int run = 0; run < 300 && !jammed; run++)
+                {
+                    var s = new GameSession(data);
+                    for (int guard = 0; guard < 300 && !s.Won && !s.Jammed; guard++)
+                    {
+                        var free = s.FreeRopes();
+                        s.Pull(free[rng.Next(free.Count)]);
+                    }
+                    jammed = s.Jammed;
+                }
+                Assert.IsTrue(jammed, $"level {level}: no order jams, so it isn't an order puzzle");
             }
         }
     }

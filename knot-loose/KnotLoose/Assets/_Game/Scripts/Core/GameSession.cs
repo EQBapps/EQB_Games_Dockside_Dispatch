@@ -188,6 +188,12 @@ namespace KnotLoose.Core
             return true;
         }
 
+        /// <summary>
+        /// No rope can be pulled and the level isn't won: the board is jammed for good (only a linked rope dragged into
+        /// the way can do this; knots, wet ropes and tarps never stop a rope that is otherwise free). A Snip still helps.
+        /// </summary>
+        public bool Jammed => !Won && FreeRopes().Count == 0;
+
         /// <summary>Every rope that can be pulled now, in rope order.</summary>
         public List<int> FreeRopes()
         {
