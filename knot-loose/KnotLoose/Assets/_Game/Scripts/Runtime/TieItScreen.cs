@@ -585,6 +585,7 @@ namespace KnotLoose
                     break;
                 }
             }
+            GameServices.OnKnotTied(_mode == Mode.Daily);
             card.AddText("For learning only: not for climbing, rescue or anything safety-critical.", 24, Art.SubText, 70);
             card.AddButton(_doneLabel, Art.Blue, () => Finish(true), "icon_play");
         }

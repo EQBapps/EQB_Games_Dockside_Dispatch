@@ -1,9 +1,9 @@
 lastUpgrade=20100
 proj.pluginVersion=2.1.0
-proj.AppId=
+proj.AppId=956216582888
 and.BundleId=com.eqbbusiness.knotloose
 proj.classDir=Assets%2f_Game%2fScripts%2fRuntime%2fGenerated
 proj.ConstantsClassName=KnotLoose.GPGSIds
-and.ResourceData=
+and.ResourceData=%3c%3fxml+version%3d%221.0%22+encoding%3d%22utf-8%22%3f%3e%0a%3c%21--Google+Play+game+services+IDs.+Save+this+file+as+res%2fvalues%2fgames-ids.xml+in+your+project.--%3e%0a%3cresources%3e%0a++%3c%21--app_id--%3e%0a++%3cstring+name%3d%22app_id%22+translatable%3d%22false%22%3e956216582888%3c%2fstring%3e%0a++%3c%21--package_name--%3e%0a++%3cstring+name%3d%22package_name%22+translatable%3d%22false%22%3ecom.eqbbusiness.knotloose%3c%2fstring%3e%0a++%3c%21--achievement+First+Pull--%3e%0a++%3cstring+name%3d%22achievement_first_pull%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQAQ%3c%2fstring%3e%0a++%3c%21--achievement+Seto+Harbour--%3e%0a++%3cstring+name%3d%22achievement_seto_harbour%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQAw%3c%2fstring%3e%0a++%3c%21--achievement+Lantern+Bay--%3e%0a++%3cstring+name%3d%22achievement_lantern_bay%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQAg%3c%2fstring%3e%0a++%3c%21--achievement+Kujira+Point--%3e%0a++%3cstring+name%3d%22achievement_kujira_point%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQBg%3c%2fstring%3e%0a++%3c%21--achievement+Hoshi+Reef--%3e%0a++%3cstring+name%3d%22achievement_hoshi_reef%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQCQ%3c%2fstring%3e%0a++%3c%21--achievement+Long+Haul--%3e%0a++%3cstring+name%3d%22achievement_long_haul%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQCA%3c%2fstring%3e%0a++%3c%21--achievement+First+Knot--%3e%0a++%3cstring+name%3d%22achievement_first_knot%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQBA%3c%2fstring%3e%0a++%3c%21--achievement+Knot+Keeper--%3e%0a++%3cstring+name%3d%22achievement_knot_keeper%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQCg%3c%2fstring%3e%0a++%3c%21--achievement+Master+Rigger--%3e%0a++%3cstring+name%3d%22achievement_master_rigger%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQBw%3c%2fstring%3e%0a++%3c%21--achievement+Clean+Sweep--%3e%0a++%3cstring+name%3d%22achievement_clean_sweep%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQCw%3c%2fstring%3e%0a++%3c%21--achievement+Daily+Tie--%3e%0a++%3cstring+name%3d%22achievement_daily_tie%22+translatable%3d%22false%22%3eCgkI6MXMl-obEAIQBQ%3c%2fstring%3e%0a%3c%2fresources%3e%0a
 and.ClientId=
-android.SetupDone=false
+android.SetupDone=true

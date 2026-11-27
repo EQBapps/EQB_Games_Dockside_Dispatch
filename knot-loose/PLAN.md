@@ -101,7 +101,13 @@ Dockside's release builds must not be affected while its iOS version is in revie
 - ✅ Review prompt (fixed: it pointed at Dockside's Java class), after the 6th cleared level.
 - ✅ Purchases in the game (Unity IAP): `premium_unlock` (No ads; on TV it unlocks the game) and `starter_bundle` (500 coins, 3 of each booster, Captain's Brass). ✅ Both active in Play Console (26 Nov; icons `branding/knot-loose/product_*_1024.png`). ⬜ Test purchases with license testers on the internal track. ⬜ 🙋 App Store Connect.
 - ✅ Reminders (`Notifications.cs`): our own opt-in card after the 5th and 15th wins, then the system permission; three nudges at 1, 3 and 7 days, 11:00–20:00 only; Settings switch; Knot Loose's own notification icons (`Tools/make_notification_icons.py`; the copied settings pointed at Dockside's icons).
-- ⬜ 🙋 Achievements (Play Games and Game Center): need the Play Games Services project in Play Console first.
+- Achievements (Play Games and Game Center):
+  - ✅ Play Games Services project created (27 Nov; app ID 956216582888). Credentials for three signing keys (Play App Signing, upload, the debug key used by test APKs).
+  - ✅ `GameServices.cs`: silent sign-in at start (not on TV), Settings > Achievements. Earned achievements are kept on the device and sent again at every sign-in, so players from before get credit for their levels and knots.
+  - The 11 achievements: First Pull (level 1), Seto Harbour / Lantern Bay / Kujira Point / Hoshi Reef (levels 30/60/90/120), Long Haul (level 200), First Knot, Knot Keeper (10 knots), Master Rigger (20 knots), Clean Sweep (a Hard level without losing a heart), Daily Tie.
+  - ✅ Created in Play Console from an import zip (27 Nov): `Tools/make_achievements.py` draws the 11 icons (512 × 512, no text, art inside the circle Play crops to) and writes the CSVs and zip in `branding/knot-loose/achievements/`. The plugin is set up with Play Console's resources XML (app ID in the Android manifest; IDs generated into `Runtime/Generated/KnotLoose/GPGSIds.cs`).
+  - ⬜ Check sign-in and unlocks on a phone (the tester's account must be on Play Games Services > Testers). ⬜ 🙋 Publish Play Games Services with the next release.
+  - ⬜ 🙋 Game Center achievements in App Store Connect (IDs `knotloose.first_pull`, ...).
 
 ### M7. Content and polish
 - ✅ Elements, part 1 (`Core/LevelElements.cs`): pegs (8), tied ropes (16: a gold knot over the crossing; the first tap loosens it, no heart), hatches (36: colour gates in exit lanes, only where every lane through them is their colour), wet ropes (46: a move counter on the rope; at 0 it swells, costs a heart and starts again; long enough for a player who frees it early). Each arrives with Kamo's banner on an easier level; levels 1–40 re-baked; 4 new tests.

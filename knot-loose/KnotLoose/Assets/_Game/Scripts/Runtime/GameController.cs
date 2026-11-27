@@ -60,6 +60,7 @@ namespace KnotLoose
             if (Privacy.NeedsGdprAnswer) AskAdConsent();
             Premium.Init();
             Notifications.Init();
+            GameServices.Init();
         }
 
         /// <summary>Where cards open: the knot screen's canvas while one is up, otherwise the HUD.</summary>
@@ -375,6 +376,7 @@ namespace KnotLoose
             SaveData.Level = Mathf.Max(SaveData.Level, _levelNumber + 1);
             Analytics.Event("level_complete", ("level", _levelNumber), ("moves", _session.Moves), ("stars", stars), ("hearts_lost", _session.HeartsLost));
             Analytics.Coins(true, coins, "reward", "level_win");
+            GameServices.OnLevelWon(_levelNumber, _level.hard, _session.HeartsLost);
             Sfx.Play("win");
 
             var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
@@ -553,6 +555,14 @@ namespace KnotLoose
                     Reopen();
                 });
             }
+            if (GameServices.Available)
+                card.AddButton("Achievements", Art.Panel, () => GameServices.ShowAchievements(() =>
+                {
+                    CardView.Current?.Close();
+                    var failed = CardView.Open(CardParent, $"COULDN'T SIGN IN TO {GameServices.ServiceName.ToUpperInvariant()}", Art.Blue);
+                    failed.AddText(GameServices.SignInHint + ".", 32, Art.Ink, 100);
+                    failed.AddButton("OK", Art.Blue, () => { CardView.Current?.Close(); OpenSettings(back); });
+                }));
             card.AddButton("Close", Art.Blue, () => { CardView.Current?.Close(); back?.Invoke(); });
         }
 
