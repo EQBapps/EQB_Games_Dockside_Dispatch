@@ -225,15 +225,103 @@ namespace KnotLoose
                 Ui.Place(_play, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -(m + 130 + 260 + 40)), new Vector2(colW, 180));
                 Ui.Place(_daily, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -(m + 130 + 260 + 40 + 180 + 36)), new Vector2(colW * 0.5f - 12, 160));
                 Ui.Place(_log, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x + colW * 0.5f + 12, -(m + 130 + 260 + 40 + 180 + 36)), new Vector2(colW * 0.5f - 12, 160));
-                float lw = Mathf.Min(x - 2 * m, (H - 160) * 1.21f);
-                Ui.Place(_logo, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(m + (x - 2 * m - lw) * 0.5f, 20), new Vector2(lw, lw / 1.21f));
-                _stage.FitCover(new Vector2(0f, 1.5f), 13f);
+                // The logo at the top left, down to just under the horizon: the harbour shows beneath it, the sun
+                // beside it, between the logo and the cards.
+                _stage.FitCover(new Vector2(0f, 3f), 13f);
+                var safePx = KnotStage.ScreenRect(_stage.Safe);
+                float unitsPerPx = H / Mathf.Max(1f, safePx.height);
+                float horizonFromTop = (safePx.yMax - _stage.StageToScreen(new Vector2(0f, Horizon)).y) * unitsPerPx;
+                float logoTop = m + 130;
+                float lh = Mathf.Clamp(horizonFromTop + 50 - logoTop, 300, 660);
+                float lw = Mathf.Min(lh * 1.21f, (x - 2 * m) * 0.78f);
+                Ui.Place(_logo, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -logoTop), new Vector2(lw, lw / 1.21f));
             }
+            Canvas.ForceUpdateCanvases();
+            DrawScene();
+        }
+
+        private const float Horizon = 2f;
+
+        /// <summary>
+        /// Places the harbour's sun (or moon), boat, landmark and harbour light in what the logo and cards leave open, for
+        /// the time of day, and redraws it. Phone: the sun beside the logo (morning low on the left, midday high on the
+        /// left, afternoon on the right, the moon high on the right), the setting sun low on the horizon under the logo;
+        /// the boat left, the landmark in the middle, the harbour light on its breakwater at the right. Landscape: the
+        /// sun in the sky between the logo and the cards; the boat, landmark and light along the sea under the logo.
+        /// </summary>
+        private void DrawScene()
+        {
+            var view = StageRect(new Rect(0, 0, Screen.width, Screen.height));
+            var logo = StageRect(KnotStage.ScreenRect(_logo));
+            float top = StageRect(KnotStage.ScreenRect(_coins)).yMin - 0.3f;   // under the top bar
+            var phase = DayClock.Current;
+            var s = new KnotStage.HarbourScene { Phase = phase, View = view };
+            Vector2 sun;
+            float r;
+            if (!_stage.Landscape)
+            {
+                float gapL = Mathf.Max(0.8f, logo.xMin - view.xMin), gapR = Mathf.Max(0.8f, view.xMax - logo.xMax);
+                r = Mathf.Clamp(Mathf.Min(gapL, gapR) * 0.36f, 0.55f, 1.1f);
+                float leftX = view.xMin + gapL * 0.5f, rightX = view.xMax - gapR * 0.5f, high = top - r - 0.5f;
+                if (Curriculum.Chapter(SaveData.Level) % 4 == 1) high -= 1.3f;   // under Lantern Bay's strings of lanterns
+                switch (phase)
+                {
+                    case DayPhase.Morning: sun = new Vector2(leftX, Horizon + 1.5f + r); break;
+                    case DayPhase.Midday: sun = new Vector2(leftX, high); break;
+                    case DayPhase.Afternoon: sun = new Vector2(rightX, Mathf.Lerp(Horizon + 2.5f, high, 0.6f)); break;
+                    case DayPhase.Sunset: sun = new Vector2(logo.center.x + logo.width * 0.12f, Horizon + 0.35f); r = Mathf.Min(r * 1.7f, 1.6f); break;
+                    default: sun = new Vector2(rightX, high); break;
+                }
+                float w = view.width;
+                s.Boat = new Vector2(view.xMin + w * 0.27f, 0.1f);
+                s.Landmark = new Vector2(view.xMin + w * 0.62f, -0.7f);
+                s.Light = new Vector2(view.xMax - w * 0.2f, 0.75f);
+                s.LightDir = 1f;
+            }
+            else
+            {
+                float colLeft = StageRect(KnotStage.ScreenRect(_port)).xMin;
+                float gapX = (logo.xMax + colLeft) * 0.5f, gapW = Mathf.Max(1f, colLeft - logo.xMax);
+                r = Mathf.Clamp(gapW * 0.3f, 0.6f, 1.1f);
+                float high = top - r - 0.5f;
+                switch (phase)
+                {
+                    case DayPhase.Morning: sun = new Vector2(gapX, Horizon + 1.2f + r); break;
+                    case DayPhase.Midday: sun = new Vector2(gapX, high); break;
+                    case DayPhase.Afternoon: sun = new Vector2(gapX, Mathf.Lerp(Horizon + 2f, high, 0.55f)); break;
+                    case DayPhase.Sunset: sun = new Vector2(gapX, Horizon + 0.3f); r = Mathf.Min(r * 1.5f, 1.6f); break;
+                    default: sun = new Vector2(gapX, high); break;
+                }
+                float sea = colLeft - view.xMin;
+                s.Light = new Vector2(view.xMin + sea * 0.15f, -0.2f);
+                s.LightDir = -1f;
+                s.Boat = new Vector2(view.xMin + sea * 0.45f, -0.85f);
+                s.Landmark = new Vector2(view.xMin + sea * 0.74f, -1.0f);
+            }
+            s.Sun = sun;
+            s.SunSize = r;
+            _stage.DrawHarbour(s);
+        }
+
+        /// <summary>A rect in screen pixels as a rect on the stage.</summary>
+        private Rect StageRect(Rect px)
+        {
+            Vector2 a = _stage.ScreenToStage(px.min), b = _stage.ScreenToStage(px.max);
+            return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
         }
 
         private void Update()
         {
             if (NavInput.Back) _onSettings?.Invoke();
+#if ENABLE_INPUT_SYSTEM
+            // Test tools: T steps the sky through the times of day (then back to the clock).
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (BuildFlags.TestTools && kb != null && kb.tKey.wasPressedThisFrame)
+            {
+                DayClock.Override = DayClock.Override >= 4 ? -1 : DayClock.Override + 1;
+                DrawScene();
+            }
+#endif
         }
 
         private bool _closed;

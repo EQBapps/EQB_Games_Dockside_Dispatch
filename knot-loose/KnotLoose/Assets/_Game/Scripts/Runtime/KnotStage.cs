@@ -23,6 +23,13 @@ namespace KnotLoose
 
         private Camera _cam;
         private Mesh _deck;
+        private int _port = -1;   // the home screen's port, or -1 for a plain deck
+        // The home screen's moving parts: the boat (its own mesh, so it can bob) and the sea's wave crests and glints.
+        private Mesh _boat, _water;
+        private Transform _boatT;
+        private readonly MeshBuilder _waterMb = new MeshBuilder();
+        private HarbourScene _scene;
+        private Art.PortLook _look;
         private Vector2Int _laidOutFor;
         private Rect _laidOutSafe;
 
@@ -44,13 +51,19 @@ namespace KnotLoose
             deck.transform.SetParent(transform, false);
             _deck = new Mesh { name = "Stage deck" };
             var mb = new MeshBuilder();
-            if (harbour) HarbourBackdrop(mb, port);
-            else Planks(mb, 60f, 60f);
+            if (!harbour) Planks(mb, 60f, 60f);
             mb.ApplyTo(_deck);
             deck.AddComponent<MeshFilter>().sharedMesh = _deck;
             var mr = deck.AddComponent<MeshRenderer>();
             mr.sharedMaterial = Art.Material;
             mr.sortingOrder = 0;
+            if (harbour)
+            {
+                _port = port;
+                _water = Layer("Water", 1, out _);
+                _boat = Layer("Boat", 2, out _boatT);
+                DrawHarbour(HarbourScene.Default);
+            }
 
             var fx = new GameObject("Fx");
             fx.transform.SetParent(transform, false);
@@ -70,6 +83,93 @@ namespace KnotLoose
                 UpdateSafe();
                 LayoutChanged?.Invoke();
             }
+            if (_port >= 0) AnimateHarbour();
+        }
+
+        private Mesh Layer(string name, int order, out Transform t)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            t = go.transform;
+            var mesh = new Mesh { name = "Stage " + name };
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = Art.Material;
+            r.sortingOrder = order;
+            return mesh;
+        }
+
+        /// <summary>
+        /// The harbour's gentle motion: small wave crests that swell and fade as they drift, glints sliding across the sea,
+        /// the boat bobbing and rocking on its waterline, and by day a gull gliding over now and then. With Reduce Motion
+        /// it all holds still (the crests drawn once, half faded).
+        /// </summary>
+        private void AnimateHarbour()
+        {
+            if (_water == null) return;
+            bool still = MotionPrefs.Reduced;
+            float t = still ? 0f : Time.time;
+            var s = _scene;
+            const float horizon = 2f, rail = -2.2f;
+            _waterMb.Clear();
+            float left = s.View.xMin - 1f, width = s.View.width + 2f;
+            var crest = Color.Lerp(_look.SeaLight, Color.white, _look.Night ? 0.25f : 0.65f);
+            for (int i = 0; i < 28; i++)
+            {
+                float depth = (i * 0.618f) % 1f;   // 0 by the horizon .. 1 by the pier
+                float y = Mathf.Lerp(horizon - 0.3f, rail + 0.5f, depth);
+                float size = Mathf.Lerp(0.16f, 0.4f, depth);
+                float speed = Mathf.Lerp(0.04f, 0.12f, depth) * (i % 3 == 0 ? -0.7f : 1f);
+                float x = left + Mathf.Repeat(i * 1.37f + t * speed, width);
+                if (OnBreakwater(x, y)) continue;
+                float life = 0.5f + 0.5f * Mathf.Sin(t * 0.7f + i * 1.9f);   // each crest swells and fades
+                float a = still ? 0.4f : life * 0.75f;
+                if (a < 0.06f) continue;
+                float h = size * (0.22f + 0.16f * life);
+                var pts = new Vector2[5];
+                for (int k = 0; k < 5; k++)
+                {
+                    float u = k / 4f;
+                    pts[k] = new Vector2(x - size + u * size * 2f, y + h * Mathf.Sin(Mathf.PI * u));
+                }
+                _waterMb.Strip(pts, Mathf.Lerp(0.04f, 0.07f, depth), Art.WithAlpha(crest, a));
+            }
+            if (!still)
+            {
+                for (int i = 0; i < 14; i++)
+                {
+                    float x = left + Mathf.Repeat(i * 2.3f + t * (0.12f + (i % 4) * 0.04f), width);
+                    float y = Mathf.Lerp(horizon - 0.2f, rail + 0.4f, (i * 0.37f) % 1f);
+                    if (OnBreakwater(x, y)) continue;
+                    float a = 0.25f + 0.3f * Mathf.Sin(t * 1.3f + i);
+                    if (a <= 0f) continue;
+                    var g = Art.WithAlpha(_look.Streak, a);
+                    _waterMb.Rect(new Rect(x, y, 0.25f + (i % 3) * 0.18f, 0.05f), g, g);
+                }
+                // A gull gliding across the open sky every so often (not at night).
+                float cycle = Mathf.Repeat(t + 4f, 18f);
+                if (!_look.Night && cycle < 11f)
+                {
+                    var g = new Vector2(s.View.xMin - 1f + cycle / 11f * (s.View.width + 2f), horizon + 1.3f + Mathf.Sin(t * 0.8f) * 0.25f);
+                    float flap = 0.16f * Mathf.Sin(t * 5.5f);
+                    var wing = new[] { g + new Vector2(-0.4f, 0.12f + flap), g + new Vector2(-0.14f, 0.12f), g, g + new Vector2(0.14f, 0.12f), g + new Vector2(0.4f, 0.12f + flap) };
+                    _waterMb.Strip(wing, 0.07f, Art.WithAlpha(Art.Ink, 0.75f));
+                }
+            }
+            _waterMb.ApplyTo(_water);
+            if (_boatT != null)
+            {
+                _boatT.localPosition = new Vector3(s.Boat.x, s.Boat.y + 0.05f * Mathf.Sin(t * 1.2f), 0f);
+                _boatT.localRotation = Quaternion.Euler(0f, 0f, 1.4f * Mathf.Sin(t * 0.9f + 0.6f));
+            }
+        }
+
+        /// <summary>The breakwater's wall and blocks (no crests across them).</summary>
+        private bool OnBreakwater(float x, float y)
+        {
+            var l = _scene.Light;
+            bool along = _scene.LightDir > 0 ? x > l.x - 0.5f : x < l.x + 0.5f;
+            return along && y > l.y - 0.75f && y < l.y + 0.2f;
         }
 
         private void UpdateSafe()
@@ -100,50 +200,102 @@ namespace KnotLoose
         }
 
         /// <summary>
-        /// The home screen's view of the player's port (GDD: "Places"), in Direction A: the sky with the sun or the moon,
-        /// clouds and gulls, the inland sea with its islands and a lighthouse, the port's landmark (Seto's torii, Lantern
-        /// Bay's paper lanterns, Kujira Point's whale, Hoshi Reef's starry night), a little sailing boat, and the pier in
-        /// front (planks, rail, bollards with coiled rope). The horizon is at y = 2; <see cref="FitCover"/> frames it.
+        /// Where the home screen's harbour puts its sun (or moon), boat, landmark and harbour light, in stage units (the
+        /// horizon is at y = 2). <see cref="HarbourScreen"/> chooses them from the sky and sea its logo and cards leave
+        /// open, for the screen's shape, and redraws the harbour with <see cref="DrawHarbour"/>.
         /// </summary>
-        private static void HarbourBackdrop(MeshBuilder mb, int port)
+        public struct HarbourScene
+        {
+            public DayPhase Phase;
+            /// <summary>The part of the stage on screen.</summary>
+            public Rect View;
+            /// <summary>The sun's (or moon's) centre and radius.</summary>
+            public Vector2 Sun;
+            public float SunSize;
+            /// <summary>The boat's and the landmark's (torii, whale) middles, and the harbour light's foot.</summary>
+            public Vector2 Boat, Landmark, Light;
+            /// <summary>Which way the breakwater runs from its light: +1 off to the right, -1 to the left.</summary>
+            public float LightDir;
+
+            /// <summary>A phone held upright (until the screen lays itself out).</summary>
+            public static HarbourScene Default => new HarbourScene
+            {
+                Phase = DayClock.Current, View = new Rect(-6.2f, -10.5f, 12.4f, 22f), Sun = new Vector2(-4.9f, 8.6f), SunSize = 0.85f,
+                Boat = new Vector2(-3.7f, 0.1f), Landmark = new Vector2(1.0f, -0.7f), Light = new Vector2(3.4f, 0.75f), LightDir = 1f,
+            };
+        }
+
+        /// <summary>Redraws the home screen's harbour (no effect on a plain deck).</summary>
+        public void DrawHarbour(HarbourScene scene)
+        {
+            if (_port < 0) return;
+            _scene = scene;
+            _look = Art.Look(_port, scene.Phase);
+            var mb = new MeshBuilder();
+            HarbourBackdrop(mb, _port, scene);
+            mb.ApplyTo(_deck);
+            // The boat is drawn round its own waterline, so it bobs and rocks in place.
+            var boat = new MeshBuilder();
+            HarbourArt.Boat(boat, _look, Vector2.zero, 1f);
+            boat.ApplyTo(_boat);
+            AnimateHarbour();
+        }
+
+        /// <summary>
+        /// The home screen's view of the player's port (GDD: "Places") at the player's time of day (<see cref="DayClock"/>),
+        /// in Direction A: the sky with the sun or the moon, clouds and gulls, the islands in two layers, the sea with its
+        /// glints, the port's landmark (Seto's torii, Lantern Bay's paper lanterns, Kujira Point's whale, Hoshi Reef's
+        /// shallows), its harbour light on a breakwater, the port's own boat, and the pier in front (planks, rail,
+        /// bollards with coiled rope).
+        /// </summary>
+        private static void HarbourBackdrop(MeshBuilder mb, int port, HarbourScene scene)
         {
             const float far = 60f, horizon = 2f, rail = -2.2f;
-            var look = Art.Look(port);
-            var sun = look.Lanterns ? new Vector2(-1.2f, horizon + look.SunHeight) : new Vector2(3.6f, horizon + look.SunHeight);
-            HarbourArt.Sky(mb, look, horizon, -far, far, sun, 5 + port);
-            // Clouds (more, and lower, under an overcast sky), then gulls by day.
+            var look = Art.Look(port, scene.Phase);
+            look.SunSize = scene.SunSize;
+            var view = scene.View;
+            HarbourArt.Sky(mb, look, horizon, -far, far, scene.Sun, 5 + port);
+            // Clouds (more under an overcast sky), never across the sun's face; gulls by day.
             var clouds = look.Overcast
-                ? new[] { (-4.2f, 8.4f, 1.3f), (3.4f, 9.6f, 1.4f), (5.8f, 6.6f, 1.1f), (-1f, 11.8f, 1.2f), (-7.5f, 5.6f, 1f), (0.6f, 6.2f, 0.9f), (-5.6f, 11f, 1.1f) }
-                : new[] { (-4.2f, 8.4f, 1f), (5.8f, 6.6f, 0.8f), (-1f, 11.8f, 0.7f), (-7.5f, 5.6f, 0.6f) };
-            foreach (var (cx, cy, k) in clouds) HarbourArt.Cloud(mb, new Vector2(cx, cy), k, look.Cloud);
+                ? new[] { (-4.2f, 8.4f, 1.3f), (3.4f, 9.6f, 1.4f), (5.8f, 6.6f, 1.1f), (-1f, 11.8f, 1.2f), (-7.5f, 5.6f, 1f), (0.6f, 6.2f, 0.9f), (-5.6f, 11f, 1.1f), (8.6f, 9.2f, 1.2f) }
+                : new[] { (-4.2f, 8.4f, 1f), (5.8f, 6.6f, 0.8f), (-1f, 11.8f, 0.7f), (-7.5f, 5.6f, 0.6f), (8.8f, 8.8f, 0.8f) };
+            var cloud = look.Night ? Art.WithAlpha(look.Cloud, 0.5f) : look.Cloud;
+            foreach (var (cx, cy, k) in clouds)
+            {
+                if (Vector2.Distance(new Vector2(cx, cy), scene.Sun) < scene.SunSize + 1.6f * k) continue;
+                HarbourArt.Cloud(mb, new Vector2(cx, cy), k, cloud);
+            }
             if (!look.Night)
                 foreach (var (gx, gy, k) in new[] { (-5.4f, 4.6f, 1f), (-4.5f, 5.1f, 0.8f), (5.6f, 6.1f, 0.7f) })
-                    HarbourArt.Gull(mb, new Vector2(gx, gy), k);
+                    if (Vector2.Distance(new Vector2(gx, gy), scene.Sun) > scene.SunSize + 0.5f) HarbourArt.Gull(mb, new Vector2(gx, gy), k);
             if (look.Lanterns)
             {
-                // Strings of paper lanterns across the evening sky.
-                // (Under the top bar, either side of the logo.)
-                HarbourArt.Lanterns(mb, new Vector2(-9f, 10.2f), new Vector2(-3.3f, 9.9f), 4, 0.55f);
-                HarbourArt.Lanterns(mb, new Vector2(3.9f, 9.7f), new Vector2(9.5f, 10.3f), 4, 0.55f);
+                // Strings of paper lanterns across the sky, under the top bar on either side of the logo.
+                HarbourArt.Lanterns(mb, new Vector2(view.xMin - 1f, view.yMax - 1.3f), new Vector2(view.xMin + view.width * 0.28f, view.yMax - 1.6f), 4, 0.55f);
+                HarbourArt.Lanterns(mb, new Vector2(view.xMax - view.width * 0.26f, view.yMax - 1.8f), new Vector2(view.xMax + 1f, view.yMax - 1.2f), 4, 0.55f);
             }
-            // Islands on the horizon, and the lighthouse on the big one.
-            foreach (var (cx, r, a) in new[] { (-6.5f, 2.6f, true), (-2.2f, 1.6f, true), (6.8f, 3.0f, false), (2.4f, 1.2f, false) })
-                mb.Disc(new Vector2(cx, horizon - r * 0.55f), r, a ? look.IslandA : look.IslandB, 48);
-            HarbourArt.Lighthouse(mb, new Vector2(4.9f, 2.55f), look.Night);
-            HarbourArt.Sea(mb, look, rail, horizon, -12f, 12f, 11, sun.x);
-            mb.Rect(new Rect(-far, rail, far - 12f, horizon - rail), look.SeaDeep, look.SeaLight);
-            mb.Rect(new Rect(12f, rail, far - 12f, horizon - rail), look.SeaDeep, look.SeaLight);
-            if (look.Torii) HarbourArt.Torii(mb, new Vector2(1.7f, -0.7f));
-            if (look.Whale) HarbourArt.WhaleTail(mb, new Vector2(1.6f, -0.4f), 1.1f);
-            HarbourArt.Boat(mb, new Vector2(-3.6f, 0.2f), 1f, look.Night || look.Lanterns);
-            // The pier: planks from the rail down, the rail, and two bollards with coiled rope.
+            HarbourArt.Islands(mb, look, horizon, -14f, 14f, 3 + port);
+            HarbourArt.Sea(mb, look, rail, horizon, -14f, 14f, 11, scene.Sun.x);
+            mb.Rect(new Rect(-far, rail, far - 14f, horizon - rail), look.SeaDeep, look.SeaLight);
+            mb.Rect(new Rect(14f, rail, far - 14f, horizon - rail), look.SeaDeep, look.SeaLight);
+            HarbourArt.Shallows(mb, look, horizon);
+            // The harbour light on its breakwater (red at Seto and Kujira Point, white at Lantern Bay and Hoshi Reef).
+            HarbourArt.Breakwater(mb, look, scene.Light, scene.LightDir, 1f, port % 2 == 0);
+            if (look.Torii) HarbourArt.Torii(mb, scene.Landmark);
+            if (look.Whale) HarbourArt.WhaleTail(mb, scene.Landmark + new Vector2(0f, 0.3f), 1.1f);
+            // (The boat is its own layer: see DrawHarbour.)
+            // The pier: planks from the rail down, the rail, and two bollards with coiled rope in the bottom corners
+            // (beside the cards in landscape; the cards cover them on a phone).
             Planks(mb, far, rail);
             mb.Rect(new Rect(-far, rail - 0.05f, far * 2, 0.42f), Art.Rail, Art.Rail);
             mb.Rect(new Rect(-far, rail + 0.3f, far * 2, 0.07f), Art.Ink, Art.Ink);
-            // (Out at the ends of the pier: the home screen's cards cover its middle; they show beside the cards in landscape.)
-            foreach (var (x, y, coil) in new[] { (-9.6f, -4.2f, 0), (9.8f, -5.6f, 3) })
+            var coils = new[]
             {
-                var c = new Vector2(x, y);
+                (new Vector2(view.xMin + 0.9f, Mathf.Min(rail - 1.4f, view.yMin + 1.1f)), 0),
+                (new Vector2(view.xMax - 0.9f, Mathf.Min(rail - 1.6f, view.yMin + 0.8f)), 3),
+            };
+            foreach (var (c, coil) in coils)
+            {
                 mb.Disc(c + new Vector2(0.08f, -0.1f), 1.05f, Art.WithAlpha(Art.Ink, 0.22f));
                 for (int k = 0; k < 3; k++)
                 {
@@ -254,6 +406,8 @@ namespace KnotLoose
         private void OnDestroy()
         {
             if (_deck) Destroy(_deck);
+            if (_boat) Destroy(_boat);
+            if (_water) Destroy(_water);
             if (Canvas) Destroy(Canvas.gameObject);
         }
     }

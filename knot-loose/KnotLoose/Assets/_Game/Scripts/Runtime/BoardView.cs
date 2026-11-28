@@ -122,7 +122,7 @@ namespace KnotLoose
             mb.Rect(new Rect(-far, railY + 0.3f, w + far * 2, 1.3f), look.SeaDeep, look.SeaLight);
             if (look.Whale) HarbourArt.WhaleTail(mb, new Vector2(w * 0.3f, railY + 0.55f), 0.55f);
             if (look.Torii) HarbourArt.Torii(mb, new Vector2(w * 0.3f, railY + 0.5f), 0.45f);
-            HarbourArt.Boat(mb, new Vector2(w * 0.72f, railY + 0.75f), 0.45f, look.Night || look.Lanterns);
+            HarbourArt.Boat(mb, look, new Vector2(w * 0.72f, railY + 0.75f), 0.45f);
 
             // Vertical planks: two tones, a light edge and grain lines, seams, and end joints with their nail heads.
             const float plank = 1.5f, seam = 0.05f;
