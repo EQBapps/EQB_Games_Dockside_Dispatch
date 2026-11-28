@@ -1,0 +1,7 @@
+<en-US>
+• Kamo shows you the ropes: he points out each new rope type and booster right on the deck, and explains what went wrong when a rope won't move.
+• Clearer help for hearts, stars and ropes blocked by another rope in their way.
+• Better play with a TV remote: move freely between ropes, and clear over/under arrows when tying.
+• A livelier harbour: the sky follows your clock, with gentle waves and a boat for each port.
+• Hard levels now pay 30 coins instead of 20.
+</en-US>

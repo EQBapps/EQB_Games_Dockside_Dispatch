@@ -18,8 +18,8 @@ namespace KnotLoose.EditorTools
         public const string CompanyName = "EQB Business Solutions";
         public const string ProductName = "Knot Loose";
         public const string BundleId = "com.eqbbusiness.knotloose";
-        public const string Version = "0.3.2";
-        public const int BuildNumber = 5;   // Android version code and iOS build number: up by one for every upload
+        public const string Version = "0.3.3";
+        public const int BuildNumber = 6;   // Android version code and iOS build number: up by one for every upload
 
         // LevelPlay (ads): Knot Loose's own apps. Empty = ads stay off on that platform.
         public const string LevelPlayAppKey = "29ecd9ccd";   // LevelPlay dashboard > Apps > Knot Loose (Android)
