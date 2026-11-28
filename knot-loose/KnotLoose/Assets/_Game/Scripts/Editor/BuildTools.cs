@@ -195,12 +195,19 @@ namespace KnotLoose.EditorTools
         {
             PlayerSettings.Android.minifyRelease = true;
             PlayerSettings.Android.minifyDebug = false;   // development (ad test suite) builds stay unshrunk
-            // "Custom Proguard File" has no public API; it makes Unity add Assets/Plugins/Android/proguard-user.txt.
+            // "Custom Proguard File" (Assets/Plugins/Android/proguard-user.txt) and "Custom Launcher Gradle Template"
+            // (launcherTemplate.gradle: resource shrinking with R8) have no public API.
             var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
             if (settings.Length == 0) return;
             var so = new SerializedObject(settings[0]);
-            var prop = so.FindProperty("useCustomProguardFile");
-            if (prop != null && !prop.boolValue) { prop.boolValue = true; so.ApplyModifiedPropertiesWithoutUndo(); }
+            bool changed = false;
+            foreach (var name in new[] { "useCustomProguardFile", "useCustomLauncherGradleManifest" })
+            {
+                var prop = so.FindProperty(name);
+                if (prop != null && !prop.boolValue) { prop.boolValue = true; changed = true; }
+                else if (prop == null) Debug.LogWarning($"[Build] Player setting {name} not found.");
+            }
+            if (changed) so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static bool Finish(bool ok, bool exitWhenDone)

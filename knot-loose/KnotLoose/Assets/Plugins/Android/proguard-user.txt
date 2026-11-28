@@ -11,8 +11,12 @@
 
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
 
-# --- Unity: player, Unity Ads / services (both called from C#) ---
--keep class com.unity3d.** { *; }
+# --- Unity: the player (also kept by proguard-unity.txt) and LevelPlay's Unity-side classes, which its C# names
+# (com.unity3d.mediation.LevelPlayAdSize and others). Unity Ads ships its own consumer rules (its public API, the
+# WebView bridge, protobuf), so its internals are left to R8 instead of being kept whole.
+-keep class com.unity3d.player.** { *; }
+-keep class com.unity3d.mediation.** { *; }
+-keep class com.unity3d.ironsourceads.** { *; }
 -dontwarn com.unity3d.**
 
 # --- Unity LevelPlay (ironSource) Unity bridge, plus LevelPlay's published rules ---
