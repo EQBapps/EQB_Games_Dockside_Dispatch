@@ -18,6 +18,9 @@ namespace Dockside
     {
         private const string GdprKey = "dd.privacy.gdpr", CcpaKey = "dd.privacy.ccpa_optout";
 
+        /// <summary>The privacy policy (the same page the Play listing links to), opened from Pause > Privacy and the consent card.</summary>
+        public const string PolicyUrl = "https://eqbsolutions.com/game/privacy-policy";
+
         private static readonly HashSet<string> GdprRegions = new HashSet<string>
         {
             // EU member states

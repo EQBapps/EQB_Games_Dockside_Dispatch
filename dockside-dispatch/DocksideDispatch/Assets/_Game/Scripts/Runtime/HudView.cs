@@ -434,7 +434,7 @@ namespace Dockside
                               string premiumLabel = null, Action premium = null)
         {
             const float TileH = 210, Gap = 26, GridW = 250 * 3 + Gap * 2;
-            // Tiles whose action is null don't apply here (on a TV: Privacy, which is about ads, and Reminders).
+            // Tiles whose action is null don't apply here (on a TV: Reminders).
             var tiles = new List<(string icon, string label, Color color, Action action, string badge)>
             {
                 ("modes", "Modes", Palette.Hex("EE8A2B"), modes, null),
@@ -534,18 +534,32 @@ namespace Dockside
         {
             var card = Card("Your privacy",
                 "Ads keep Dockside Dispatch free. Can our ad partners use data from this device to show ads that suit you? " +
-                "You can change this any time under Pause > Privacy.", 2);
+                "You can change this any time under Pause > Privacy.", 3);
             AddCardButton(card, "Yes, personalise ads", _pal.uiGood, () => answer(true), 0);
             AddCardButton(card, "No, keep ads general", Palette.Hex("8A8F98"), () => answer(false), 1);
+            AddCardButton(card, "Privacy policy", Palette.Hex("2F7FE0"), () => Application.OpenURL(Privacy.PolicyUrl), 2);
         }
 
-        /// <summary>Privacy settings: personalised ads (GDPR) and the "do not sell or share" opt-out (CCPA/CPRA).</summary>
+        /// <summary>
+        /// Privacy settings: personalised ads (GDPR), the "do not sell or share" opt-out (CCPA/CPRA) and the privacy policy.
+        /// On a TV there are no ads, and often no browser, so the card only gives the policy's address.
+        /// </summary>
         public void ShowPrivacy(string gdprLabel, Action toggleGdpr, string ccpaLabel, Action toggleCcpa, Action back)
         {
-            var card = Card("Privacy", "Choose how ad partners may use data from this device.", 3);
+            if (toggleGdpr == null)
+            {
+                // The address is too long for one line of the card: break it after "game/", never inside a word.
+                var tv = Card("Privacy", "There are no ads on TV. Our privacy policy is at\n" +
+                              Privacy.PolicyUrl.Replace("https://", "").Replace("game/", "game/\n"), 1);
+                AddCardButton(tv, "Back", Palette.Hex("8A8F98"), back, 0);
+                _cancel = back;
+                return;
+            }
+            var card = Card("Privacy", "Choose how ad partners may use data from this device.", 4);
             AddCardButton(card, gdprLabel, Palette.Hex("2F7FE0"), toggleGdpr, 0);
             AddCardButton(card, ccpaLabel, Palette.Hex("2F7FE0"), toggleCcpa, 1);
-            AddCardButton(card, "Back", Palette.Hex("8A8F98"), back, 2);
+            AddCardButton(card, "Privacy policy", Palette.Hex("2F7FE0"), () => Application.OpenURL(Privacy.PolicyUrl), 2);
+            AddCardButton(card, "Back", Palette.Hex("8A8F98"), back, 3);
             _cancel = back;
         }
 

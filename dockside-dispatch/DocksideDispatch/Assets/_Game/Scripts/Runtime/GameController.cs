@@ -1186,7 +1186,7 @@ namespace Dockside
                     _hud.HidePanels();
                     GameServices.ShowAchievements(failed => _hud.Banner($"Couldn't sign in to {GameServices.ServiceName}", GameServices.SignInHint));
                 },
-                privacy: Monetization.AdsAllowed ? ShowPrivacy : (System.Action)null,
+                privacy: ShowPrivacy,
                 restart: () => StartLevel(_levelNumber),
                 soundOn: Sfx.Enabled,
                 toggleSound: () => { Sfx.Enabled = !Sfx.Enabled; _hud.HidePanels(); OnPause(); },
@@ -1302,11 +1302,13 @@ namespace Dockside
 
         private void ShowPrivacy()
         {
+            // No ads on a TV: the card only shows where the privacy policy is.
+            bool ads = Monetization.AdsAllowed;
             _hud.ShowPrivacy(
                 gdprLabel: Privacy.GdprAnswer == 1 ? "Personalised ads: On" : "Personalised ads: Off",
-                toggleGdpr: () => { Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1; ApplyPrivacy(); ShowPrivacy(); },
+                toggleGdpr: ads ? () => { Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1; ApplyPrivacy(); ShowPrivacy(); } : (System.Action)null,
                 ccpaLabel: Privacy.CcpaOptOut ? "Do not sell/share my info: On" : "Do not sell/share my info: Off",
-                toggleCcpa: () => { Privacy.CcpaOptOut = !Privacy.CcpaOptOut; ApplyPrivacy(); ShowPrivacy(); },
+                toggleCcpa: ads ? () => { Privacy.CcpaOptOut = !Privacy.CcpaOptOut; ApplyPrivacy(); ShowPrivacy(); } : (System.Action)null,
                 back: () => { _hud.HidePanels(); OnPause(); });
         }
 
