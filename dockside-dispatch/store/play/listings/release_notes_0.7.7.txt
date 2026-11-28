@@ -1,0 +1,7 @@
+<en-US>
+• Enjoying the harbour? You can now rate Dockside Dispatch without leaving the game. We ask rarely, and only after you've cleared a few levels.
+• After you watch a video for a reward, the next ad waits longer.
+• The privacy policy is now one tap away in Pause > Privacy.
+• Android TV: the mode menu no longer covers the logo.
+• A slightly smaller app, plus stability fixes.
+</en-US>

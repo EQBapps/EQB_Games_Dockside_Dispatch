@@ -170,26 +170,36 @@ p { margin: 0; }
 .skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--night); padding: 0.5rem 1rem; z-index: 10; }
 .skip:focus { left: 1rem; top: 1rem; }
 
-/* ---------- header ---------- */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; }
-.top img { width: auto; height: clamp(72px, 6vw + 40px, 96px); }
+/* ---------- header: sticky, see-through over the hero video, a frosted night bar once the page scrolls ---------- */
+.top { position: fixed; inset: 0 0 auto; z-index: 20; transition: background-color 0.25s, box-shadow 0.25s; }
+.top-in { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.9rem; transition: padding 0.25s; }
+.top img { width: auto; height: clamp(60px, 6vw + 34px, 88px); transition: height 0.25s; }
 .top nav { display: flex; gap: clamp(0.9rem, 3vw, 2rem); flex-wrap: wrap; }
-.top nav a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: var(--t-sm); letter-spacing: 0.02em; }
-.top nav a:hover { color: var(--ink); }
+.top nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--t-sm); letter-spacing: 0.02em; text-shadow: 0 1px 3px rgba(28,18,70,0.85); }
+.top nav a:hover { color: var(--tide); }
+.top.scrolled { background: rgba(28,18,70,0.78); box-shadow: 0 1px 0 var(--line); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.top.scrolled .top-in { padding-block: 0.4rem; }
+.top.scrolled img { height: 52px; }
+section { scroll-margin-top: 4.5rem; }   /* so "Our games" etc. don't land under the bar */
 
 /* ---------- hero: the Dockside promo video, looping without sound, under the studio's line ---------- */
-.hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(560px, 80svh, 840px); }
-.hero-video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
-/* Night indigo over the left, under the text; the gameplay shows through on the right. (The video is Dockside's promo,
-   trimmed and cropped to its gameplay side: assets/video/dockside-promo.mp4, no sound track.) */
-.hero-scrim { position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(0deg, var(--night) 0%, rgba(28,18,70,0) 16%),
+.hero { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; min-height: clamp(600px, 86svh, 880px); }
+.hero-media { position: absolute; inset: 0; z-index: 0; }
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 18%; }   /* keep the game's top bar clear of the header */
+/* Night indigo over the left, under the text; the gameplay shows through on the right; a soft shade at the top keeps the
+   see-through header readable. (Wide screens: Dockside's landscape promo trimmed and cropped to its gameplay side,
+   assets/video/dockside-promo.mp4. Phones: the vertical promo without its captions and end card,
+   assets/video/dockside-promo-mobile.mp4. Neither has a sound track.) */
+.hero-scrim { position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(28,18,70,0.55) 0%, rgba(28,18,70,0) 22%),
+              linear-gradient(0deg, var(--night) 0%, rgba(28,18,70,0) 16%),
               linear-gradient(90deg, rgba(28,18,70,0.78) 0%, rgba(28,18,70,0.6) 34%, rgba(28,18,70,0.12) 60%, rgba(28,18,70,0) 100%); }
 @media (max-width: 919px) {
   .hero { align-items: flex-end; }
-  .hero-scrim { background: linear-gradient(0deg, var(--night) 0%, rgba(28,18,70,0.78) 42%, rgba(28,18,70,0.2) 100%); }
+  .hero-scrim { background: linear-gradient(180deg, rgba(28,18,70,0.55) 0%, rgba(28,18,70,0) 22%),
+                            linear-gradient(0deg, var(--night) 0%, rgba(28,18,70,0.78) 42%, rgba(28,18,70,0.2) 100%); }
 }
-.hero-copy { padding-block: clamp(3rem, 8vw, 6rem); }
+.hero-copy { position: relative; z-index: 1; padding-block: clamp(8rem, 10vw + 4rem, 10rem) clamp(3rem, 8vw, 6rem); }
 .hero h1 { max-width: 15ch;
   font-size: var(--t-hero); font-weight: 700; letter-spacing: -0.01em;
   /* the sticker lettering of the EQB logo: a chunky magenta drop under bright type */
@@ -206,7 +216,7 @@ p { margin: 0; }
 .soon b { font: 600 1.35rem/1.1 var(--body); letter-spacing: -0.01em; }
 .soon b::after { content: "Coming soon"; margin-left: 0.55rem; vertical-align: 0.2em; font: 700 0.62rem/1 var(--body); letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--night); background: var(--tide); padding: 0.22rem 0.45rem; border-radius: 999px; }
-.hero-pause { position: absolute; right: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; gap: 0.45rem;
+.hero-pause { position: absolute; z-index: 2; right: clamp(1rem, 3vw, 2rem); bottom: clamp(1rem, 3vw, 2rem); display: inline-flex; align-items: center; gap: 0.45rem;
   font: 600 var(--t-sm)/1 var(--body); color: var(--ink); background: rgba(28,18,70,0.6); border: 1px solid var(--line); border-radius: 999px;
   padding: 0.55rem 0.9rem; cursor: pointer; backdrop-filter: blur(6px); }
 .hero-pause:hover { background: rgba(28,18,70,0.85); }
@@ -216,6 +226,23 @@ p { margin: 0; }
 .textlink { font-weight: 600; }
 .hero .textlink { padding: 0.55rem 1rem; border-radius: 999px; background: rgba(28,18,70,0.72); text-decoration: none; backdrop-filter: blur(6px); }
 .hero .textlink:hover { background: rgba(28,18,70,0.9); }
+/* Phones: the vertical video gets the top of the screen to itself, and the words sit under it, overlapping only its
+   faded lower edge (they used to cover the whole hero). */
+@media (max-width: 699px) {
+  .hero { display: block; min-height: 0; }
+  .hero-media { position: relative; inset: auto; aspect-ratio: 720 / 1050; max-height: 76svh; width: 100%; }
+  .hero-video { object-position: 50% 0; }
+  .hero-scrim { background: linear-gradient(180deg, rgba(28,18,70,0.5) 0%, rgba(28,18,70,0) 16%),
+                            linear-gradient(0deg, var(--night) 0%, rgba(28,18,70,0.88) 13%, rgba(28,18,70,0) 34%); }
+  .hero-copy { margin-top: -5.5rem; padding-block: 0 2.75rem; }
+  .hero h1 { font-size: clamp(1.95rem, 8.4vw, 2.6rem); max-width: 17ch; }
+  .hero .lede { margin-top: 0.85rem; font-size: var(--t-base); }
+  .hero .lede .studio, .hero .lede .stores { display: none; }   /* the Studio section and the badges say it */
+  .hero .actions { margin-top: 1.35rem; gap: 0.75rem 1rem; }
+  .hero .badge img { height: 50px; }
+  .hero .soon { height: 50px; }
+  .hero-pause { top: calc(min(100vw * 1050 / 720, 76svh) - 8rem); bottom: auto; right: 1rem; }   /* on the video, above the words */
+}
 
 /* ---------- the playable harbour (in the Dockside section) ---------- */
 .try { margin-top: 3rem; display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; }
@@ -327,24 +354,31 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="wrap top">
-  <a href="/" aria-label="EQB Games home"><img src="/assets/img/eqb-games-logo-200.webp" srcset="/assets/img/eqb-games-logo-200.webp 1x, /assets/img/eqb-games-logo-480.webp 2.4x" width="163" height="200" alt="EQB Games"></a>
-  <nav aria-label="Main">
-    <a href="#dockside">Our games</a>
-    <a href="#studio">Studio</a>
-    <a href="#contact">Contact</a>
-  </nav>
+<header class="top" id="top">
+  <div class="wrap top-in">
+    <a href="/" aria-label="EQB Games home"><img src="/assets/img/eqb-games-logo-200.webp" srcset="/assets/img/eqb-games-logo-200.webp 1x, /assets/img/eqb-games-logo-480.webp 2.4x" width="163" height="200" alt="EQB Games"></a>
+    <nav aria-label="Main">
+      <a href="#dockside">Our games</a>
+      <a href="#studio">Studio</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
 </header>
 
 <main id="main">
   <div class="hero">
-    <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto" poster="/assets/video/dockside-promo-poster.webp" aria-hidden="true">
-      <source src="/assets/video/dockside-promo.mp4" type="video/mp4">
-    </video>
-    <div class="hero-scrim"></div>
+    <div class="hero-media">
+      <!-- Phones get the vertical cut (the media attribute picks it; the script below also handles older browsers and rotation). -->
+      <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto" poster="/assets/video/dockside-promo-poster.webp" aria-hidden="true">
+        <source src="/assets/video/dockside-promo-mobile.mp4" type="video/mp4" media="(max-width: 699px)">
+        <source src="/assets/video/dockside-promo.mp4" type="video/mp4">
+      </video>
+      <script>if (matchMedia("(max-width: 699px)").matches) document.getElementById("hero-video").poster = "/assets/video/dockside-promo-mobile-poster.webp";</script>
+      <div class="hero-scrim"></div>
+    </div>
     <div class="wrap hero-copy">
       <h1>Cosy puzzle games for your phone.</h1>
-      <p class="lede">We're the games studio at EQB Business Solutions in Hyderabad. Our first game, <strong>Dockside Dispatch</strong>, is out now on Google Play and coming soon to the App Store: sort the containers, fill the ships and keep the harbour moving.</p>
+      <p class="lede"><span class="studio">We're the games studio at EQB Business Solutions in Hyderabad. </span>Our first game, <strong>Dockside Dispatch</strong>, is out now<span class="stores"> on Google Play and coming soon to the App Store</span>: sort the containers, fill the ships and keep the harbour moving.</p>
       <div class="actions">
         <a class="badge" href="https://play.google.com/store/apps/details?id=com.eqbbusiness.docksidedispatch&amp;referrer=utm_source%3Dgames.eqbsolutions.com%26utm_medium%3Dwebsite%26utm_content%3Dhero" rel="noopener"><img src="/assets/img/google-play-badge.png" width="185" height="55" alt="Get Dockside Dispatch on Google Play"></a>
         <span class="soon" role="img" aria-label="Dockside Dispatch is coming soon to the App Store"><small>Coming soon to the</small><b>App Store</b></span>
@@ -490,17 +524,47 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
 </footer>
 
 <script>
-// Hero video: muted and looping; a Pause button for anyone who wants it still, and no motion with Reduce Motion on.
+// Header: see-through over the hero, a frosted bar once the page has scrolled.
+(() => {
+  const top = document.getElementById("top");
+  const update = () => top.classList.toggle("scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", update, { passive: true });
+  update();
+})();
+
+// Hero video: muted and looping; the vertical cut on phones, the wide one elsewhere (also after rotating, and in
+// browsers that ignore <source media>); a Pause button for anyone who wants it still, and no motion with Reduce Motion on.
 (() => {
   const video = document.getElementById("hero-video"), button = document.getElementById("hero-pause");
   if (!video || !button) return;
   const label = button.querySelector("span");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = window.matchMedia("(max-width: 699px)");
+  const CUTS = {
+    phone: { src: "/assets/video/dockside-promo-mobile.mp4", poster: "/assets/video/dockside-promo-mobile-poster.webp" },
+    wide:  { src: "/assets/video/dockside-promo.mp4",        poster: "/assets/video/dockside-promo-poster.webp" },
+  };
+  let userPaused = reduce;
   const show = () => { button.setAttribute("aria-pressed", String(video.paused)); label.textContent = video.paused ? "Play video" : "Pause video"; };
+  const pick = () => {
+    const cut = phone.matches ? CUTS.phone : CUTS.wide;
+    video.poster = cut.poster;
+    if (!video.currentSrc) return;   // not chosen yet: loadedmetadata calls this again
+    if (new URL(video.currentSrc, location.href).pathname === cut.src) return;
+    video.src = cut.src;
+    video.load();
+    if (!userPaused) video.play().catch(show);
+  };
   video.addEventListener("play", show);
   video.addEventListener("pause", show);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { video.removeAttribute("autoplay"); video.pause(); }
+  video.addEventListener("loadedmetadata", pick);
+  phone.addEventListener("change", pick);
+  if (reduce) { video.removeAttribute("autoplay"); video.pause(); }
   show();
-  button.addEventListener("click", () => { if (video.paused) video.play().catch(show); else video.pause(); });
+  button.addEventListener("click", () => {
+    if (video.paused) { userPaused = false; video.play().catch(show); }
+    else { userPaused = true; video.pause(); }
+  });
 })();
 
 (() => {
