@@ -12,7 +12,7 @@ With no arguments it does both, for every device. Run it from anywhere; the Edit
 It changes the Editor's PlayerPrefs (kl.*, dev_tv) and puts back the ones it saved when it finishes.
 
 Sizes (Play Console): phone 1080 x 1920; 7- and 10-inch tablets 1920 x 1200 (each side 1080 px or more);
-Chromebook 1920 x 1080; Android TV 1920 x 1080.
+Chromebook 1920 x 1080; Android TV 1920 x 1080. Foldables: 8 shots in store/play/foldable/ (see FOLDABLE).
 """
 import os
 import subprocess
@@ -37,7 +37,32 @@ DEVICES = {
     "tablet": (1920, 1200, True, False),
     "chromebook": (1920, 1080, True, False),
     "tv": (1920, 1080, False, True),
+    "foldable": (None, None, True, False),   # sizes per shot: FOLDABLE
 }
+
+# Foldables (Play Console): at least one unfolded 1:1, one unfolded 4:3 and one outer (folded) screen at 10:16 portrait;
+# the rest in the other allowed shapes; each side 960-3840 px. Each scene once, in the same order as the other devices,
+# so the first three Play shows are the three required shapes. (file name, width, height, scene)
+FOLDABLE = [
+    ("unfolded_1x1", 1600, 1600, "board"),
+    ("unfolded_4x3", 2048, 1536, "knot"),
+    ("folded_10x16", 1200, 1920, "lesson"),
+    ("unfolded_3x4", 1536, 2048, "tieit"),
+    ("unfolded_4x3", 2048, 1536, "harbour"),
+    ("unfolded_1x1", 1600, 1600, "knotlog"),
+    ("folded_10x16", 1200, 1920, "hard"),
+    ("unfolded_3x4", 1536, 2048, "win"),
+]
+FOLD_OUT = os.path.join(ROOT, "store", "play", "foldable")
+
+
+def shots(dev, only=None):
+    """(raw file, width, height, scene) for each screenshot of a device."""
+    if dev == "foldable":
+        return [(os.path.join(RAW, dev, f"{n + 1:02d}_{f}_{sc}.png"), w, h, sc) for n, (f, w, h, sc) in enumerate(FOLDABLE)
+                if not only or sc in only]
+    w, h, _, _ = DEVICES[dev]
+    return [(os.path.join(RAW, dev, sc[0] + ".png"), w, h, sc[0]) for sc in SCENES if not only or sc[0] in only]
 
 # The bowline (knot 3, level 18) is the listing's hero knot, as in the ads.
 BOWLINE = 3
@@ -163,12 +188,13 @@ def capture(devices, only=None):
     os.chdir(PROJECT)   # the unity CLI finds the project from the working folder
     saved = rec.save_prefs()
     try:
+        scenes = {sc[0]: sc for sc in SCENES}
         for dev in devices:
-            w, h, _, tv = DEVICES[dev]
+            tv = DEVICES[dev][3]
             os.makedirs(os.path.join(RAW, dev), exist_ok=True)
-            for name, _, _, level, steps, settle in SCENES:
-                if only and name not in only: continue
-                print(f"{dev}/{name}")
+            for path, w, h, name in shots(dev, only):
+                _, _, _, level, steps, settle = scenes[name]
+                print(f"{dev}/{os.path.basename(path)}")
                 if not play(level, tv, w, h):
                     print("    the game didn't start"); continue
                 for step in steps:
@@ -176,7 +202,6 @@ def capture(devices, only=None):
                     elif callable(step): step()
                     else: print("   ", cs(step))
                 time.sleep(settle)
-                path = os.path.join(RAW, dev, name + ".png")
                 print("   ", rec.unity("command", "capture", "game_view", "--width", str(w), "--height", str(h),
                                       "--output-path", path).splitlines()[-1][:80])
     finally:
@@ -214,17 +239,19 @@ def compose_one(shot, caption, bg, w, h):
 
 
 def compose(devices):
-    os.makedirs(OUT, exist_ok=True)
+    scenes = {sc[0]: sc for sc in SCENES}
     for dev in devices:
-        w, h, captions, _ = DEVICES[dev]
+        captions = DEVICES[dev][2]
+        out = FOLD_OUT if dev == "foldable" else OUT
+        os.makedirs(out, exist_ok=True)
         n = 0
-        for name, caption, bg, *_ in SCENES:
-            raw = os.path.join(RAW, dev, name + ".png")
+        for raw, w, h, name in shots(dev):
+            _, caption, bg, *_ = scenes[name]
             if not os.path.exists(raw): print("missing", raw); continue
             shot = Image.open(raw).convert("RGB")
             n += 1
             img = compose_one(shot, caption, bg, w, h) if captions else shot.resize((w, h), Image.LANCZOS)
-            path = os.path.join(OUT, f"{dev}_{n:02d}.png")
+            path = os.path.join(out, os.path.basename(raw) if dev == "foldable" else f"{dev}_{n:02d}.png")
             img.save(path)
             print("wrote", os.path.relpath(path, ROOT))
     if "tv" in devices: tv_banner()
