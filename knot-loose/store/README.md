@@ -32,13 +32,14 @@ policy. The game links to it from Settings and the privacy consent card. Re-uplo
 |---|---|
 | `../../branding/knot-loose/KnotLoose_Icon_Play512.png` | App icon, 512 x 512 |
 | `play/feature_graphic_1024x500.png` | Feature graphic |
-| `play/screenshots/phone_01..06.png` | Phone screenshots, 1080 x 1920, captioned |
+| `play/screenshots/phone_01..08.png` | Phone screenshots, 1080 x 1920, captioned |
 | `play/screenshots/tablet_01..08.png` | 7-inch and 10-inch tablet screenshots, 1920 x 1200, captioned |
 | `play/screenshots/chromebook_01..08.png` | Chromebook screenshots, 1920 x 1080, captioned |
 | `play/screenshots/tv_01..08.png` | Android TV screenshots, 1920 x 1080, the game's TV screen as it is (no captions) |
 | `play/tv_banner_1280x720.png` | Android TV banner for Play (the game's own copy is 320 x 180) |
+| `play/foldable/01..08_*.png` | Foldable screenshots, captioned: unfolded 1:1 (1600 x 1600) and 4:3 (2048 x 1536), the outer screen folded 10:16 (1200 x 1920), then 3:4 (1536 x 2048) and the same shapes again; the three Play requires come first |
 
-Screenshots: `python Tools/promo/store_shots.py` captures every scene at every device size in the open Editor, then adds the
+Screenshots (the harbour at sunset, Lantern Bay's own look, whatever the time of day): `python Tools/promo/store_shots.py` captures every scene at every device size in the open Editor, then adds the
 captions (`capture` / `compose`, a device or scene name to redo just that one). Raw captures go to `play/raw/` (not kept in
 git). The feature graphic: `python Tools/promo/make_ads.py <clips> store`.
 

@@ -167,6 +167,7 @@ UnityEngine.PlayerPrefs.SetInt("kl.coins", 1240);
 UnityEngine.PlayerPrefs.SetInt("kl.level", __LEVEL__);
 UnityEngine.PlayerPrefs.DeleteKey("kl.tieit.tap");
 UnityEngine.PlayerPrefs.SetInt("dev_tv", __TV__);
+UnityEngine.PlayerPrefs.SetInt("kl.sky", 3);   // the harbour at sunset, Lantern Bay's own look, whatever the time
 UnityEngine.PlayerPrefs.Save();
 return "prefs ok";"""
 
@@ -208,7 +209,7 @@ def capture(devices, only=None):
         rec.unity("command", "editor.playmode", "stop")
         time.sleep(3)
         rec.restore_prefs(saved)
-        rec.eval_code('UnityEngine.PlayerPrefs.DeleteKey("dev_tv"); UnityEngine.PlayerPrefs.Save(); return "ok";')
+        rec.eval_code('UnityEngine.PlayerPrefs.DeleteKey("dev_tv"); UnityEngine.PlayerPrefs.DeleteKey("kl.sky"); UnityEngine.PlayerPrefs.Save(); return "ok";')
 
 
 def compose_one(shot, caption, bg, w, h):
