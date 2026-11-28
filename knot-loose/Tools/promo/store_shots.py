@@ -166,6 +166,7 @@ for (int k = 0; k <= 6; k++) UnityEngine.PlayerPrefs.SetInt("kl.knot." + k, 1);
 UnityEngine.PlayerPrefs.SetInt("kl.coins", 1240);
 UnityEngine.PlayerPrefs.SetInt("kl.level", __LEVEL__);
 UnityEngine.PlayerPrefs.DeleteKey("kl.tieit.tap");
+foreach (var id in new[]{"first","top","lane","hearts","last_heart","stars","swell","tv_controls","oops_under","oops_lane","oops_hatch","oops_peg","oops_post"}) UnityEngine.PlayerPrefs.SetInt("kl.tip." + id, 1);   // Kamo's one-time tips already seen
 UnityEngine.PlayerPrefs.SetInt("dev_tv", __TV__);
 UnityEngine.PlayerPrefs.SetInt("kl.sky", 3);   // the harbour at sunset, Lantern Bay's own look, whatever the time
 UnityEngine.PlayerPrefs.Save();

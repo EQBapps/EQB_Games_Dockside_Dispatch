@@ -28,6 +28,8 @@ namespace KnotLoose
         private bool _snipArmed;
         private int _pulls;            // successful pulls this level (for the rising swish)
         private int _focus = -1;       // rope under the remote / keyboard cursor
+        private Vector2 _cursor;       // where on the board the cursor is: the point of the focused rope it moved to
+        private float _navQuietUntil;  // OK presses before this are ignored: the press that closed a card or started the level
         private bool _ending;
         private Vector2 _lastScreen;
         private MonoBehaviour _knotScreen;   // the knot lesson or Tie-it, while one is open
@@ -101,48 +103,127 @@ namespace KnotLoose
             _pulls = 0;
             _snipArmed = false;
             _hinted = _peeked = _focus = -1;
+            _cursor = new Vector2(_session.Board.Width * 0.5f, _session.Board.Height * 0.5f);
+            _navQuietUntil = Time.unscaledTime + 0.3f;
             _ending = false;
             _lastMove = Time.time;
 
             _hud.SetLevel(number, Curriculum.Port(number), _level.hard);
             _hud.SetHearts(_session.Hearts);
             _hud.SetProgress(0, _session.Board.RopeCount);
-            IntroduceBoosters(number);
+            var newBooster = IntroduceBoosters(number);
             RefreshBoosters();
-            ShowLevelBanner();
+            StartTips(newBooster);
             FitBoard();
             Analytics.Event("level_start", ("level", number), ("ropes", _session.Board.RopeCount), ("hard", _level.hard));
         }
 
+        // =====================================================================
+        // Kamo's tutorials (Tutorials.cs): the level's tip in his bubble, its spotlight on the board until the player has
+        // done the thing, and one-time reactions to wrong pulls, the last heart and a wet rope swelling.
+        // =====================================================================
+
+        private Tip _tip;   // the level's tip, or null
+
+        private void StartTips(BoosterType? newBooster)
+        {
+            _hud.Spot.Hide();
+            _tip = Tutorials.ForLevel(_levelNumber, _level, _session, newBooster, NavInput.NavMode);
+            if (_tip?.Id == "lane") Tutorials.MarkSeen("lane");
+            ShowLevelBanner();
+            if (_tip != null) Spotlight(_tip);
+            // A booster arriving on a level that already has its own tip (only when levels are skipped): a short word.
+            if (newBooster.HasValue && _tip != null && _tip.Booster != newBooster)
+            {
+                var b = Tutorials.BoosterTip(newBooster.Value);
+                _hud.Say(b.Title, b.Body, b.Pose, b.Sticker, 5f);
+            }
+            // On a TV, the first level played after level 1 says how the remote works (level 1 itself already does).
+            if (NavInput.NavMode && !Tutorials.Seen("tv_controls"))
+            {
+                Tutorials.MarkSeen("tv_controls");
+                if (_levelNumber != 1) _hud.Say("On the remote", "Pick a rope with the arrows, then press OK to pull it.", "kamo_point", "stk_dpad", 6f);
+            }
+        }
+
         private void ShowLevelBanner()
         {
-            if (_levelNumber == 1)
-                _hud.ShowBanner("Pull the ropes free!", $"{NavInput.Tap} a rope with nothing lying on top of it. Its arrow shows which way it slides.");
-            else if (_levelNumber == 2)
-                _hud.ShowBanner("Top rope first!", "Where two ropes cross, only the one on top can move.", "kamo_thinking");
-            else if (_level.knot >= 0)
+            if (_tip != null) _hud.ShowBanner(_tip.Title, _tip.Body, _tip.Pose, _tip.Sticker);
+            else _hud.HideBanner();
+        }
+
+        /// <summary>Spotlights what a tip is about: a point on the board, or a booster button.</summary>
+        private void Spotlight(Tip tip)
+        {
+            if (tip.Booster.HasValue)
             {
-                var knot = KnotCatalog.Get(_level.knot);
-                _hud.ShowBanner($"Untie the {knot.Name}", $"{knot.Japanese} · Free the top rope first.");
+                var rt = _hud.BoosterRect(tip.Booster.Value);
+                _hud.Spot.Show(() => rt && rt.gameObject.activeInHierarchy ? KnotStage.ScreenRect(rt).center : (Vector2?)null,
+                               () => { var r = KnotStage.ScreenRect(rt); return Mathf.Max(r.width, r.height) * 0.62f; }, tip.Dim, tip.Pointer);
+                return;
             }
-            else if (_levelNumber == Curriculum.PegsFrom)
-                _hud.ShowBanner("Pegs!", "Pegs stay on the deck. A rope can't slide out past one.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.TiesFrom)
-                _hud.ShowBanner("Tied ropes!", $"Two ropes are knotted together. {NavInput.Tap} one to loosen the knot first: it costs no heart.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.HatchesFrom)
-                _hud.ShowBanner("Hatches!", "A hatch only lets a rope of its own colour slide through.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.LinksFrom)
-                _hud.ShowBanner("Linked ropes!", "A cord ties two ropes. Pull one and it drags the other along, maybe into another rope's way. Pick your order.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.PulleysFrom)
-                _hud.ShowBanner("Pulleys!", "A pulley ahead turns a rope round: it backs out tail first, so check the way behind it.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.TarpsFrom)
-                _hud.ShowBanner("Tarps!", "A tarp hides the crossings under it. It lifts once a rope that runs under it is gone.", "kamo_thinking");
-            else if (_levelNumber == Curriculum.WetFrom)
-                _hud.ShowBanner("Wet ropes!", "The number counts your moves. Free a wet rope before it reaches 0, or it swells and costs a heart.", "kamo_thinking");
-            else if (_level.hard)
-                _hud.ShowBanner("Hard level!", "Take your time: there's no timer, only hearts.", "kamo_thinking");
-            else
-                _hud.HideBanner();
+            if (tip.At == null) return;
+            _hud.Spot.Show(() => { var p = tip.At(); return p.HasValue ? _board.BoardToScreen(p.Value) : (Vector2?)null; },
+                           () =>
+                           {
+                               var p = tip.At() ?? Vector2.zero;
+                               return (_board.BoardToScreen(p + new Vector2(tip.Radius, 0f)) - _board.BoardToScreen(p)).magnitude;
+                           }, tip.Dim, tip.Pointer);
+        }
+
+        /// <summary>After a rope comes free: the spotlight has done its job (level 1 keeps showing the next free rope).</summary>
+        private void OnTipPulled()
+        {
+            if (_tip == null) return;
+            if (_tip.Id == "first")
+            {
+                if (_pulls == 1)
+                {
+                    _hud.Spot.Undim();
+                    _hud.Say("Nice one!", "Keep going: free every rope to clear the deck.", "kamo_cheer", "stk_sparkle", 3.5f);
+                }
+                return;
+            }
+            if (_tip.Until == Tip.Done.Pull || _tip.Booster.HasValue) _hud.Spot.Hide();
+            // Level 2: after the first pull, "clear the way" if the board now shows a rope stopped by one across its path.
+            if (_levelNumber == 2 && _pulls == 1 && !Tutorials.Seen("lane") && Tutorials.LaneBlock(_session) is Vector2 lane)
+            {
+                Tutorials.MarkSeen("lane");
+                _tip = Tutorials.ClearTheWay(lane);
+                ShowLevelBanner();
+                Spotlight(_tip);
+            }
+        }
+
+        /// <summary>A wrong pull: the first of each kind gets Kamo's explanation (the last heart gets its own).</summary>
+        private void ReactToBlock()
+        {
+            if (_session.Lost) return;
+            if (_session.Hearts == 1 && !Tutorials.Seen("last_heart"))
+            {
+                Tutorials.MarkSeen("last_heart");
+                Tutorials.MarkSeen("hearts");
+                bool mend = SaveData.Introduced(BoosterType.Mend) && SaveData.Boosters(BoosterType.Mend) > 0;
+                _hud.Say("Careful!", mend ? "One heart left. Mend gives one back." : "One heart left. Take your time: there's no timer.",
+                         "kamo_oops", "stk_heartbreak", 5f);
+                return;
+            }
+            var tip = Tutorials.Blocked(_session.LastBlocks, _session.Board);
+            if (tip == null) return;
+            Tutorials.MarkSeen(tip.Id);
+            Tutorials.MarkSeen("hearts");
+            if (tip.Id == "oops_lane") Tutorials.MarkSeen("lane");
+            // The bubble goes low if what it points at is in the top half (where the floating bubble would cover it).
+            var at = tip.At?.Invoke();
+            bool low = at.HasValue && _board.BoardToScreen(at.Value).y > Screen.height * 0.5f;
+            _hud.Say(tip.Title, tip.Body, tip.Pose, tip.Sticker, 5f, low);
+            if (!_hud.Spot.Active) { Spotlight(tip); StartCoroutine(HideSpotAfter(5f)); }
+        }
+
+        private IEnumerator HideSpotAfter(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (_tip == null || _tip.Id != "first") _hud.Spot.Hide();
         }
 
         private void FitBoard()
@@ -209,6 +290,7 @@ namespace KnotLoose
                 var knotCell = RopePath.Centre(_session.Board.Level.crossings[_session.Board.TieOf[rope]].Cell);
                 _fx.Sparkle(knotCell, 0.6f, 6, Art.Gold);
                 _board.RefreshKnots(_session);
+                if (_tip != null && _tip.Until == Tip.Done.Untie) _hud.Spot.Hide();
                 if (_session.Lost) StartCoroutine(LoseAfterSnap());
                 return;
             }
@@ -217,6 +299,7 @@ namespace KnotLoose
                 if (_peeked == rope) _peeked = -1;
                 Sfx.PlayPitched("swish", 0.9f, Sfx.ScaleStep(_pulls));
                 _pulls++;
+                OnTipPulled();
                 Haptics.Light();
                 var path = view.Path;
                 _fx.SpeedLines(path.At(path.Length), path.TipDir);
@@ -242,6 +325,7 @@ namespace KnotLoose
                     if (b.Rope >= 0 && _board.Ropes.TryGetValue(b.Rope, out var blocker) && blocker) StartCoroutine(blocker.Flash());
                 _hud.SetHearts(_session.Hearts);
                 Analytics.Event("rope_blocked", ("level", _levelNumber), ("kind", _session.LastBlocks.Count > 0 ? _session.LastBlocks[0].Kind.ToString() : "none"));
+                ReactToBlock();
                 if (_session.Lost) StartCoroutine(LoseAfterSnap());
             }
         }
@@ -256,6 +340,12 @@ namespace KnotLoose
             Haptics.Heavy();
             _hud.SetHearts(_session.Hearts);
             Analytics.Event("wet_swell", ("level", _levelNumber));
+            if (!Tutorials.Seen("swell") && !_session.Lost)
+            {
+                Tutorials.MarkSeen("swell");
+                Tutorials.MarkSeen("hearts");
+                _hud.Say("It swelled!", "A wet rope swells when its count reaches 0, and that costs a heart.", "kamo_oops", "stk_drop", 5f);
+            }
         }
 
         private void BuildWetBadges()
@@ -366,6 +456,7 @@ namespace KnotLoose
         {
             if (_ending) yield break;
             _ending = true;
+            _hud.Spot.Hide();
             yield return new WaitForSeconds(0.6f);
             var centre = new Vector2(_session.Board.Width * 0.5f, _session.Board.Height * 0.5f);
             _fx.Sparkle(centre, 2.6f, 10);
@@ -382,6 +473,11 @@ namespace KnotLoose
 
             var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
             card.AddStars(stars);
+            if (!Tutorials.Seen("stars"))
+            {
+                Tutorials.MarkSeen("stars");
+                card.AddText("3 stars: clear a level without losing a heart.", TypeScale.Caption, Art.SubText);
+            }
             card.AddReward(coins, $"coins · {SaveData.Coins:N0} in all");
             var knotDef = _level.knot >= 0 ? KnotLibrary.Get(_level.knot) : null;
             if (_level.knot >= 0)
@@ -606,6 +702,7 @@ namespace KnotLoose
         private IEnumerator LoseAfterSnap()
         {
             _ending = true;
+            _hud.Spot.Hide();
             yield return new WaitForSeconds(0.6f);
             Analytics.Event("level_fail", ("level", _levelNumber), ("freed", _session.Freed));
             Sfx.Play("lose");
@@ -652,15 +749,19 @@ namespace KnotLoose
         // Boosters (Snip, Peek, Mend)
         // =====================================================================
 
-        private void IntroduceBoosters(int level)
+        /// <summary>Gives each booster whose level has come its free uses; returns the first one new on this level (Kamo introduces it).</summary>
+        private BoosterType? IntroduceBoosters(int level)
         {
+            BoosterType? first = null;
             foreach (BoosterType t in System.Enum.GetValues(typeof(BoosterType)))
                 if (level >= Monetization.IntroLevel(t) && !SaveData.Introduced(t))
                 {
                     SaveData.SetBoosters(t, SaveData.Boosters(t) + Monetization.FreeOnIntro);
                     SaveData.MarkIntroduced(t);
                     Analytics.Event("booster_intro", ("booster", t.ToString()), ("level", level));
+                    first ??= t;
                 }
+            return first;
         }
 
         private void RefreshBoosters()
@@ -682,7 +783,8 @@ namespace KnotLoose
                     ClearHint();
                     _peeked = free;
                     _board.Ropes[free].Shimmer = true;
-                    _board.Ropes[free].Focused = true;
+                    if (NavInput.NavMode) { SetFocus(free); _cursor = Middle(free); }
+                    else _board.Ropes[free].Focused = true;
                     Sfx.Play("peek");
                     break;
                 case BoosterType.Mend:
@@ -693,7 +795,7 @@ namespace KnotLoose
                     break;
                 case BoosterType.Snip:
                     _snipArmed = !_snipArmed;
-                    if (_snipArmed) _hud.ShowBanner("Snip!", $"{NavInput.Tap} any rope to cut it off the deck.", "kamo_thinking");
+                    if (_snipArmed) _hud.ShowBanner("Snip!", $"{NavInput.Tap} any rope to cut it off the deck.", "kamo_point", "icon_snip");
                     else ShowLevelBanner();
                     break;
             }
@@ -745,6 +847,7 @@ namespace KnotLoose
         {
             SaveData.SetBoosters(t, SaveData.Boosters(t) - 1);
             Analytics.Event("booster_used", ("booster", t.ToString()), ("level", _levelNumber));
+            if (_tip != null && _tip.Booster == t) _hud.Spot.Hide();
             RefreshBoosters();
         }
 
@@ -792,7 +895,7 @@ namespace KnotLoose
         {
             if (_pointer == null) return;
             int target = -1;
-            if (_levelNumber == 1 && !_ending && CardView.Current == null && !NavInput.NavMode) target = _session.Peek();
+            // (Level 1's pointer is now Kamo's spotlight: see Tutorials.)
             bool show = target >= 0 && _board.Ropes.TryGetValue(target, out var view) && view && !view.Busy;
             _pointer.gameObject.SetActive(show);
             if (!show) return;
@@ -814,45 +917,85 @@ namespace KnotLoose
                 else OpenPause();
                 return;
             }
-            if (CardView.Current != null || _ending || !NavInput.NavMode) { SetFocus(-1); return; }
-            if (_focus < 0 || !_session.OnDeck[_focus]) SetFocus(FirstRope());
+            if (CardView.Current != null || _ending || !NavInput.NavMode)
+            {
+                SetFocus(-1);
+                // The OK press that closes a card (Resume, Next level, Try again) must not also pull a rope.
+                _navQuietUntil = Time.unscaledTime + 0.3f;
+                return;
+            }
+            if (_focus < 0 || !_session.OnDeck[_focus]) SetFocus(NearestRope(_cursor));
             var move = NavInput.Move;
-            if (move != Vector2Int.zero) SetFocus(Neighbour(_focus, new Vector2(move.x, move.y)));
-            if (NavInput.Submit && _focus >= 0) OnRopeTapped(_focus);
-        }
-
-        private int FirstRope()
-        {
-            for (int r = 0; r < _session.OnDeck.Length; r++) if (_session.OnDeck[r]) return r;
-            return -1;
+            if (move != Vector2Int.zero) SetFocus(Neighbour(new Vector2(move.x, move.y)));
+            if (NavInput.Submit && _focus >= 0 && Time.unscaledTime >= _navQuietUntil) OnRopeTapped(_focus);
         }
 
         private Vector2 Middle(int rope) => _board.Ropes[rope].Path.At(_board.Ropes[rope].Path.Length * 0.5f);
 
-        /// <summary>The nearest rope in a direction from the focused one (by the ropes' middles).</summary>
-        private int Neighbour(int from, Vector2 dir)
+        /// <summary>Points along a rope as drawn, every half cell.</summary>
+        private IEnumerable<Vector2> PointsOf(int rope)
         {
-            if (from < 0) return FirstRope();
-            var a = Middle(from);
-            int best = from;
-            float bestScore = float.MaxValue;
-            foreach (var kv in _board.Ropes)
+            var path = _board.Ropes[rope].Path;
+            for (float s = 0f; s <= path.Length; s += 0.5f) yield return path.At(s);
+        }
+
+        private bool Selectable(int rope) => _session.OnDeck[rope] && _board.Ropes.TryGetValue(rope, out var v) && v;
+
+        /// <summary>The rope passing closest to a point on the board (the cursor moves to that spot on it).</summary>
+        private int NearestRope(Vector2 p)
+        {
+            int best = -1;
+            float bestD = float.MaxValue;
+            var at = p;
+            foreach (var r in _board.Ropes.Keys)
             {
-                if (kv.Key == from || !_session.OnDeck[kv.Key] || !kv.Value) continue;
-                var d = Middle(kv.Key) - a;
-                float along = Vector2.Dot(d, dir);
-                if (along <= 0.2f) continue;
-                float side = Mathf.Abs(Vector2.Dot(d, new Vector2(-dir.y, dir.x)));
-                float score = along + side * 2f;
-                if (score < bestScore) { bestScore = score; best = kv.Key; }
+                if (!Selectable(r)) continue;
+                foreach (var q in PointsOf(r))
+                {
+                    float d = (q - p).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = r; at = q; }
+                }
             }
+            if (best >= 0) _cursor = at;
+            return best;
+        }
+
+        /// <summary>
+        /// The next rope in a direction from the cursor. Every part of every rope counts, not just its middle, so a
+        /// long rope or one whose middle lines up with another's can always be reached: the nearest piece of another rope
+        /// ahead of the cursor (within a wide cone, straight ahead preferred) wins, and the cursor moves onto that piece.
+        /// </summary>
+        private int Neighbour(Vector2 dir)
+        {
+            if (_focus < 0) return NearestRope(_cursor);
+            var side = new Vector2(-dir.y, dir.x);
+            int best = -1;
+            float bestScore = float.MaxValue;
+            var bestAt = _cursor;
+            foreach (var r in _board.Ropes.Keys)
+            {
+                if (r == _focus || !Selectable(r)) continue;
+                foreach (var q in PointsOf(r))
+                {
+                    var d = q - _cursor;
+                    float along = Vector2.Dot(d, dir);
+                    if (along < 0.4f) continue;
+                    float off = Mathf.Abs(Vector2.Dot(d, side));
+                    if (off > along * 2.5f + 0.5f) continue;
+                    float score = along + off * 2f;
+                    if (score < bestScore) { bestScore = score; best = r; bestAt = q; }
+                }
+            }
+            if (best < 0) return _focus;   // nothing further that way: stay
+            _cursor = bestAt;
             return best;
         }
 
         private void SetFocus(int rope)
         {
             if (rope == _focus) return;
-            if (_focus >= 0 && _board.Ropes.TryGetValue(_focus, out var old) && old) old.Focused = _focus == _peeked;
+            // Without a remote, Peek's safe rope keeps its halo; with one, the cursor is the only halo.
+            if (_focus >= 0 && _board.Ropes.TryGetValue(_focus, out var old) && old) old.Focused = _focus == _peeked && !NavInput.NavMode;
             _focus = rope;
             if (_focus >= 0 && _board.Ropes.TryGetValue(_focus, out var v) && v) v.Focused = true;
         }

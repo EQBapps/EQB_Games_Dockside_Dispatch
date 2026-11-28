@@ -28,7 +28,13 @@ namespace KnotLoose
         private RectTransform _safe, _boardArea;
         private RectTransform _pause, _levelPill, _hearts, _banner, _progress, _boosterColumn;
         private TMP_Text _levelText, _portText, _progressText, _bannerTitle, _bannerBody;
-        private Image _progressFill, _kamo;
+        private Image _progressFill, _kamo, _sticker, _stickerDisc, _stickerIcon;
+        private RectTransform _bubble, _tail, _kamoHolder, _stickerHolder;
+        private KamoSpot _spot;
+        private string _shownKey;                 // what the banner shows now (title, body, pose, sticker): a change pops Kamo in
+        private Coroutine _sayRoutine;
+        private bool _floating;                   // a one-off message shown over the board without changing the layout
+        private bool _floatLow;                   // ...shown low (above "Ropes freed"), clear of what it points at
         private readonly List<Image> _heartIcons = new List<Image>();
         private readonly Dictionary<BoosterType, Button> _boosters = new Dictionary<BoosterType, Button>();
         private readonly Dictionary<BoosterType, TMP_Text> _badges = new Dictionary<BoosterType, TMP_Text>();
@@ -66,14 +72,35 @@ namespace KnotLoose
             for (int i = 0; i < GameSession.MaxHearts; i++)
                 _heartIcons.Add(Ui.Icon("icon_heart", hearts.transform, Art.Red, 58, new Vector2((i - 1) * 66, 0)));
 
-            // Kamo's banner
-            var banner = Ui.InkPanel("Banner", _safe, Art.Panel);
-            _banner = Ui.RootOf(banner);
-            _kamo = Ui.Icon("kamo_happy", banner.transform, Color.white, 128);
-            _bannerTitle = Ui.Text("Title", banner.transform, "", 40, Art.Ink, TextAnchor.LowerLeft);
-            _bannerTitle.fontSizeMin = 22;
-            _bannerBody = Ui.Text("Body", banner.transform, "", 30, Art.SubText, TextAnchor.UpperLeft);
+            // Kamo's bubble (the tutorials): Kamo, who pops in and bobs, beside a speech bubble whose tail points at him,
+            // and a sticker (Kamo's "emoji") on the bubble's corner that pops in and wobbles.
+            _banner = UiFactory.Rect("Banner", _safe, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            _tail = Ui.RootOf(Ui.InkPanel("Tail", _banner, Art.Panel, 0.4f));
+            _tail.localRotation = Quaternion.Euler(0, 0, 45);
+            var bubble = Ui.InkPanel("Bubble", _banner, Art.Panel);
+            _bubble = Ui.RootOf(bubble);
+            _kamoHolder = UiFactory.Rect("Kamo", _banner, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, Vector2.zero);
+            _kamo = Ui.Icon("kamo_happy", _kamoHolder, Color.white, 128);
+            UiFactory.Stretch((RectTransform)_kamo.transform);
+            _kamo.gameObject.AddComponent<Bob>().Set(5f, 2f, 1.9f);
+            _bannerTitle = Ui.Text("Title", bubble.transform, "", TypeScale.Heading, Art.Red, TextAnchor.LowerLeft);
+            _bannerTitle.fontSizeMin = TypeScale.Body;
+            _bannerBody = Ui.Text("Body", bubble.transform, "", TypeScale.Body, Art.Ink, TextAnchor.UpperLeft, false);
+            _bannerBody.fontSizeMin = TypeScale.Caption - 2;
+            _stickerHolder = UiFactory.Rect("Sticker", _banner, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104, 104));
+            var stickerRoot = UiFactory.Rect("Wobble", _stickerHolder, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            stickerRoot.gameObject.AddComponent<Bob>().Set(4f, 8f, 1.6f);
+            _sticker = Ui.Icon("stk_sparkle", stickerRoot, Color.white, 104);
+            UiFactory.Stretch((RectTransform)_sticker.transform);
+            // A booster's own icon as a sticker: on a white disc with an ink rim.
+            var discRim = Ui.Icon("ring", stickerRoot, Art.Ink, 100);
+            discRim.sprite = UiFactory.Disc;
+            _stickerDisc = discRim;
+            var discFill = Ui.Icon("ring", discRim.transform, Color.white, 86);
+            discFill.sprite = UiFactory.Disc;
+            _stickerIcon = Ui.Icon("icon_peek", discRim.transform, Art.Ink, 60);
             _banner.gameObject.SetActive(false);
+            _spot = KamoSpot.Create(_canvas);
 
             // Ropes freed
             _progress = UiFactory.Rect("Progress", _safe, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
@@ -144,12 +171,8 @@ namespace KnotLoose
             Ui.Place(_levelPill, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2((pauseW - heartsW) * 0.25f, -top), new Vector2(pillW, 130));
             Ui.Place(_hearts, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-m, -top - 10), new Vector2(heartsW, 110));
             float y = top + 130 + 30;
-            if (_bannerShown)
-            {
-                Ui.Place(_banner, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -y), new Vector2(cw, 180));
-                LayoutBannerContent(cw, 180);
-                y += 180 + 24;
-            }
+            if (_bannerShown || _floating) PlaceBanner();
+            if (_bannerShown) y += BannerH + 24;
             // Bottom: boosters, and "Ropes freed" above them.
             const float bh = 190, bottomPad = 34;
             float gap = 28, bw = Mathf.Min(290, (cw - 2 * gap) / 3);
@@ -176,11 +199,7 @@ namespace KnotLoose
             Ui.Place(_pause, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m), new Vector2(120, 120));
             Ui.Place(_levelPill, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m - 150), new Vector2(pillW, 130));
             Ui.Place(_hearts, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m - 310), new Vector2(240, 110));
-            if (_bannerShown)
-            {
-                Ui.Place(_banner, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m - 460), new Vector2(pillW, 300));
-                LayoutBannerContent(pillW, 300);
-            }
+            if (_bannerShown || _floating) PlaceBanner();
             Ui.Place(_progress, new Vector2(0, 0), new Vector2(0, 0), new Vector2(m, m), new Vector2(pillW, 96));
 
             float bw = rightW - 50;
@@ -195,28 +214,64 @@ namespace KnotLoose
             _boardArea.offsetMax = new Vector2(-(m + rightW), -16);
         }
 
-        private void LayoutBannerContent(float w, float h)
+        private const float BannerH = 210, BannerLandH = 360;
+
+        /// <summary>Puts Kamo's bubble in its slot: under the top bar (portrait), or in the left column (landscape).</summary>
+        private void PlaceBanner()
         {
-            bool tall = h > 200;
-            var kamo = (RectTransform)_kamo.transform;
-            var title = (RectTransform)_bannerTitle.transform;
-            var body = (RectTransform)_bannerBody.transform;
-            if (!tall)
+            float W = _safe.rect.width;
+            if (!Landscape)
             {
-                Ui.Place(kamo, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(124, 124));
-                Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -16), new Vector2(w - 180, 56));
-                Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(150, -74), new Vector2(w - 180, 86));
-                _bannerTitle.alignment = TypeScale.Align(TextAnchor.MiddleLeft);
-                _bannerBody.alignment = TypeScale.Align(TextAnchor.UpperLeft);
+                const float m = 28, top = 24;
+                float cw = Mathf.Min(W - 2 * m, 1000);
+                if (_floating && _floatLow && !_bannerShown)
+                    Ui.Place(_banner, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 34 + 190 + 36 + 96 + 24), new Vector2(cw, BannerH));
+                else
+                    Ui.Place(_banner, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -(top + 130 + 30)), new Vector2(cw, BannerH));
+                LayoutBannerContent(cw, BannerH);
             }
             else
             {
-                // Narrow column (landscape): a small Kamo beside the title, the text below across the full width.
-                Ui.Place(kamo, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -12), new Vector2(92, 92));
-                Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(112, -12), new Vector2(w - 128, 92));
-                Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(22, -116), new Vector2(w - 44, h - 130));
-                _bannerTitle.alignment = TypeScale.Align(TextAnchor.MiddleLeft);
-                _bannerBody.alignment = TypeScale.Align(TextAnchor.UpperLeft);
+                // Between the hearts and "Ropes freed", as tall as that space allows (a TV keeps its edges clear).
+                const float m = 30, top = m + 440;
+                float colW = Mathf.Clamp(W * 0.25f, 300, 420), pillW = colW - 20;
+                float h = Mathf.Clamp(_safe.rect.height - top - (m + 96 + 24), 220, BannerLandH);
+                Ui.Place(_banner, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -top), new Vector2(pillW, h));
+                LayoutBannerContent(pillW, h);
+            }
+        }
+
+        private void LayoutBannerContent(float w, float h)
+        {
+            bool tall = Landscape;
+            var title = (RectTransform)_bannerTitle.transform;
+            var body = (RectTransform)_bannerBody.transform;
+            _bannerTitle.alignment = TypeScale.Align(TextAnchor.MiddleLeft);
+            _bannerBody.alignment = TypeScale.Align(TextAnchor.UpperLeft);
+            if (!tall)
+            {
+                // Kamo stands at the left, his feet on the bubble's bottom line; the bubble's tail points at him.
+                const float kamoW = 190, pad = 26;
+                Ui.Place(_kamoHolder, new Vector2(0, 0), new Vector2(0.5f, 0f), new Vector2(kamoW * 0.5f - 6, -8), new Vector2(kamoW, kamoW));
+                float bx = kamoW - 4;
+                Ui.Place(_bubble, new Vector2(0, 0), new Vector2(0, 0), new Vector2(bx, 0), new Vector2(w - bx, h));
+                _tail.gameObject.SetActive(true);
+                Ui.Place(_tail, new Vector2(0, 0), new Vector2(0.5f, 0.5f), new Vector2(bx + 4, h * 0.42f), new Vector2(40, 40));
+                Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(pad, -14), new Vector2(w - bx - pad - 96, 58));
+                Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(pad, -74), new Vector2(w - bx - pad * 2, h - 86));
+                Ui.Place(_stickerHolder, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-48, -26), new Vector2(104, 104));
+            }
+            else
+            {
+                // Narrow column (landscape): the bubble fills the slot; Kamo at its top left with the title beside him,
+                // the text below across the bubble; the sticker on the top-right corner.
+                const float kamoW = 118, pad = 22;
+                Ui.Place(_bubble, new Vector2(0, 0), new Vector2(0, 0), Vector2.zero, new Vector2(w, h));
+                _tail.gameObject.SetActive(false);
+                Ui.Place(_kamoHolder, new Vector2(0, 1), new Vector2(0.5f, 0f), new Vector2(kamoW * 0.5f + 6, -kamoW - 6), new Vector2(kamoW, kamoW));
+                Ui.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(kamoW + 10, -14), new Vector2(w - kamoW - 10 - 44, kamoW - 8));
+                Ui.Place(body, new Vector2(0, 1), new Vector2(0, 1), new Vector2(pad, -kamoW - 14), new Vector2(w - pad * 2, h - kamoW - 26));
+                Ui.Place(_stickerHolder, new Vector2(1, 1), new Vector2(0.5f, 0.5f), new Vector2(-14, -10), new Vector2(84, 84));
             }
         }
 
@@ -267,27 +322,129 @@ namespace KnotLoose
 
         public RectTransform BoosterRect(BoosterType t) => _boosterRoots[t];
 
-        public void ShowBanner(string title, string body, string kamo = "kamo_happy")
+        /// <summary>
+        /// Kamo's bubble for the level (it stays while the level lasts, and the board fits below it).
+        /// <paramref name="kamo"/>: his pose (kamo_happy, kamo_thinking, kamo_point, kamo_cheer, kamo_oops; the player's
+        /// outfit is applied). <paramref name="sticker"/>: a sticker (stk_*) or a booster icon (icon_*), or none.
+        /// </summary>
+        public void ShowBanner(string title, string body, string kamo = "kamo_happy", string sticker = null)
         {
-            _bannerTitle.text = title;
-            _bannerBody.text = body;
-            var tex = Resources.Load<Texture2D>("UI/" + Cosmetics.Resolve(kamo));
-            if (tex) _kamo.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            StopSay();
             bool was = _bannerShown;
             _bannerShown = true;
-            _banner.gameObject.SetActive(true);
+            Fill(title, body, kamo, sticker);
             if (!was) Layout();
         }
 
         public void HideBanner()
         {
+            StopSay();
             if (!_bannerShown) return;
             _bannerShown = false;
             _banner.gameObject.SetActive(false);
+            _shownKey = null;
             Layout();
         }
 
+        /// <summary>
+        /// A one-off line from Kamo (a reaction, a tip), for <paramref name="seconds"/>: in the level's bubble if there is
+        /// one (the level's own words come back after), otherwise floating in the bubble's place over the board, so the
+        /// board doesn't move (<paramref name="low"/>: on a phone, low over the board instead, clear of a spotlight near the top).
+        /// </summary>
+        public void Say(string title, string body, string kamo, string sticker, float seconds = 4.5f, bool low = false)
+        {
+            StopSay();
+            _floatLow = low;
+            var restore = _bannerShown ? (_bannerTitle.text, _bannerBody.text, _pose, _stickerName) : default;
+            bool hadBanner = _bannerShown;
+            if (!hadBanner) { _floating = true; PlaceBanner(); }
+            Fill(title, body, kamo, sticker);
+            _sayRoutine = StartCoroutine(SayFor(seconds, hadBanner, restore));
+        }
+
+        private System.Collections.IEnumerator SayFor(float seconds, bool hadBanner, (string title, string body, string pose, string sticker) restore)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            _sayRoutine = null;
+            if (hadBanner && _bannerShown) Fill(restore.title, restore.body, restore.pose, restore.sticker);
+            else if (_floating) { _floating = false; _banner.gameObject.SetActive(false); _shownKey = null; }
+        }
+
+        private void StopSay()
+        {
+            if (_sayRoutine != null) { StopCoroutine(_sayRoutine); _sayRoutine = null; }
+            if (_floating && !_bannerShown) { _banner.gameObject.SetActive(false); _shownKey = null; }
+            _floating = false;
+        }
+
+        private string _pose = "kamo_happy", _stickerName;
+
+        private void Fill(string title, string body, string kamo, string sticker)
+        {
+            _bannerTitle.text = title;
+            _bannerBody.text = body;
+            _pose = kamo;
+            _stickerName = sticker;
+            var tex = Resources.Load<Texture2D>("UI/" + Cosmetics.Resolve(kamo));
+            if (tex) _kamo.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+            bool icon = sticker != null && sticker.StartsWith("icon_");
+            _stickerHolder.gameObject.SetActive(sticker != null);
+            _sticker.gameObject.SetActive(sticker != null && !icon);
+            _stickerDisc.gameObject.SetActive(icon);
+            if (sticker != null)
+            {
+                var st = Resources.Load<Texture2D>("UI/" + sticker);
+                if (st)
+                {
+                    var sp = Sprite.Create(st, new Rect(0, 0, st.width, st.height), new Vector2(0.5f, 0.5f), 100f);
+                    if (icon) _stickerIcon.sprite = sp; else _sticker.sprite = sp;
+                }
+            }
+            _banner.gameObject.SetActive(true);
+            string key = title + "|" + body + "|" + kamo + "|" + sticker;
+            if (key != _shownKey && isActiveAndEnabled) StartCoroutine(PopIn());
+            _shownKey = key;
+        }
+
+        /// <summary>Kamo springs up into place, then the sticker pops on with a twist.</summary>
+        private System.Collections.IEnumerator PopIn()
+        {
+            if (MotionPrefs.Reduced) { _kamoHolder.localScale = Vector3.one; _stickerHolder.localScale = Vector3.one; yield break; }
+            _stickerHolder.localScale = Vector3.zero;
+            yield return Tween.Run(0.32f, e => { if (_kamoHolder) _kamoHolder.localScale = Vector3.one * Mathf.LerpUnclamped(0.55f, 1f, e); }, Tween.EaseOutBack);
+            yield return Tween.Run(0.28f, e =>
+            {
+                if (!_stickerHolder) return;
+                _stickerHolder.localScale = Vector3.one * Mathf.LerpUnclamped(0f, 1f, e);
+                _stickerHolder.localRotation = Quaternion.Euler(0, 0, Mathf.LerpUnclamped(-35f, 0f, e));
+            }, Tween.EaseOutBack);
+        }
+
+        /// <summary>Kamo's spotlight over the board (see <see cref="KamoSpot"/>).</summary>
+        public KamoSpot Spot => _spot;
+
         public Transform CanvasRoot => _safe;
         public Canvas Canvas => _canvas;
+    }
+
+    /// <summary>A gentle idle motion: bobbing up and down and rocking a little (still with Reduce Motion).</summary>
+    public class Bob : MonoBehaviour
+    {
+        private float _height, _angle, _period, _phase;
+
+        public void Set(float height, float angle, float period)
+        {
+            _height = height; _angle = angle; _period = period;
+            _phase = UnityEngine.Random.value * 6.28f;
+        }
+
+        private void Update()
+        {
+            var rt = (RectTransform)transform;
+            if (MotionPrefs.Reduced || _period <= 0f) { rt.anchoredPosition = Vector2.zero; transform.localRotation = Quaternion.identity; return; }
+            float t = Time.unscaledTime * Mathf.PI * 2f / _period + _phase;
+            rt.anchoredPosition = new Vector2(0f, _height * Mathf.Sin(t));
+            transform.localRotation = Quaternion.Euler(0, 0, _angle * Mathf.Sin(t * 0.5f));
+        }
     }
 }

@@ -51,6 +51,8 @@ namespace KnotLoose
         private int _step;
         private bool _dragging, _busy;
         private bool _tapMode;
+        private float _quietUntil;           // OK presses before this are ignored (the press that opened Tie-it)
+        private Vector2Int _overDir = Vector2Int.up;   // the D-pad direction that picks OVER (towards its chip); UNDER is the opposite
         private readonly List<(KnotCrossing x, float arc, int overSide)> _crossings = new List<(KnotCrossing, float, int)>();
         private int _next;                // the next crossing to pass
         private bool _laneOk;             // the right lane has been picked for it
@@ -103,6 +105,7 @@ namespace KnotLoose
             _view.ShowEnd = true;
             _view.NextStep = 0;
             _tapMode = TapModeSaved;
+            _quietUntil = Time.unscaledTime + 0.35f;
 
             int i = 0;
             foreach (var (x, arc) in _g.TieCrossings())
@@ -182,8 +185,27 @@ namespace KnotLoose
         {
             var b = Ui.InkButton("Chip_" + label, _stage.Safe, color, onClick);
             var rt = (RectTransform)b.transform;
-            rt.sizeDelta = new Vector2(220, 100);   // big enough to tap: the lanes can be picked with the chips too
-            Ui.Text("Label", rt.Find("Fill"), label, TypeScale.Body, Color.white);
+            rt.sizeDelta = new Vector2(NavInput.NavMode ? 270 : 220, 100);   // big enough to tap: the lanes can be picked with the chips too
+            // With a remote: a pulsing gold outline (both chips are the choice) and an arrow for the D-pad direction.
+            var halo = UiFactory.Rect("Halo", rt, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            halo.offsetMin = new Vector2(-12, -12); halo.offsetMax = new Vector2(12, 12);
+            halo.SetAsFirstSibling();
+            var hi = halo.gameObject.AddComponent<Image>();
+            hi.sprite = UiFactory.Rounded; hi.type = Image.Type.Sliced; hi.color = UiFactory.FocusColor; hi.raycastTarget = false;
+            halo.gameObject.SetActive(NavInput.NavMode);
+            var fill = rt.Find("Fill");
+            var text = Ui.Text("Label", fill, label, TypeScale.Body, Color.white);
+            var arrow = Ui.Icon("icon_play", fill, Color.white, 40);
+            arrow.name = "Arrow";
+            var art = (RectTransform)arrow.transform;
+            art.anchorMin = art.anchorMax = new Vector2(0f, 0.5f);
+            art.anchoredPosition = new Vector2(44, 0);
+            arrow.gameObject.SetActive(NavInput.NavMode);
+            if (NavInput.NavMode)
+            {
+                var trt = (RectTransform)text.transform;
+                trt.offsetMin = new Vector2(trt.offsetMin.x + 56, trt.offsetMin.y);
+            }
             rt.gameObject.SetActive(false);
             return rt;
         }
@@ -279,11 +301,32 @@ namespace KnotLoose
 
             if (TapMode && AtLaneStop())
             {
+                // The D-pad direction towards a chip picks it (the chips sit beside the lanes, so that can be any way round).
                 var move = NavInput.Move;
-                if (move.y > 0) PickLane(true);
-                else if (move.y < 0) PickLane(false);
+                if (move != Vector2Int.zero)
+                {
+                    if (move == _overDir) { StartCoroutine(Ui.PopIn(_overChip, 0.18f)); PickLane(true); }
+                    else if (move == -_overDir) { StartCoroutine(Ui.PopIn(_underChip, 0.18f)); PickLane(false); }
+                    else ShowTip($"At a crossing, press {DirName(_overDir)} for OVER or {DirName(-_overDir)} for UNDER: the arrows on the buttons show which.");
+                }
             }
-            if (TapMode && NavInput.Submit && EventSystem.current?.currentSelectedGameObject == null) Advance();
+            if (TapMode && SubmitPressed) Advance();
+        }
+
+        /// <summary>OK on the remote (not the press that opened this screen, and not one meant for a focused button).</summary>
+        private bool SubmitPressed => NavInput.Submit && Time.unscaledTime >= _quietUntil && EventSystem.current?.currentSelectedGameObject == null;
+
+        private static Vector2Int Quantize(Vector2 v) =>
+            Mathf.Abs(v.x) >= Mathf.Abs(v.y) ? new Vector2Int(v.x >= 0 ? 1 : -1, 0) : new Vector2Int(0, v.y >= 0 ? 1 : -1);
+
+        private static string DirName(Vector2Int d) => d.y > 0 ? "up" : d.y < 0 ? "down" : d.x > 0 ? "right" : "left";
+
+        private static void PointArrow(RectTransform chip, Vector2Int d)
+        {
+            var arrow = chip.Find("Fill/Arrow");
+            if (arrow == null) return;
+            float angle = d.x > 0 ? 0f : d.x < 0 ? 180f : d.y > 0 ? 90f : -90f;
+            arrow.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
 
         private bool Pending => _next < _crossings.Count && !_laneOk;
@@ -307,6 +350,24 @@ namespace KnotLoose
             var n = new Vector2(-t.y, t.x);
             _stage.PinTo(_overChip, p + n * side * 1.45f);
             _stage.PinTo(_underChip, p - n * side * 1.45f);
+            if (!NavInput.NavMode) return;
+            // With a remote: each chip's arrow points the D-pad way that picks it, and the outlines pulse.
+            _overDir = Quantize(n * side);
+            PointArrow(_overChip, _overDir);
+            PointArrow(_underChip, -_overDir);
+            float pulse = MotionPrefs.Reduced ? 1f : 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f);
+            foreach (var chip in new[] { _overChip, _underChip })
+            {
+                var halo = chip.Find("Halo");
+                if (halo == null) continue;
+                halo.gameObject.SetActive(true);
+                var img = halo.GetComponent<Image>();
+                img.color = Art.WithAlpha(UiFactory.FocusColor, pulse);
+            }
+            if (AtLaneStop())
+                _hint.text = $"Over or under? Press {DirName(_overDir)} for OVER, {DirName(-_overDir)} for UNDER.";
+            else if (TapMode)
+                _hint.text = $"{NavInput.Tap} to move the end on.";
         }
 
         /// <summary>The end follows the finger along the path, forward only, stopping at a crossing until a lane is picked.</summary>
@@ -449,7 +510,7 @@ namespace KnotLoose
             if (TapMode)
             {
                 _tension = Mathf.PingPong(Time.time * 0.9f, 1f);
-                bool stop = (down && !KnotStage.OverUi()) || (NavInput.Submit && EventSystem.current?.currentSelectedGameObject == null);
+                bool stop = (down && !KnotStage.OverUi()) || SubmitPressed;
                 SetMeter();
                 if (stop) Release();
                 return;

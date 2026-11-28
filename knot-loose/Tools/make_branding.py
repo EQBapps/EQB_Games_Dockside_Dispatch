@@ -103,9 +103,19 @@ def kamo(expression="happy", outfit="sailor"):
     sou'wester and coat), yukata (indigo festival yukata with a red obi and a hachimaki headband), captain (navy coat
     with brass buttons and a peaked cap).
     """
-    if expression == "happy":
-        eyes = (f'<path d="M 108 178 Q 120 162 132 178" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
-                f'<path d="M 170 178 Q 182 162 194 178" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>')
+    # Expressions (the in-game guide, GDD: "Kamo"): happy, thinking, point (looking and pointing right with his wing),
+    # cheer (both wings up, beak open, sparkles), oops (wide eyes, worried brows, a sweat drop).
+    happy_eyes = (f'<path d="M 108 178 Q 120 162 132 178" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
+                  f'<path d="M 170 178 Q 182 162 194 178" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>')
+    if expression in ("happy", "cheer"):
+        eyes = happy_eyes
+    elif expression == "point":
+        eyes = (f'<ellipse cx="124" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="127" cy="169" r="4.5" fill="#fff"/>'
+                f'<ellipse cx="186" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="189" cy="169" r="4.5" fill="#fff"/>')
+    elif expression == "oops":
+        eyes = (f'<circle cx="120" cy="176" r="15" fill="#fff" stroke="{INK}" stroke-width="6"/><circle cx="121" cy="178" r="6" fill="{INK}"/>'
+                f'<circle cx="182" cy="176" r="15" fill="#fff" stroke="{INK}" stroke-width="6"/><circle cx="181" cy="178" r="6" fill="{INK}"/>'
+                f'<path d="M 104 156 L 130 146 M 198 156 L 172 146" stroke="{INK}" stroke-width="7" stroke-linecap="round"/>')
     else:
         eyes = (f'<ellipse cx="120" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="116" cy="169" r="4.5" fill="#fff"/>'
                 f'<ellipse cx="182" cy="175" rx="11" ry="15" fill="{INK}"/><circle cx="178" cy="169" r="4.5" fill="#fff"/>')
@@ -135,6 +145,26 @@ def kamo(expression="happy", outfit="sailor"):
                  # The collar: a V in white (yukata) or the coat's darker colour.
                  f'<path d="M 108 228 L 150 256 L 192 228" fill="none" stroke="{"#FFFFFF" if outfit == "yukata" else coat[1]}" stroke-width="12" stroke-linecap="round"/>'
                  f'<ellipse cx="150" cy="202" rx="106" ry="102" fill="none" stroke="{INK}" stroke-width="9"/>')
+
+    if expression == "point":
+        # The wing held out level, pointing right (at the thing he is explaining).
+        right_wing = (f'<path d="M 238 196 C 262 190, 282 182, 296 178 C 310 176, 312 196, 300 202 C 282 210, 262 220, 244 226 Z" fill="{sleeve}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>'
+                      f'<path d="M 294 180 C 306 178, 310 192, 302 198 C 298 194, 295 187, 294 180 Z" fill="{sleeve_tip}"/>')
+    else:
+        right_wing = (f'<path d="M 228 196 C 250 176, 262 138, 276 112 C 292 104, 306 118, 300 140 C 292 172, 274 200, 248 216 Z" fill="{sleeve}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>'
+                      f'<path d="M 279 117 C 289 110, 302 118, 299 136 C 292 134, 284 126, 279 117 Z" fill="{sleeve_tip}"/>')
+    if expression == "cheer":
+        left = (f'<path d="M 72 196 C 50 176, 38 138, 24 112 C 8 104, -6 118, 0 140 C 8 172, 26 200, 52 216 Z" fill="{left_wing if coat else "#FFFFFF"}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>'
+                + sparkle(36, 64, 16, YELLOW) + sparkle(268, 64, 12, "#FFFFFF"))
+        beak = (f'<path d="M 134 194 L 170 194 L 152 210 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>'
+                f'<path d="M 140 214 L 164 214 L 152 232 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>'
+                f'<path d="M 142 210 L 162 210" stroke="#B5462A" stroke-width="6" stroke-linecap="round"/>')
+    else:
+        left = f'<ellipse cx="62" cy="230" rx="22" ry="40" transform="rotate(-14 62 230)" fill="{left_wing}" stroke="{INK}" stroke-width="7"/>'
+        beak = f'<path d="M 136 196 L 168 196 L 152 224 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>'
+    if expression == "oops":
+        # A sweat drop on the side of his head.
+        beak += f'<path d="M 238 118 C 244 132, 254 140, 254 150 C 254 160, 238 162, 236 150 C 234 140, 236 130, 238 118 Z" fill="#9FD3FF" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
 
     neckerchief = ""
     if outfit == "sailor":
@@ -181,17 +211,108 @@ def kamo(expression="happy", outfit="sailor"):
   <ellipse cx="150" cy="312" rx="74" ry="10" fill="{INK}" opacity="0.22"/>
   <path d="M 112 292 l -14 18 h 34 z M 176 292 l -10 18 h 34 z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
   <polygon points="56,240 16,262 78,270" fill="#C9C3D6" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M 228 196 C 250 176, 262 138, 276 112 C 292 104, 306 118, 300 140 C 292 172, 274 200, 248 216 Z" fill="{sleeve}" stroke="{INK}" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M 279 117 C 289 110, 302 118, 299 136 C 292 134, 284 126, 279 117 Z" fill="{sleeve_tip}"/>
+  {right_wing}
   <ellipse cx="150" cy="202" rx="106" ry="102" fill="#FFFFFF" stroke="{INK}" stroke-width="9"/>
   {dress}
-  <ellipse cx="62" cy="230" rx="22" ry="40" transform="rotate(-14 62 230)" fill="{left_wing}" stroke="{INK}" stroke-width="7"/>
+  {left}
   {eyes}
   <ellipse cx="98" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
   <ellipse cx="204" cy="206" rx="15" ry="9" fill="#FFB3B3" opacity="0.85"/>
-  <path d="M 136 196 L 168 196 L 152 224 Z" fill="#FF9A2E" stroke="{INK}" stroke-width="7" stroke-linejoin="round"/>
+  {beak}
   {neckerchief}
   {hat}"""
+
+
+# ---- Stickers: Kamo's "emoji" (the tutorial and reaction stickers), Direction A cel style ---------------------------
+# Each is drawn in a 120 x 120 box with ink outlines; a thick white rim round the whole shape makes it a sticker.
+
+def burst(cx, cy, r_out, r_in, n, color):
+    pts = []
+    for i in range(n * 2):
+        a = math.pi * i / n - math.pi / 2
+        r = r_out if i % 2 == 0 else r_in
+        pts.append(f"{cx + math.cos(a) * r:.1f},{cy + math.sin(a) * r:.1f}")
+    return f'<polygon points="{" ".join(pts)}" fill="{color}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+
+
+def star(cx, cy, r, color):
+    pts = []
+    for i in range(10):
+        a = math.pi * i / 5 - math.pi / 2
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append(f"{cx + math.cos(a) * rr:.1f},{cy + math.sin(a) * rr:.1f}")
+    return f'<polygon points="{" ".join(pts)}" fill="{color}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+
+
+STICKERS = {
+    "sparkle": lambda: sparkle(54, 64, 42, YELLOW) + sparkle(94, 24, 16, "#FFFFFF"),
+    "snap": lambda: burst(60, 60, 50, 30, 9, RED) + burst(60, 60, 26, 14, 7, YELLOW),
+    "heartbreak": lambda: (f'<path d="M 60 102 C 20 76, 8 48, 26 30 C 42 16, 58 26, 60 38 C 62 26, 78 16, 94 30 C 112 48, 100 76, 60 102 Z" fill="{RED}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+                           f'<polyline points="60,38 50,56 64,66 54,86" fill="none" stroke="{INK}" stroke-width="11" stroke-linejoin="round"/>'
+                           f'<polyline points="60,38 50,56 64,66 54,86" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>'),
+    "knot": lambda: (f'<path d="M 14 86 C 14 34, 70 18, 82 50 C 92 78, 50 98, 44 72 C 38 46, 86 30, 106 42" fill="none" stroke="{INK}" stroke-width="24" stroke-linecap="round"/>'
+                     f'<path d="M 14 86 C 14 34, 70 18, 82 50 C 92 78, 50 98, 44 72 C 38 46, 86 30, 106 42" fill="none" stroke="{RED}" stroke-width="13" stroke-linecap="round"/>'
+                     f'<path d="M 14 86 C 14 34, 70 18, 82 50 C 92 78, 50 98, 44 72 C 38 46, 86 30, 106 42" fill="none" stroke="#FFB0A8" stroke-width="3" stroke-dasharray="6 9" stroke-linecap="round"/>'),
+    "lock": lambda: (f'<path d="M 38 56 L 38 40 C 38 18, 82 18, 82 40 L 82 56" fill="none" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>'
+                     f'<path d="M 38 56 L 38 40 C 38 18, 82 18, 82 40 L 82 56" fill="none" stroke="#C9C3D6" stroke-width="7" stroke-linecap="round"/>'
+                     f'<rect x="24" y="52" width="72" height="56" rx="12" fill="{YELLOW}" stroke="{INK}" stroke-width="6"/>'
+                     f'<circle cx="60" cy="74" r="8" fill="{INK}"/><rect x="56" y="76" width="8" height="18" rx="3" fill="{INK}"/>'),
+    "link": lambda: (f'<g transform="rotate(-35 60 60)">'
+                     f'<rect x="8" y="42" width="58" height="36" rx="18" fill="none" stroke="{INK}" stroke-width="18"/>'
+                     f'<rect x="8" y="42" width="58" height="36" rx="18" fill="none" stroke="#A9B8D6" stroke-width="8"/>'
+                     f'<rect x="54" y="42" width="58" height="36" rx="18" fill="none" stroke="{INK}" stroke-width="18"/>'
+                     f'<rect x="54" y="42" width="58" height="36" rx="18" fill="none" stroke="#A9B8D6" stroke-width="8"/></g>'),
+    "drop": lambda: (f'<path d="M 60 10 C 72 34, 96 56, 96 78 C 96 98, 80 110, 60 110 C 40 110, 24 98, 24 78 C 24 56, 48 34, 60 10 Z" fill="#3B8FD9" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+                     f'<ellipse cx="45" cy="80" rx="8" ry="13" fill="#FFFFFF" opacity="0.85"/>'),
+    "party": lambda: (f'<polygon points="12,110 40,50 72,82" fill="{YELLOW}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+                      f'<path d="M 30 72 L 52 88 M 22 92 L 40 104" stroke="{RED}" stroke-width="7" stroke-linecap="round"/>'
+                      + "".join(f'<rect x="{x}" y="{y}" width="12" height="7" rx="2" fill="{c}" stroke="{INK}" stroke-width="3" transform="rotate({r} {x + 6} {y + 3})"/>'
+                                for x, y, c, r in ((70, 22, RED, 20), (92, 46, BLUE, -30), (52, 14, "#2BB3B1", 50), (96, 76, YELLOW, 10)))
+                      + f'<path d="M 58 46 C 66 30, 80 30, 84 14" fill="none" stroke="{BLUE}" stroke-width="5" stroke-linecap="round"/>'),
+    "star": lambda: star(60, 62, 52, YELLOW),
+    "peg": lambda: (f'<circle cx="60" cy="64" r="40" fill="#A8643A" stroke="{INK}" stroke-width="7"/>'
+                    f'<circle cx="52" cy="54" r="22" fill="#C9844F"/>'
+                    f'<path d="M 84 22 L 108 46 M 108 22 L 84 46" stroke="{INK}" stroke-width="14" stroke-linecap="round"/>'
+                    f'<path d="M 84 22 L 108 46 M 108 22 L 84 46" stroke="{RED}" stroke-width="7" stroke-linecap="round"/>'),
+    "tarp": lambda: (f'<rect x="14" y="22" width="92" height="80" rx="10" fill="#E8D6A8" stroke="{INK}" stroke-width="6"/>'
+                     f'<rect x="24" y="32" width="72" height="60" rx="6" fill="none" stroke="#B99B62" stroke-width="3" stroke-dasharray="7 6"/>'
+                     + "".join(f'<circle cx="{x}" cy="{y}" r="7" fill="{RED}" stroke="{INK}" stroke-width="4"/>' for x, y in ((22, 30), (98, 30), (22, 94), (98, 94)))),
+    "pulley": lambda: (f'<circle cx="60" cy="62" r="42" fill="#C9C3D6" stroke="{INK}" stroke-width="7"/>'
+                       f'<circle cx="60" cy="62" r="26" fill="none" stroke="#8E86A3" stroke-width="6"/>'
+                       f'<circle cx="60" cy="62" r="10" fill="{INK}"/>'
+                       f'<path d="M 14 108 L 18 62 C 20 26, 100 26, 102 62 L 106 108" fill="none" stroke="{INK}" stroke-width="14" stroke-linecap="round"/>'
+                       f'<path d="M 14 108 L 18 62 C 20 26, 100 26, 102 62 L 106 108" fill="none" stroke="{RED}" stroke-width="7" stroke-linecap="round"/>'),
+    "dpad": lambda: (f'<rect x="14" y="10" width="92" height="100" rx="24" fill="#3A3150" stroke="{INK}" stroke-width="6"/>'
+                     f'<path d="M 48 22 H 72 V 48 H 98 V 72 H 72 V 98 H 48 V 72 H 22 V 48 H 48 Z" fill="#E7E1EE" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+                     f'<circle cx="60" cy="60" r="11" fill="{YELLOW}" stroke="{INK}" stroke-width="4"/>'),
+    "flame": lambda: (f'<path d="M 60 110 C 28 106, 20 78, 32 56 C 38 66, 44 68, 46 62 C 42 42, 52 20, 70 10 C 68 30, 94 44, 94 72 C 94 94, 80 108, 60 110 Z" fill="#FF7A2E" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+                      f'<path d="M 60 104 C 44 100, 42 86, 48 76 C 52 82, 56 82, 58 78 C 56 66, 62 56, 70 50 C 70 62, 82 70, 80 84 C 80 96, 72 104, 60 104 Z" fill="{YELLOW}"/>'),
+    "path": lambda: (f'<path d="M 14 96 C 30 60, 50 52, 76 50" fill="none" stroke="{INK}" stroke-width="14" stroke-linecap="round" stroke-dasharray="1 20"/>'
+                     f'<path d="M 14 96 C 30 60, 50 52, 76 50" fill="none" stroke="{YELLOW}" stroke-width="8" stroke-linecap="round" stroke-dasharray="1 20"/>'
+                     f'<polygon points="70,32 98,50 70,68" fill="{YELLOW}" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
+                     f'<rect x="100" y="20" width="14" height="62" rx="5" fill="{RED}" stroke="{INK}" stroke-width="5"/>'),
+}
+
+
+def sticker_html(kind, size=160):
+    """One sticker, transparent: the shape drawn twice, first as a thick white rim, then in colour."""
+    shape = STICKERS[kind]()
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+.rim * {{ fill: #FFFFFF !important; stroke: #FFFFFF !important; stroke-width: 22px !important; stroke-dasharray: none !important; opacity: 1 !important; }}
+.shadow * {{ fill: {INK} !important; stroke: {INK} !important; stroke-width: 22px !important; stroke-dasharray: none !important; }}
+</style></head><body style="margin:0">
+<svg width="{size}" height="{size}" viewBox="-14 -14 148 148">
+<g class="shadow" opacity="0.25" transform="translate(3 6)">{shape}</g><g class="rim">{shape}</g>{shape}</svg></body></html>"""
+
+
+def render_kamo(work):
+    """Kamo's expressions (UI/kamo_<expression>.png and their outfit versions) and the stickers (UI/stk_<kind>.png)."""
+    ui = os.path.join(GAME, "Resources", "UI")
+    for expression in ("happy", "thinking", "point", "cheer", "oops"):
+        render(work, f"kamo_{expression}.html", kamo_html(expression), (256, 256), os.path.join(ui, f"kamo_{expression}.png"), transparent=True)
+    render_outfits(work)
+    for kind in STICKERS:
+        render(work, f"stk_{kind}.html", sticker_html(kind), (160, 160), os.path.join(ui, f"stk_{kind}.png"), transparent=True)
 
 
 def kamo_html(expression, size=256, outfit="sailor"):
@@ -436,7 +557,7 @@ def render_outfits(work):
     """Kamo's outfits (Cosmetics.cs): UI/kamo_<expression>_<outfit>.png, used in place of the sailor pictures."""
     ui = os.path.join(GAME, "Resources", "UI")
     for outfit in ("raincoat", "yukata", "captain"):
-        for expression in ("happy", "thinking"):
+        for expression in ("happy", "thinking", "point", "cheer", "oops"):
             name = f"kamo_{expression}_{outfit}"
             render(work, f"{name}.html", kamo_html(expression, 256, outfit), (256, 256), os.path.join(ui, name + ".png"), transparent=True)
 
@@ -476,10 +597,7 @@ def main():
 
     # Kamo for the in-game banner (replaces the placeholder drawn by make_icons.py).
     ui = os.path.join(GAME, "Resources", "UI")
-    for expression in ("happy", "thinking"):
-        png = os.path.join(ui, f"kamo_{expression}.png")
-        render(work, f"kamo_{expression}.html", kamo_html(expression), (256, 256), png, transparent=True)
-    render_outfits(work)
+    render_kamo(work)
 
     render_splash()
     for f in ("KnotLoose_Logo.png", "KnotLoose_Icon.png", "TV_Banner.png"):
@@ -496,6 +614,11 @@ if __name__ == "__main__":
         shutil.rmtree(tmp, ignore_errors=True)
     elif sys.argv[1:] == ["splash"]:   # boot-splash logos only: python Tools/make_branding.py splash
         render_splash()
+    elif sys.argv[1:] == ["kamo"]:   # Kamo's expressions, outfits and stickers: python Tools/make_branding.py kamo
+        tmp = tempfile.mkdtemp(prefix="kl_kamo_")
+        shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)
+        render_kamo(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)
     elif sys.argv[1:] == ["outfits"]:   # Kamo's outfits only: python Tools/make_branding.py outfits
         tmp = tempfile.mkdtemp(prefix="kl_kamo_")
         shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)

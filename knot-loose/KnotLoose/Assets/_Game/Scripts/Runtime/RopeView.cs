@@ -46,7 +46,9 @@ namespace KnotLoose
 
         public bool Shimmer { set { if (_shimmer != value) { _shimmer = value; Rebuild(); } } }
 
-        public bool Focused { set => _focus = value ? 1 : 0; }
+        // Redrawn when it changes: Update only redraws while the halo is on, so switching it off must clear it here
+        // (otherwise the old halo stays drawn and a new one appears on each rope the cursor visits).
+        public bool Focused { set { float f = value ? 1 : 0; if (_focus != f) { _focus = f; Rebuild(); } } }
 
         /// <summary>How far the rope has slid along its path (dragged by a linked rope, or being pulled).</summary>
         public float Offset => _offset;
