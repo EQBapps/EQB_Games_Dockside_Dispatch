@@ -278,4 +278,42 @@ namespace KnotLoose
             if (on) transform.localScale = _baseScale * (MotionPrefs.Reduced ? 1.04f : 1.04f + 0.015f * Mathf.Sin(Time.unscaledTime * 5f));
         }
     }
+
+    /// <summary>
+    /// Keeps the remote's focus on a button that can be seen and pressed, on one screen or card. Unity's automatic
+    /// navigation can carry the selection to a button the player can't see (behind a card, or on a hidden canvas), or a
+    /// click on nothing can clear it; with a remote the player would then be stuck. Each frame in nav mode this puts the
+    /// selection back on the last good button under <see cref="Root"/>, else on <see cref="Fallback"/>.
+    /// </summary>
+    public class FocusKeeper : MonoBehaviour
+    {
+        public Transform Root;
+        public Func<GameObject> Fallback;
+        /// <summary>True while something else (a card on top) owns the focus.</summary>
+        public Func<bool> Paused;
+        private GameObject _last;
+
+        public static FocusKeeper Add(GameObject host, Transform root, Func<GameObject> fallback, Func<bool> paused = null)
+        {
+            var k = host.AddComponent<FocusKeeper>();
+            k.Root = root;
+            k.Fallback = fallback;
+            k.Paused = paused;
+            return k;
+        }
+
+        private void LateUpdate()
+        {
+            var es = EventSystem.current;
+            if (es == null || Root == null || (Paused != null && Paused())) return;
+            var cur = es.currentSelectedGameObject;
+            if (Valid(cur)) { _last = cur; return; }
+            if (!NavInput.NavMode) return;
+            var to = Valid(_last) ? _last : Fallback?.Invoke();
+            if (Valid(to)) es.SetSelectedGameObject(to);
+        }
+
+        private bool Valid(GameObject g) =>
+            g != null && g.activeInHierarchy && g.transform.IsChildOf(Root) && g.TryGetComponent<Selectable>(out var s) && s.IsInteractable();
+    }
 }

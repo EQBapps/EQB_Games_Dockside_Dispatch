@@ -71,6 +71,9 @@ namespace KnotLoose
             Premium.Changed += Refresh;
             _stage.LayoutChanged += Layout;
             Show(Tab.Deals);
+            // A remote starts on the first tab, and its focus never gets lost (the cards are rebuilt per tab).
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(_tabs[0].gameObject);
+            FocusKeeper.Add(gameObject, safe, () => _tabs[(int)_tab] ? _tabs[(int)_tab].gameObject : null, () => CardView.Current != null);
             Analytics.Event("shop_open");
         }
 

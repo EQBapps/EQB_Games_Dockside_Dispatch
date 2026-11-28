@@ -17,7 +17,7 @@ namespace KnotLoose
     {
         private KnotStage _stage;
         private Action _onPlay, _onDaily, _onLog, _onSettings, _onShop;
-        private RectTransform _logo, _coins, _settings, _shop, _port, _play, _daily, _log;
+        private RectTransform _logo, _coins, _settings, _shop, _port, _play, _daily, _log, _keys;
 
         public static HarbourScreen Open(Camera cam, Action onPlay, Action onDaily, Action onLog, Action onSettings, Action onShop)
         {
@@ -155,9 +155,20 @@ namespace KnotLoose
             _log = (RectTransform)lb.transform;
             Tile(_log.Find("Fill"), "icon_book", "Knot Log", $"{SaveData.KnotsLearned()} of {Curriculum.Knots} knots", false);
 
+            // On a TV: what the remote's keys do here, in a small strip at the bottom left.
+            if (ScreenInfo.IsTv)
+            {
+                var keys = Ui.InkPanel("Keys", safe, Art.Panel);
+                _keys = Ui.RootOf(keys);
+                var kt = Ui.Text("Label", keys.transform, "Arrows: move   ·   OK: choose   ·   Back: settings", TypeScale.Caption, Art.Ink);
+                Stretch(kt, Vector2.zero, Vector2.one, new Vector2(24, 0), new Vector2(-24, 0));
+            }
+
             _stage.LayoutChanged += Layout;
             Layout();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(_play.gameObject);
+            // The remote's focus never gets lost here: back on the last button it was on, or on Play.
+            FocusKeeper.Add(gameObject, safe, () => _play ? _play.gameObject : null, () => CardView.Current != null);
             StartCoroutine(Ui.PopIn(_play));
             Analytics.Event("home_open", ("level", level), ("knots", SaveData.KnotsLearned()), ("streak", streak));
         }
@@ -204,6 +215,7 @@ namespace KnotLoose
             Ui.Place(_settings, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m, -m), new Vector2(104, 104));
             Ui.Place(_shop, new Vector2(0, 1), new Vector2(0, 1), new Vector2(m + 104 + 24, -m), new Vector2(208, 104));
             Ui.Place(_coins, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-m, -m), new Vector2(260, 104));
+            if (_keys) Ui.Place(_keys, new Vector2(0, 0), new Vector2(0, 0), new Vector2(m, m), new Vector2(760, 76));
             if (!_stage.Landscape)
             {
                 float cw = Mathf.Min(W - 2 * m, 960);
@@ -312,7 +324,12 @@ namespace KnotLoose
 
         private void Update()
         {
-            if (NavInput.Back) _onSettings?.Invoke();
+            // Back: closes a card that is open (Settings), otherwise opens Settings.
+            if (NavInput.Back)
+            {
+                if (CardView.Current != null) CardView.Current.Close();
+                else _onSettings?.Invoke();
+            }
 #if ENABLE_INPUT_SYSTEM
             // Test tools: T steps the sky through the times of day (then back to the clock).
             var kb = UnityEngine.InputSystem.Keyboard.current;

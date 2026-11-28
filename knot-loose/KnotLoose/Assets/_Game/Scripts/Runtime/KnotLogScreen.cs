@@ -76,6 +76,7 @@ namespace KnotLoose
             _stage.LayoutChanged += Layout;
             Layout();
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(_tiles[0].gameObject);
+            FocusKeeper.Add(gameObject, _stage.Safe, () => _tiles[0] ? _tiles[0].gameObject : null, () => CardView.Current != null);
             Analytics.Event("knot_log_open", ("port", _port), ("learned", SaveData.KnotsLearned()));
         }
 

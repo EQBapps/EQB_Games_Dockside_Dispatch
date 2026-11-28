@@ -26,6 +26,7 @@ namespace KnotLoose
 
         private Canvas _canvas;
         private RectTransform _safe, _boardArea;
+        private CanvasGroup _group;
         private RectTransform _pause, _levelPill, _hearts, _banner, _progress, _boosterColumn;
         private TMP_Text _levelText, _portText, _progressText, _bannerTitle, _bannerBody;
         private Image _progressFill, _kamo, _sticker, _stickerDisc, _stickerIcon;
@@ -50,11 +51,13 @@ namespace KnotLoose
         {
             _canvas = UiFactory.CreateCanvas("HUD");
             _canvas.transform.SetParent(transform, false);
+            _group = _canvas.gameObject.AddComponent<CanvasGroup>();
             _safe = UiFactory.Rect("Safe", _canvas.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _boardArea = UiFactory.Rect("BoardArea", _safe, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             // Pause
             var pause = Ui.InkButton("Pause", _safe, Art.Panel, () => Paused?.Invoke());
+            pause.navigation = new Navigation { mode = Navigation.Mode.None };   // the remote's Back pauses
             _pause = (RectTransform)pause.transform;
             Ui.Icon("icon_pause", _pause.Find("Fill"), Art.Ink, 64);
 
@@ -125,6 +128,9 @@ namespace KnotLoose
             {
                 var t = type;
                 var b = Ui.InkButton(name, _boosterColumn, Art.Panel, () => BoosterPressed?.Invoke(t));
+                // The remote reaches the boosters from the board (GameController.HandleNav moves between them), so
+                // Unity's automatic navigation leaves them alone.
+                b.navigation = new Navigation { mode = Navigation.Mode.None };
                 var fill = b.transform.Find("Fill");
                 Ui.Icon(icon, fill, Art.Ink, 84, new Vector2(0, 22));
                 var text = Ui.Text("Name", fill, name, 32, Art.Ink);
@@ -322,6 +328,32 @@ namespace KnotLoose
 
         public RectTransform BoosterRect(BoosterType t) => _boosterRoots[t];
 
+        /// <summary>True for one of the booster buttons.</summary>
+        public bool IsBooster(GameObject g) => g != null && g.transform.IsChildOf(_boosterColumn);
+
+        /// <summary>The boosters on show, in order (left to right in portrait, top to bottom in landscape).</summary>
+        public List<(BoosterType type, Button button)> VisibleBoosters()
+        {
+            var list = new List<(BoosterType, Button)>();
+            foreach (var t in new[] { BoosterType.Snip, BoosterType.Peek, BoosterType.Mend })
+                if (_boosterRoots[t].gameObject.activeInHierarchy) list.Add((t, _boosters[t]));
+            return list;
+        }
+
+        /// <summary>
+        /// Shows or hides the HUD (hidden while a knot screen or the harbour is open). Hidden, its buttons can't be
+        /// pressed or selected either, so a remote's focus can never land on one the player can't see.
+        /// </summary>
+        public void SetShown(bool on)
+        {
+            _canvas.enabled = on;
+            _group.interactable = on;
+            _group.blocksRaycasts = on;
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            if (!on && es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.transform.IsChildOf(_canvas.transform))
+                es.SetSelectedGameObject(null);
+        }
+
         /// <summary>
         /// Kamo's bubble for the level (it stays while the level lasts, and the board fits below it).
         /// <paramref name="kamo"/>: his pose (kamo_happy, kamo_thinking, kamo_point, kamo_cheer, kamo_oops; the player's
@@ -419,6 +451,9 @@ namespace KnotLoose
                 _stickerHolder.localRotation = Quaternion.Euler(0, 0, Mathf.LerpUnclamped(-35f, 0f, e));
             }, Tween.EaseOutBack);
         }
+
+        /// <summary>True while a one-off line from Kamo is showing.</summary>
+        public bool Saying => _sayRoutine != null;
 
         /// <summary>Kamo's spotlight over the board (see <see cref="KamoSpot"/>).</summary>
         public KamoSpot Spot => _spot;
