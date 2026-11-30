@@ -1,7 +1,7 @@
 <en-US>
-• All 24 knots: the alpine butterfly, the bowline on a bight and the agemaki join the lessons.
-• Music: a theme for each port, and a calm one while you learn and tie.
-• New sounds: Kamo chirps, and the rope creaks and cinches as you pull a knot tight.
-• Vibration now works on pulls and slips, with its own switch in Settings.
-• Coin packs in the shop.
+• Welcome aboard! 200 cosy rope puzzles across four harbour ports, with Kamo the seagull deckhand.
+• 24 real sailor's knots: untie each one, learn it step by step, then tie it yourself in Tie-it.
+• A daily knot, your Knot Log and achievements with Google Play Games.
+• Music for every port, plus sound and vibration you can switch off.
+• Play on phones, tablets, Chromebooks and Android TV.
 </en-US>

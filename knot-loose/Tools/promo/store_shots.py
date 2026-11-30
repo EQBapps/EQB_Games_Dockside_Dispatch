@@ -264,9 +264,10 @@ def tv_banner():
     sys.path.insert(0, os.path.join(ROOT, "Tools"))
     import shutil
     import tempfile
-    from make_branding import EDGE, FONTS, tv_html
+    from make_branding import EDGE, FONTS, OUT as BRANDING, tv_html
     work = tempfile.mkdtemp(prefix="kl_tv_")
     shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), work)
+    shutil.copy(os.path.join(BRANDING, "KnotLoose_Logo.png"), work)   # the page draws the logo from its own folder
     html = os.path.join(work, "tv.html")
     open(html, "w", encoding="utf-8").write(tv_html())
     png = os.path.join(work, "tv.png")

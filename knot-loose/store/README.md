@@ -63,7 +63,7 @@ The answers should match Dockside's form, with the extra purchase item.
 | App activity > App interactions (levels, boosters, Tie-it, achievements) | Yes | No | No | Analytics, App functionality (achievements) |
 | App activity > Other actions (ads seen, clicked, completed) | Yes | Yes (ad networks) | No | Advertising or marketing, Analytics |
 | App info and performance > Diagnostics (error reports, SDK stability) | Yes | No | No | Analytics, App functionality |
-| Financial info > Purchase history (purchase started, completed or cancelled; no payment details) | Yes | No | No | Analytics |
+| Financial info > Purchase history (purchase started, completed or cancelled; no payment details) | Yes | No | No | App functionality (each coin order paid out once), Analytics |
 | Device or other IDs (advertising ID, the GameAnalytics install ID) | Yes | Yes (ad networks) | No | Advertising or marketing, Analytics, Fraud prevention, security and compliance |
 
 Not collected: name, email, contacts, photos, files, precise location, health, messages, web history. Payment details stay
@@ -78,6 +78,12 @@ questionnaire as Dockside (no violence, gambling, user content or chat); app acc
 Four licensed stock tracks (the team's purchases, 30 Nov 2026; the source zips are kept outside the repo), trimmed to
 loop with a fade at each end and loudness-matched, in `KnotLoose/Assets/_Game/Resources/Music/`. Streamed Vorbis at 32 kHz
 (quality 0.3): about 4.4 MB in the build.
+
+Loudness cap (team decision, 30 Nov: "max 32 dB, it is a bit loud at times"): `Tools/level_music.py` holds every 3-second
+stretch at or under -32 dB as a phone hears it in the game (350 Hz high-pass, times the Music volume 0.38; the same
+measure as Dockside's -32 dB ambience), and a mostly quiet track's swells to 6 dB over its own median. Seto Harbour's
+swells came down up to 4.3 dB (now at most -36), Kujira Point up to 2.5 dB; Lantern Bay and the calm theme barely moved.
+Rerun it after replacing a track.
 
 | File | Track | Plays |
 |---|---|---|
