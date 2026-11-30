@@ -412,14 +412,14 @@ namespace KnotLoose
             {
                 _laneOk = true;
                 Sfx.Play("pop", 0.5f);
-                Haptics.Light();
+                Haptics.Tap();
                 if (TapMode) Advance();
                 return true;
             }
             _wrong++;
             _misses[_next] = (_misses.TryGetValue(_next, out int m) ? m : 0) + 1;
             Sfx.Play("blocked", 0.5f);
-            Haptics.Heavy();
+            Haptics.Wrong();
             string right = x.LaterOver ? "over" : "under";
             string what = x.WithObject ? (_g.Def.Object == KnotObject.Rail ? "the rail" : "the cleat") : "the rope";
             string tip = _misses[_next] >= 2 ? $"This one goes {right.ToUpperInvariant()} {what}: follow the gold lane." : "Not that way! Read the step again.";
@@ -456,7 +456,7 @@ namespace KnotLoose
                 _step++;
                 _view.NextStep = _step;
                 Sfx.PlayPitched("click", 0.8f, Sfx.ScaleStep(_step * 2));
-                Haptics.Light();
+                Haptics.Sail();
                 ShowStep();
             }
         }
@@ -557,7 +557,7 @@ namespace KnotLoose
             bool loose = _tension < GreenFrom;
             _pullFails++;
             Sfx.Play("blocked", 0.5f);
-            Haptics.Heavy();
+            Haptics.Wrong();
             _bannerBody.text = loose ? "Too loose! Pull a little longer." : "It slipped! Let go a little sooner.";
             KnotStage.SetKamo(_kamo, "kamo_thinking");
             StartCoroutine(Relax());
@@ -578,7 +578,7 @@ namespace KnotLoose
             // GDD "Audio": the cinch, then a horn toot.
             Sfx.Play("cinch");
             StartCoroutine(Later(0.22f, () => Sfx.Play("toot", 0.8f, 0f)));
-            Haptics.Heavy();
+            Haptics.Win();
             _bannerTitle.text = "KNOT TIED!";
             _bannerBody.text = "Snug and neat. Well done!";
             var c = _g.Bounds.center;

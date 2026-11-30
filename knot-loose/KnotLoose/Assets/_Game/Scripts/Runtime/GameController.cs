@@ -392,7 +392,7 @@ namespace KnotLoose
             if (result == PullResult.Untied)
             {
                 Sfx.PlayPitched("click", 0.9f, 1.3f);
-                Haptics.Light();
+                Haptics.Tap();
                 var knotCell = RopePath.Centre(_session.Board.Level.crossings[_session.Board.TieOf[rope]].Cell);
                 _fx.Sparkle(knotCell, 0.6f, 6, Art.Gold);
                 _board.RefreshKnots(_session);
@@ -408,7 +408,7 @@ namespace KnotLoose
                 OnTipPulled();
                 CheerAfterPull();
                 WarnWet();
-                Haptics.Light();
+                Haptics.Sail();
                 var path = view.Path;
                 _fx.SpeedLines(path.At(path.Length), path.TipDir);
                 var exit = _board.ExitPoint(rope, view);
@@ -427,7 +427,7 @@ namespace KnotLoose
             else if (result == PullResult.Blocked)
             {
                 Sfx.Play("blocked");
-                Haptics.Heavy();
+                Haptics.Wrong();
                 StartCoroutine(view.SnapBack());
                 foreach (var b in _session.LastBlocks)
                     if (b.Rope >= 0 && _board.Ropes.TryGetValue(b.Rope, out var blocker) && blocker) StartCoroutine(blocker.Flash());
@@ -446,7 +446,7 @@ namespace KnotLoose
             foreach (int r in _session.LastSwelled)
                 if (_board.Ropes.TryGetValue(r, out var v) && v) StartCoroutine(v.Swell());
             Sfx.Play("blocked", 0.8f);
-            Haptics.Heavy();
+            Haptics.Wrong();
             _hud.SetHearts(_session.Hearts);
             Analytics.Event("wet_swell", ("level", _levelNumber));
             if (!Tutorials.Seen("swell") && !_session.Lost)
@@ -548,7 +548,7 @@ namespace KnotLoose
             if (_session.Over || _ending || CardView.Current != null || !_session.Jammed) yield break;
             Analytics.Event("level_jammed", ("level", _levelNumber), ("freed", _session.Freed));
             Sfx.Play("blocked");
-            Haptics.Heavy();
+            Haptics.Fail();
             var card = CardView.Open(_hud.CanvasRoot, "JAMMED!", Art.Ink);
             card.PinKamo("kamo_thinking", "stk_snap");
             card.AddText("A linked rope was dragged into the way. Nothing can move now.", 34, Art.SubText, 110);
@@ -580,6 +580,7 @@ namespace KnotLoose
             Analytics.Coins(true, coins, "reward", "level_win");
             GameServices.OnLevelWon(_levelNumber, _level.hard, _session.HeartsLost);
             Sfx.Play("win");
+            Haptics.Win();
 
             var card = CardView.Open(_hud.CanvasRoot, _level.hard ? "HARD LEVEL CLEARED!" : "LEVEL CLEARED!", Art.Red);
             card.PinKamo("kamo_cheer", stars == 3 ? "stk_star" : "stk_party");
@@ -773,7 +774,7 @@ namespace KnotLoose
             card.AddToggle("Music", Music.Enabled, () => { Music.Enabled = !Music.Enabled; Reopen(); });
             card.AddToggle("Sound effects", Sfx.Enabled, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
             if (Haptics.Available)
-                card.AddToggle("Vibration", Haptics.Enabled, () => { Haptics.Enabled = !Haptics.Enabled; if (Haptics.Enabled) Haptics.Light(); Reopen(); });
+                card.AddToggle("Vibration", Haptics.Enabled, () => { Haptics.Enabled = !Haptics.Enabled; if (Haptics.Enabled) Haptics.Sail(); Reopen(); });
             card.AddToggle("Tie-it tap mode", TieItScreen.TapModeSaved, () => { TieItScreen.TapModeSaved = !TieItScreen.TapModeSaved; Reopen(); });
             card.AddToggle("Reminders", Notifications.Active, () =>
             {
@@ -857,6 +858,7 @@ namespace KnotLoose
             yield return new WaitForSeconds(0.6f);
             Analytics.Event("level_fail", ("level", _levelNumber), ("freed", _session.Freed));
             Sfx.Play("lose");
+            Haptics.Fail();
             var card = CardView.Open(_hud.CanvasRoot, "OUT OF HEARTS", Art.Ink);
             card.PinKamo("kamo_oops", "stk_heartbreak");
             card.AddText($"{_session.Freed} of {_session.Board.RopeCount} ropes freed.", 36, Art.SubText);
