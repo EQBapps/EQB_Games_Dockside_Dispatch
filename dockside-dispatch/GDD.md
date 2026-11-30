@@ -177,8 +177,11 @@ booster on its first tap, and the Unload unlock. Cards measure their own text an
 ship's horn, win, lose and click. One Sound switch. No music.
 
 **0.8.0, background ambience instead of music** (synthesised in-house, so no licence; streamed; its own Music tile):
-- **Load:** calm ocean waves and wind on a loop, bird chirps timed to the waves, and an occasional ship's horn.
-- **Unload:** ocean waves and a calm city hum, with an occasional horn (trucks, a ship).
+- **Load:** a mellow, distant sea of slow swells, a faint breeze, now and then a soft bird call, and a far-off
+  ship's horn every few minutes.
+- **Unload:** the same distant sea and the low murmur of the town, with a far-off horn now and then.
+- **Level:** a background bed, not music: well under the sound effects, only heard when the player listens for it
+  (after the team's test on 30 Nov found the first version too loud and intrusive).
 
 **0.8.0, vibration:** short vibrations on taps, a ship's departure, the win and a blocked move, with the VIBRATE
 permission and a Vibration tile (Android phones and tablets, never TV).

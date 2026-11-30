@@ -85,10 +85,18 @@ The milestones as they happened, then what comes next. The design is in [GDD.md]
 ### 0.8.0 (19): feel, shop and rewards
 - ✅ **Background ambience** instead of music: synthesised in-house (`Tools/make_ambience.py`, no licence), two seamless
   64 s loops streamed from disk (about 1.5 MB in the build), its own Music tile (`Runtime/Ambience.cs`).
-  - Load: calm ocean waves and wind on a loop, bird chirps in the lull after most waves, a ship's horn every 50-110 s.
-  - Unload: ocean waves and a calm city hum, with an occasional horn (trucks, a ship).
+  - Load: a mellow, distant sea (six slow swells a loop), a faint breeze, now and then a soft bird call; a far-off
+    ship's horn every 2-4 minutes.
+  - Unload: the same distant sea and the low murmur of the town; now and then a far-off horn (trucks, a car, a ship).
+  - Tuned on the team's phones (30 Nov). The first version was "too loud and intrusive"; the second, all deep rumble,
+    vanished on a phone speaker (which plays little below about 350 Hz). The third keeps the sound in the mid-range a
+    phone can play (soft surf and a gentle wash, nothing above about 3 kHz, no hiss), gentle swells, and is levelled
+    as a phone hears it. Then (team's choice) -32 dB on average, with each wave fading in to its peak over about 3.5 s
+    and out over 4 s into a short lull (peaks about -27 dB, lulls about -45 dB), so the sea is heard rolling in and out.
 - ✅ **Vibration** on taps, a ship's departure, the win and a blocked move; the VIBRATE permission; a Vibration tile
-  (Android phones and tablets, never TV).
+  (Android phones and tablets, never TV). After the team's test (30 Nov: nothing felt on wrong moves or a full bay)
+  it plays through `Plugins/Android/HapticsBridge.java`: Android's tuned tick and click effects, a firm double buzz
+  for a wrong move, a longer one when the bay fills; the first build's single 12-35 ms pulse was too weak on phones.
 - ✅ **Shop**, from the gold Shop button in the pause menu (it replaces the Remove ads button) and "Get coins" on the
   out-of-booster card:
   - starter bundle `starter_bundle` (US$1.99, once per account): 500 coins and 3 of each booster;
@@ -101,6 +109,9 @@ The milestones as they happened, then what comes next. The design is in [GDD.md]
 - ✅ Docs: this plan, the GDD, the repo README.
 - ✅ Built and checked in the Editor (30 Nov): 60 EditMode tests pass; the pause menu, shop, win card and out-of-booster
   card captured on a phone; the Load loop playing. Version 0.8.0 (19); release notes `store/play/listings/release_notes_0.8.0.txt`.
+- ✅ **Released (30 Nov):** store bundle 0.8.0 (19) (146.2 MB, upload key verified) uploaded to **production at 100%** with
+  the release notes in `store/play/listings/release_notes_0.8.0.txt`, through fastlane supply; sent for Google's review.
+  Birds in the Load ambience now come after every second wave, about every 20 s (the team's choice).
 - ⬜ 🙋 Device test of the 0.8.0 test APK (ambience, vibration, shop purchases with a license tester, double coins, the
   Hard-level award, edge to edge), then the store bundle.
 - ⬜ 🙋 Create `starter_bundle` and the three coin packs in Play Console. Images: `store/play/iap/product_*_1080.png`

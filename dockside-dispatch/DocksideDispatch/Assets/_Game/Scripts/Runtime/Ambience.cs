@@ -18,7 +18,10 @@ namespace Dockside
     public static class Ambience
     {
         private const string Key = "dd.music";
-        private const float Volume = 0.55f, Fade = 2f;
+        // A quiet bed (team tests, 30 Nov): the first version was too loud, the second vanished on a phone speaker. The
+        // loops are levelled as a phone plays them (make_ambience.py, -25 dB); at this volume they average -32 dB on a
+        // phone speaker (the team's choice), about 14 dB under the taps, with each wave swelling in and out around that.
+        private const float Volume = 0.49f, Fade = 4f, HornVolume = 0.5f;
 
         private static AmbiencePlayer _player;
         private static GameMode? _mode;
@@ -63,7 +66,7 @@ namespace Dockside
                 _a = Make(true);
                 _b = Make(true);
                 _horn = Make(false);
-                _nextHorn = Time.unscaledTime + Random.Range(25f, 50f);
+                _nextHorn = Time.unscaledTime + Random.Range(90f, 150f);
             }
 
             private AudioSource Make(bool loop)
@@ -88,14 +91,14 @@ namespace Dockside
 
             private void Update()
             {
-                // An occasional horn, far off: every 50-110 s, a random one of the mode's horns, from a random side.
+                // An occasional horn, far off and soft: every 2-4 minutes, a random one of the mode's horns, from a side.
                 if (_current == null || _horns == null || _horns.Length == 0 || Time.unscaledTime < _nextHorn) return;
-                _nextHorn = Time.unscaledTime + Random.Range(50f, 110f);
+                _nextHorn = Time.unscaledTime + Random.Range(120f, 240f);
                 var clip = Resources.Load<AudioClip>("Ambience/" + _horns[Random.Range(0, _horns.Length)]);
                 if (clip == null) return;
                 _horn.panStereo = Random.Range(-0.6f, 0.6f);
                 _horn.pitch = Random.Range(0.96f, 1.04f);
-                _horn.PlayOneShot(clip, Volume);
+                _horn.PlayOneShot(clip, Volume * HornVolume);
             }
 
             private IEnumerator Crossfade(string loop)

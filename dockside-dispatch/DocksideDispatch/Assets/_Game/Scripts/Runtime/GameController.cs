@@ -559,7 +559,7 @@ namespace Dockside
                 case TapResult.Accepted:
                     _tutorial.OnTapAccepted();
                     Sfx.Play("tap", 0.8f);
-                    Haptics.Light();
+                    Haptics.Tap();
                     if (useCrane)
                     {
                         _craneLifted = index;   // played back by the crane rig, not the usual arc
@@ -574,19 +574,19 @@ namespace Dockside
                 case TapResult.Blocked:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
-                    Haptics.Heavy();
+                    Haptics.Wrong();
                     _hud.Toast("Blocked: clear a path first");
                     break;
                 case TapResult.Locked:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
-                    Haptics.Heavy();
+                    Haptics.Wrong();
                     _hud.Toast(_craneArmed ? "The crane can't lift a locked container" : "Locked: send off its gold key first");
                     break;
                 case TapResult.NoRoom:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
-                    Haptics.Heavy();
+                    Haptics.Wrong();
                     _hud.Toast("No room in the holding bay");
                     break;
             }
@@ -824,7 +824,7 @@ namespace Dockside
             StartCoroutine(Tween.Pop(ship.transform, 0.12f, 0.25f));
             yield return new WaitForSeconds(0.12f);
             Sfx.Play(ship.DepartSound, 0.8f);
-            Haptics.Light();
+            Haptics.Sail();
             StartCoroutine(SailAway(ship));
             yield return new WaitForSeconds(0.25f);
         }
@@ -875,7 +875,7 @@ namespace Dockside
                 ("seconds", Mathf.RoundToInt(Time.time - _levelStartTime)), ("boosters", _boostersUsed), ("second_chance", _usedSecondChance),
                 ("mode", _mode), ("hard", hard));
             Sfx.Play("win");
-            Haptics.Heavy();
+            Haptics.Win();
             // A Hard level cleared earns a free booster (0.8.0); they take turns (SaveData.NextHardAward).
             string award = null;
             if (hard)
@@ -957,7 +957,7 @@ namespace Dockside
             Analytics.Event("level_fail", ("level", _levelNumber), ("reason", _session.LoseReason), ("moves", _session.MovesMade),
                 ("seconds", Mathf.RoundToInt(Time.time - _levelStartTime)), ("second_chance", _usedSecondChance), ("mode", _mode));
             Sfx.Play("lose");
-            Haptics.Heavy();
+            Haptics.Fail();
             int undos = SaveData.Boosters(BoosterType.Undo);
             _hud.ShowLose(reason, !_usedSecondChance, Monetization.RewardedVideos ? SecondChance : (System.Action)null,
                 coinsLabel: $"+2 bay slots for {ContinuePrice}", canAffordCoins: SaveData.Coins >= ContinuePrice,
@@ -1232,7 +1232,7 @@ namespace Dockside
                 toggleVibration: !Haptics.Available ? null : (System.Action)(() =>
                 {
                     Haptics.Enabled = !Haptics.Enabled;
-                    if (Haptics.Enabled) Haptics.Light();
+                    if (Haptics.Enabled) Haptics.Sail();
                     _hud.HidePanels();
                     OnPause();
                 }),

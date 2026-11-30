@@ -3,9 +3,13 @@ Harbour ambience for Dockside Dispatch, synthesised from scratch (no samples, no
 
     python Tools/make_ambience.py   ->  DocksideDispatch/Assets/_Game/Resources/Ambience/*.ogg
 
-- amb_load.ogg    Load mode: calm ocean waves and a light wind, small birds chirping in time with the waves.
-- amb_unload.ogg  Unload mode: ocean waves and the calm hum of the city behind the dock road.
-  Both are seamless 64 s stereo loops: eight waves, each built from a surge, a soft break and a fizzing wash.
+- amb_load.ogg    Load mode: a mellow, distant sea, a faint breeze, now and then a soft bird call.
+- amb_unload.ogg  Unload mode: the same distant sea and the low murmur of the town behind the dock road.
+  Both are seamless 64 s stereo loops of six slow swells. Mellow on purpose (the team's tests, 30 Nov): the first
+  version was "too loud and intrusive"; the second, all deep rumble below 1.4 kHz, vanished on a phone speaker
+  (which plays little under ~350 Hz). So the sound lives in the mid-range a phone can play (soft surf and a gentle
+  wash, nothing above ~3 kHz, no hiss), and its level is set as a phone hears it (save(phone=...)): a quiet bed
+  under the sound effects.
 - amb_shiphorn.ogg, amb_truckhorn.ogg, amb_carhorn.ogg  Occasional horns, played now and then by the game (Ambience.cs),
   far off (filtered and with a little room), so they never repeat on a fixed beat.
 
@@ -68,11 +72,40 @@ def bump(t, start, rise, fall):
     return np.where(x < 0, 0.0, up * down)
 
 
-def wave_times():
-    """Eight wave starts over the loop, 7-9 s apart, adding up to exactly LOOP."""
-    gaps = rng.uniform(7.0, 9.0, 8)
+def wave_times(n=6):
+    """n wave starts over the loop, about LOOP / n apart (+-12%), adding up to exactly LOOP."""
+    gaps = rng.uniform(0.88, 1.12, n) * LOOP / n
     gaps *= LOOP / gaps.sum()
     return np.concatenate([[0.6], 0.6 + np.cumsum(gaps)[:-1]]), gaps
+
+
+def swell(t, start, rise, fall):
+    """One wave: a smooth fade in to its peak over `rise` s, then a smooth fade out over `fall` s (raised cosines)."""
+    x = t - start
+    up = 0.5 - 0.5 * np.cos(np.pi * np.clip(x / rise, 0, 1))
+    down = 0.5 + 0.5 * np.cos(np.pi * np.clip((x - rise) / fall, 0, 1))
+    return np.where(x < rise, up, down) * (x >= 0)
+
+
+def mellow_sea(level=1.0, warmth=1400):
+    """A calm sea heard from a little way off: each wave fades in to its peak and back out (the team asked for the
+    feel of waves moving in and out, 30 Nov), with a quiet lull between; no foam hiss, filtered warm."""
+    total = LOOP + TAIL
+    t = np.arange(int(SR * total)) / SR
+    low = band(noise(total), 120, 450)
+    mid = band(noise(total), 350, 1800)
+    wash = band(noise(total), 1500, 3000)
+    starts, gaps = wave_times(6)
+    e = np.zeros_like(t); w = np.zeros_like(t)
+    for s in np.concatenate([starts, starts + LOOP]):
+        size = rng.uniform(0.85, 1.0)
+        e += size * swell(t, s, 3.6, 4.4)           # in to the peak, then out: about 8 s, then a short lull
+        w += size * swell(t, s + 2.6, 1.0, 2.4)     # the soft wash at the peak, as the wave runs up the shore
+    lull = 0.12   # the quiet between waves: the sea far off, never silence
+    x = (low * (lull + e)[:, None] * 0.55
+         + mid * (lull + e)[:, None]
+         + wash * (0.04 + 0.6 * w)[:, None] * 0.3)
+    return lowpass(x, warmth, order=4) * level, starts
 
 
 def waves(level=1.0, distance=0.0):
@@ -115,13 +148,15 @@ def chirp(f0, f1, dur, vib=0.0):
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * env
 
 
-def birdsong(starts, level=1.0):
+def birdsong(starts, level=1.0, skip=0.15, every=0):
     """Small birds in the dune grass: a short phrase in the lull after most waves, once the wash has run back (in step
     with the sea, and where the foam's hiss doesn't cover them)."""
     total = LOOP + TAIL
     out = np.zeros((int(SR * total), 2))
     for i, s in enumerate(np.concatenate([starts, starts + LOOP])):
-        if rng.random() < 0.15: continue   # now and then a wave passes without them
+        if every:
+            if i % every: continue         # a phrase after every `every`-th wave: a steady, unhurried rhythm
+        elif rng.random() < skip: continue   # now and then a wave passes without them
         t0 = s + rng.uniform(5.4, 6.6)    # the lull before the next wave
         pan = rng.uniform(0.15, 0.85)
         base = rng.uniform(2600, 3800)
@@ -189,10 +224,18 @@ def beeps(freqs, pattern, far=1800, pan=0.5):
     return room(np.stack([tone * (1 - pan), tone * pan], axis=1), 1.2, 0.4)
 
 
-def save(name, x, lufs=-20.0):
-    """Normalise the loudness (roughly, by RMS) and write an OGG via ffmpeg."""
-    rms = np.sqrt((x ** 2).mean())
-    gain = 10 ** ((lufs + 3.0) / 20) / (rms + 1e-9)
+PHONE_HP = signal.butter(2, 350, btype="highpass", fs=SR, output="sos")
+
+
+def save(name, x, lufs=-20.0, phone=None):
+    """Normalise the loudness and write an OGG via ffmpeg. phone: the level (dB RMS) the file should have as a phone
+    speaker plays it (high-passed at 350 Hz), so it is heard the same on a phone as through headphones' mid-range."""
+    if phone is not None:
+        rms = np.sqrt((signal.sosfilt(PHONE_HP, x, axis=0) ** 2).mean())
+        gain = 10 ** (phone / 20) / (rms + 1e-9)
+    else:
+        rms = np.sqrt((x ** 2).mean())
+        gain = 10 ** ((lufs + 3.0) / 20) / (rms + 1e-9)
     x = x * gain
     peak = np.abs(x).max()
     if peak > 0.89: x *= 0.89 / peak
@@ -206,19 +249,33 @@ def save(name, x, lufs=-20.0):
     print(f"{name}: {len(x) / SR:.1f} s, {os.path.getsize(ogg) / 1024:.0f} KB")
 
 
-def main():
-    sea, starts = waves(1.0)
-    load = sea + wind(0.35) + birdsong(starts, 0.24)
-    save("amb_load", seamless(load))
+def murmur(level=1.0):
+    """The town behind the dock road, far off: a soft, slowly swelling murmur in the mid-range, a little low rumble.
+    No passing cars."""
+    total = LOOP + TAIL
+    rumble = band(brown(total), 100, 400)
+    hum = band(noise(total, common=0.5), 300, 1600, order=2) * smooth_random(total, 0.05, 0.6, 1.0)[:, None]
+    return lowpass(rumble * 0.5 + hum * 0.35, 2000, order=4) * level
 
-    sea2, _ = waves(0.9, distance=0.35)
-    unload = sea2 + city(0.5) + wind(0.12)
-    save("amb_unload", seamless(unload), lufs=-21.0)
+
+def main():
+    # Load: the mellow sea, a faint breeze, and now and then (a third of the swells) a soft, far bird call.
+    sea, starts = mellow_sea(1.0, warmth=3000)
+    breeze = band(wind(1.0), 300, 1200) * 0.25
+    # Birds after every second wave: a short phrase about every 21 s (three a loop; the team asked for ~20 s, 30 Nov).
+    load = sea + breeze + birdsong(starts, 0.06, every=2)
+    # Played at Ambience.Volume (0.35): about -34 dB on a phone speaker, some 16 dB under the taps.
+    save("amb_load", seamless(load), phone=-25.0)
+
+    # Unload: the same sea a little further off, and the town's murmur.
+    sea2, _ = mellow_sea(0.85, warmth=2400)
+    unload = sea2 + murmur(0.6)
+    save("amb_unload", seamless(unload), phone=-25.5)
 
     # Horns, far off: a ship's deep horn, a truck's air horn, a car's double toot.
-    save("amb_shiphorn", horn((92, 138, 184), 2.4, far=900, pan=0.35, reverb=2.6), lufs=-24.0)
-    save("amb_truckhorn", horn((311, 392), 0.9, attack=0.05, release=0.3, far=1600, pan=0.7, reverb=1.6), lufs=-27.0)
-    save("amb_carhorn", beeps((415, 523), [(0.0, 0.16), (0.28, 0.22)], far=2000, pan=0.6), lufs=-28.0)
+    save("amb_shiphorn", horn((92, 138, 184), 2.4, far=600, pan=0.35, reverb=3.0), phone=-24.0)
+    save("amb_truckhorn", horn((311, 392), 0.9, attack=0.08, release=0.4, far=900, pan=0.7, reverb=2.0), phone=-27.0)
+    save("amb_carhorn", beeps((415, 523), [(0.0, 0.16), (0.28, 0.22)], far=1000, pan=0.6), phone=-28.0)
 
 
 if __name__ == "__main__":

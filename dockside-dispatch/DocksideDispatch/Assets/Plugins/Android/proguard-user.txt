@@ -71,3 +71,5 @@
 
 # --- Advertising ID (read from C# by the ads / analytics setup) ---
 -keep class com.google.android.gms.ads.identifier.** { *; }
+# --- The game's own Java helpers (EdgeToEdgeBridge, ReviewBridge, HapticsBridge), called by name from C# over JNI ---
+-keep class com.eqbbusiness.dockside.** { *; }

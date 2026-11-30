@@ -1,8 +1,8 @@
 <en-US>
-• Harbour sounds: calm waves, wind and birdsong while you load, and the hum of the town while you unload. Switch them off any time with Music in the pause menu.
-• Vibration on taps, sailings and wins, with its own switch.
-• Clear a Hard level and you get a free booster.
-• Double your coins after a level by watching a short video, if you like.
-• A shop: a starter bundle, coin packs, and Remove ads.
-• Draws edge to edge on newer Android phones, and a smaller app.
+• Soft harbour sounds: gentle waves rolling in and out, with the odd bird call while you load and the town's murmur while you unload. Turn them off with Music in the pause menu.
+• Vibration for taps, sailings, wins and wrong moves, with its own switch.
+• Clear a Hard level for a free booster.
+• Double your coins after a level with a short video, if you like.
+• A shop: a starter bundle, coin packs and Remove ads.
+• Draws edge to edge on newer phones, and a smaller app.
 </en-US>
