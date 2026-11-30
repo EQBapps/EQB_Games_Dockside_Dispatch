@@ -8,4 +8,6 @@
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
     <!-- Android TV / Google TV: the same app runs on TVs (leanback launcher, banner: Player Settings), but doesn't need one. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- Haptics.cs: short vibrations on taps, sailings and wins (a normal permission: no prompt). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

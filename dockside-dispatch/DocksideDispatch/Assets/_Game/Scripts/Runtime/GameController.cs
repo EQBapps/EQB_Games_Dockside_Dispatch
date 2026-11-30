@@ -208,6 +208,7 @@ namespace Dockside
                 return;
             }
             StopAllCoroutines();
+            Ambience.Play(_mode);
             _pending.Clear();
             _playing = false;
             _deliveries.Clear();
@@ -558,6 +559,7 @@ namespace Dockside
                 case TapResult.Accepted:
                     _tutorial.OnTapAccepted();
                     Sfx.Play("tap", 0.8f);
+                    Haptics.Light();
                     if (useCrane)
                     {
                         _craneLifted = index;   // played back by the crane rig, not the usual arc
@@ -572,16 +574,19 @@ namespace Dockside
                 case TapResult.Blocked:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
+                    Haptics.Heavy();
                     _hud.Toast("Blocked: clear a path first");
                     break;
                 case TapResult.Locked:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
+                    Haptics.Heavy();
                     _hud.Toast(_craneArmed ? "The crane can't lift a locked container" : "Locked: send off its gold key first");
                     break;
                 case TapResult.NoRoom:
                     StartCoroutine(Tween.Shake(view.transform));
                     Sfx.Play("blocked", 0.7f);
+                    Haptics.Heavy();
                     _hud.Toast("No room in the holding bay");
                     break;
             }
@@ -819,6 +824,7 @@ namespace Dockside
             StartCoroutine(Tween.Pop(ship.transform, 0.12f, 0.25f));
             yield return new WaitForSeconds(0.12f);
             Sfx.Play(ship.DepartSound, 0.8f);
+            Haptics.Light();
             StartCoroutine(SailAway(ship));
             yield return new WaitForSeconds(0.25f);
         }
@@ -869,6 +875,17 @@ namespace Dockside
                 ("seconds", Mathf.RoundToInt(Time.time - _levelStartTime)), ("boosters", _boostersUsed), ("second_chance", _usedSecondChance),
                 ("mode", _mode), ("hard", hard));
             Sfx.Play("win");
+            Haptics.Heavy();
+            // A Hard level cleared earns a free booster (0.8.0); they take turns (SaveData.NextHardAward).
+            string award = null;
+            if (hard)
+            {
+                var gift = SaveData.NextHardAward();
+                SaveData.SetBoosters(gift, SaveData.Boosters(gift) + 1);
+                _hud.SetBooster(gift, SaveData.Boosters(gift));
+                award = $"+1 {Label(gift)} for clearing a Hard level";
+                Analytics.Event("hard_award", ("booster", gift), ("level", _levelNumber), ("mode", _mode));
+            }
             GameServices.OnLevelWon(_mode, _levelNumber, _boostersUsed, _usedSecondChance, SkyTheme.CurrentPhase == DayPhase.Night);
             // Interstitials start only after level AdManager.InterstitialFromLevel of this mode: the first levels of each
             // mode (where players learn it, and decide whether to stay) are always ad-free.
@@ -889,11 +906,28 @@ namespace Dockside
                 if (!Monetization.Interstitials || ads == null || !ads.TryShowInterstitialAfterLevel(_levelNumber, () => StartLevel(SaveData.LevelFor(_mode))))
                     StartLevel(SaveData.LevelFor(_mode));
             };
-            _hud.ShowWin(_levelNumber, coins, hard, () =>
+            System.Action proceed = () =>
             {
                 if (offerReminders) ShowReminderOffer(next);
                 else next();
+            };
+            int wonLevel = _levelNumber;
+            // Double coins for a video (0.8.0), the player's choice; never on TV. A rewarded video restarts the
+            // interstitial cooldown (AdManager), so no ad follows it.
+            System.Action doubleCoins = !Monetization.RewardedVideos ? null : (System.Action)(() =>
+            {
+                var ads = AdManager.Instance;
+                if (ads == null || !ads.ShowRewarded("double_coins", () =>
+                    {
+                        SaveData.Coins += coins;
+                        _hud.SetCoins(SaveData.Coins);
+                        Analytics.Coins(true, coins, "double_coins", $"{(_mode == GameMode.Unload ? "unload_" : "")}level_{wonLevel:000}");
+                        Sfx.Play("unlock", 0.7f);
+                        _hud.ShowWin(wonLevel, coins * 2, hard, award, null, proceed, doubled: true);
+                    }))
+                    _hud.Toast("No video right now. Try again soon.");
             });
+            _hud.ShowWin(_levelNumber, coins, hard, award, doubleCoins, proceed);
         }
 
         /// <summary>"New mode unlocked" card after the win that opens Unload: try it now, or keep loading (reminded later).</summary>
@@ -923,6 +957,7 @@ namespace Dockside
             Analytics.Event("level_fail", ("level", _levelNumber), ("reason", _session.LoseReason), ("moves", _session.MovesMade),
                 ("seconds", Mathf.RoundToInt(Time.time - _levelStartTime)), ("second_chance", _usedSecondChance), ("mode", _mode));
             Sfx.Play("lose");
+            Haptics.Heavy();
             int undos = SaveData.Boosters(BoosterType.Undo);
             _hud.ShowLose(reason, !_usedSecondChance, Monetization.RewardedVideos ? SecondChance : (System.Action)null,
                 coinsLabel: $"+2 bay slots for {ContinuePrice}", canAffordCoins: SaveData.Coins >= ContinuePrice,
@@ -1010,7 +1045,8 @@ namespace Dockside
                             _hud.Toast("No video right now. Try again soon.");
                     },
                     buy: () => { _hud.HidePanels(); if (TrySpend(price, "booster", type.ToString())) Give(); },
-                    cancel: () => _hud.HidePanels());
+                    cancel: () => _hud.HidePanels(),
+                    getCoins: SaveData.Coins >= price ? null : (System.Action)(() => ShowShop("booster_offer", () => _hud.HidePanels())));
                 return;
             }
             switch (type)
@@ -1190,11 +1226,66 @@ namespace Dockside
                 restart: () => StartLevel(_levelNumber),
                 soundOn: Sfx.Enabled,
                 toggleSound: () => { Sfx.Enabled = !Sfx.Enabled; _hud.HidePanels(); OnPause(); },
+                musicOn: Ambience.Enabled,
+                toggleMusic: () => { Ambience.Enabled = !Ambience.Enabled; _hud.HidePanels(); OnPause(); },
+                vibrationOn: Haptics.Enabled,
+                toggleVibration: !Haptics.Available ? null : (System.Action)(() =>
+                {
+                    Haptics.Enabled = !Haptics.Enabled;
+                    if (Haptics.Enabled) Haptics.Light();
+                    _hud.HidePanels();
+                    OnPause();
+                }),
                 remindersOn: Notifications.Active,
                 toggleReminders: ScreenInfo.IsTv ? null : (System.Action)ToggleReminders,
                 testTools: DevTools ? ShowTestTools : (System.Action)null,
-                premiumLabel: ScreenInfo.IsTv ? "Unlock the full game" : "Remove ads",
-                premium: Premium.Owned ? null : (System.Action)(() => ShowPremium(gated: false)));
+                shop: () => ShowShop("pause", OnPause));
+        }
+
+        /// <summary>
+        /// The shop (0.8.0): the starter bundle (once per account), the three coin packs, and Premium (Remove ads, or on a
+        /// TV Unlock the full game) until it's owned; Restore on iOS, where it is required. Prices are the store's, in the
+        /// player's currency. <paramref name="back"/>: where Back goes (the pause menu, or back to the game).
+        /// </summary>
+        private void ShowShop(string from, System.Action back)
+        {
+            bool tv = ScreenInfo.IsTv;
+            var gold = Palette.Hex("E0A526");
+            var rows = new List<(string title, string blurb, string price, string icon, Color color, System.Action buy)>();
+            if (!Premium.StarterOwned)
+                rows.Add(("Starter bundle", $"{Premium.StarterCoins} coins + {Premium.StarterBoosters} of each booster",
+                    Premium.StarterPrice ?? "Buy", "star", Palette.Hex("EE8A2B"), () => Premium.BuyStarter((ok, msg) => Done(ok, msg, "Bundle added: enjoy!"))));
+            foreach (var pack in Premium.CoinPacks)
+            {
+                string id = pack.Id;
+                int amount = pack.Coins;
+                rows.Add((pack.Name, pack.Blurb, Premium.PackPrice(id) ?? "Buy", "coin", Palette.Hex("1B8C8A"),
+                    () => Premium.BuyCoins(id, (ok, msg) => Done(ok, msg, $"+{amount:N0} coins"))));
+            }
+            if (!Premium.Owned)
+                rows.Add((tv ? "Unlock the full game" : "Remove ads",
+                    tv ? "Every level, on every device" : "No ads between levels, for good",
+                    Premium.Price ?? "Buy", "star", gold, () => Premium.Buy((ok, msg) => Done(ok || Premium.Owned, msg, tv ? "The whole harbour is open" : "No more ads between levels"))));
+#if UNITY_IOS
+            System.Action restore = () => Premium.Restore((ok, msg) => Done(ok, msg, "Purchases restored"));
+#else
+            System.Action restore = null;   // Google Play restores purchases by itself at each launch
+#endif
+            Analytics.Event("shop_open", ("from", from), ("level", _levelNumber), ("mode", _mode), ("coins", SaveData.Coins));
+            _hud.ShowShop($"You have {SaveData.Coins:N0} coins", rows, restore, back);
+
+            void Done(bool ok, string message, string thanks)
+            {
+                if (ok)
+                {
+                    Sfx.Play("unlock");
+                    _hud.SetCoins(SaveData.Coins);
+                    foreach (BoosterType t in System.Enum.GetValues(typeof(BoosterType))) _hud.SetBooster(t, SaveData.Boosters(t));
+                    ShowShop(from, back);
+                    _hud.Toast(thanks, 2.4f);
+                }
+                else if (message != null) _hud.Toast(message, 3f);
+            }
         }
 
         /// <summary>

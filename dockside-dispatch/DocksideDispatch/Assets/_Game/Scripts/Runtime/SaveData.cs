@@ -76,6 +76,20 @@ namespace Dockside
             set { PlayerPrefs.SetInt(CoinsKey, Mathf.Max(0, value)); PlayerPrefs.Save(); }
         }
 
+        private const string HardAwardKey = "dd.hardaward.next";
+
+        /// <summary>
+        /// The booster a cleared Hard level gives next (0.8.0): they take turns, Extra Berth, Crane Lift, Undo, so a
+        /// player who clears every Hard level gets one of each every 15 levels.
+        /// </summary>
+        public static BoosterType NextHardAward()
+        {
+            int i = PlayerPrefs.GetInt(HardAwardKey, 0);
+            PlayerPrefs.SetInt(HardAwardKey, (i + 1) % 3);
+            PlayerPrefs.Save();
+            return (BoosterType)(i % 3);
+        }
+
         public static int Boosters(BoosterType t) => PlayerPrefs.GetInt(BoosterKey + t, StartingBoosters);
 
         public static void SetBoosters(BoosterType t, int n)

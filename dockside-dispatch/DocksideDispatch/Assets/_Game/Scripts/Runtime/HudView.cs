@@ -344,10 +344,17 @@ namespace Dockside
             if (DemoStage.Instance) DemoStage.Instance.Stop();
         }
 
-        public void ShowWin(int level, int coinsEarned, bool hard, Action next)
+        /// <summary>
+        /// The win card: the coins (and a Hard level's free booster), "Double coins" for a video when offered (not on TV),
+        /// and Next level. <paramref name="doubled"/>: shown again after the video, with the doubled amount.
+        /// </summary>
+        public void ShowWin(int level, int coinsEarned, bool hard, string award, Action doubleCoins, Action next, bool doubled = false)
         {
-            var card = Card(hard ? "Hard level cleared!" : "Level complete!", $"Level {level} cleared\n+{coinsEarned} coins", 1);
-            AddCardButton(card, "Next level", _pal.uiGood, next, 0);
+            string body = $"Level {level} cleared\n+{coinsEarned} coins{(doubled ? " (doubled!)" : "")}" + (award != null ? "\n" + award : "");
+            var card = Card(hard ? "Hard level cleared!" : "Level complete!", body, doubleCoins != null ? 2 : 1);
+            int i = 0;
+            if (doubleCoins != null) AddCardButton(card, "Double coins", Palette.Hex("E0A526"), doubleCoins, i++, "video");
+            AddCardButton(card, "Next level", _pal.uiGood, next, i);
         }
 
         /// <summary>Lost: undo the last move (when the player has an Undo), a second chance (once), or retry.</summary>
@@ -382,13 +389,14 @@ namespace Dockside
         }
 
         /// <summary>Out of a booster: one more for a video or for coins.</summary>
-        public void ShowBoosterOffer(string booster, int price, bool canAfford, Action watchVideo, Action buy, Action cancel)
+        public void ShowBoosterOffer(string booster, int price, bool canAfford, Action watchVideo, Action buy, Action cancel, Action getCoins = null)
         {
-            // watchVideo is null where there are no videos (TV).
+            // watchVideo is null where there are no videos (TV); getCoins (the shop) when the coins aren't enough.
             int i = 0;
-            var card = Card($"Out of {booster}", $"You have {SaveData.Coins} coins.", watchVideo != null ? 3 : 2);
+            var card = Card($"Out of {booster}", $"You have {SaveData.Coins} coins.", (watchVideo != null ? 3 : 2) + (getCoins != null ? 1 : 0));
             if (watchVideo != null) AddCardButton(card, "+1 free", _pal.uiGood, watchVideo, i++, "video");
             AddCardButton(card, $"+1 for {price}", canAfford ? Palette.Hex("E0A526") : Palette.Hex("B9AFA4"), buy, i++, "coin");
+            if (getCoins != null) AddCardButton(card, "Get coins", Palette.Hex("1B8C8A"), getCoins, i++, "shop");
             AddCardButton(card, "Not now", Palette.Hex("8A8F98"), cancel, i);
             _cancel = cancel;
         }
@@ -430,19 +438,21 @@ namespace Dockside
         /// an ON/OFF badge, not colour alone. Test builds get one more row that opens the test tools.
         /// </summary>
         public void ShowPause(string port, Action resume, Action modes, Action achievements, Action privacy, Action restart,
-                              bool soundOn, Action toggleSound, bool remindersOn, Action toggleReminders, Action testTools = null,
-                              string premiumLabel = null, Action premium = null)
+                              bool soundOn, Action toggleSound, bool musicOn, Action toggleMusic, bool vibrationOn, Action toggleVibration,
+                              bool remindersOn, Action toggleReminders, Action testTools = null, Action shop = null)
         {
             const float TileH = 210, Gap = 26, GridW = 250 * 3 + Gap * 2;
-            // Tiles whose action is null don't apply here (on a TV: Reminders).
+            // Tiles whose action is null don't apply here (on a TV: Vibration and Reminders). The switches sit together.
             var tiles = new List<(string icon, string label, Color color, Action action, string badge)>
             {
                 ("modes", "Modes", Palette.Hex("EE8A2B"), modes, null),
                 ("trophy", "Awards", Palette.Hex("1B8C8A"), achievements, null),
-                ("shield", "Privacy", Palette.Hex("9B5DE5"), privacy, null),
-                (soundOn ? "sound_on" : "sound_off", "Sound", Palette.Hex("2F7FE0"), toggleSound, soundOn ? "ON" : "OFF"),
-                (remindersOn ? "bell_on" : "bell_off", "Reminders", Palette.Hex("2F7FE0"), toggleReminders, remindersOn ? "ON" : "OFF"),
                 ("restart", "Restart", _pal.uiAccent, restart, null),
+                (musicOn ? "music_on" : "music_off", "Music", Palette.Hex("2F7FE0"), toggleMusic, musicOn ? "ON" : "OFF"),
+                (soundOn ? "sound_on" : "sound_off", "Sound", Palette.Hex("2F7FE0"), toggleSound, soundOn ? "ON" : "OFF"),
+                (vibrationOn ? "vibrate_on" : "vibrate_off", "Vibration", Palette.Hex("2F7FE0"), toggleVibration, vibrationOn ? "ON" : "OFF"),
+                (remindersOn ? "bell_on" : "bell_off", "Reminders", Palette.Hex("2F7FE0"), toggleReminders, remindersOn ? "ON" : "OFF"),
+                ("shield", "Privacy", Palette.Hex("9B5DE5"), privacy, null),
             };
             tiles.RemoveAll(t => t.action == null);
             int cols = tiles.Count == 4 ? 2 : 3, rows = (tiles.Count + cols - 1) / cols;
@@ -450,7 +460,7 @@ namespace Dockside
             float gridTop = 420, gridH = TileH * rows + Gap * (rows - 1);
             var rt = CardFrame("Paused", port, 900, 0);
             gridTop += _headerExtra;
-            float height = gridTop + gridH + (premium != null ? 170 : 0) + (testTools != null ? 170 : 0) + 70;
+            float height = gridTop + gridH + (shop != null ? 170 : 0) + (testTools != null ? 170 : 0) + 70;
 
             var resumeBtn = UiFactory.Button("Resume", rt, _pal.uiGood, Palette.Darken(_pal.uiGood, 0.3f), resume, "Resume");
             var brt = (RectTransform)resumeBtn.transform;
@@ -465,7 +475,9 @@ namespace Dockside
                 var trt = (RectTransform)tile.transform;
                 trt.anchorMin = trt.anchorMax = trt.pivot = new Vector2(0.5f, 1);
                 trt.sizeDelta = new Vector2(TileW, TileH);
-                trt.anchoredPosition = new Vector2((i % cols - (cols - 1) * 0.5f) * (TileW + Gap), -gridTop - (i / cols) * (TileH + Gap));
+                // A short last row is centred.
+                int inRow = Mathf.Min(cols, tiles.Count - i / cols * cols);
+                trt.anchoredPosition = new Vector2((i % cols - (inRow - 1) * 0.5f) * (TileW + Gap), -gridTop - (i / cols) * (TileH + Gap));
                 var ih = UiFactory.Rect("IconHolder", trt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 26), new Vector2(92, 92));
                 UiFactory.Icon(icon, ih, Color.white, 92);
                 var lab = UiFactory.Rect("Label", trt, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 18), new Vector2(0, 54));
@@ -481,15 +493,15 @@ namespace Dockside
             }
 
             float rowTop = gridTop + gridH + 50;
-            if (premium != null)
+            if (shop != null)
             {
-                // Premium: "Remove ads" on phones and tablets, "Unlock the full game" on a TV. Gold, under the tiles.
+                // The shop (0.8.0): bundles, coins, and Premium. Gold, under the tiles.
                 var gold = Palette.Hex("E0A526");
-                var pb = UiFactory.Button("Premium", rt, gold, Palette.Darken(gold, 0.3f), premium, "Premium");
+                var pb = UiFactory.Button("Shop", rt, gold, Palette.Darken(gold, 0.3f), shop, "Shop");
                 var pt = (RectTransform)pb.transform;
                 pt.anchorMin = pt.anchorMax = pt.pivot = new Vector2(0.5f, 1);
                 pt.anchoredPosition = new Vector2(0, -rowTop); pt.sizeDelta = new Vector2(GridW, 110);
-                IconAndLabel(pt, "star", premiumLabel, 44, 54);
+                IconAndLabel(pt, "shop", "Shop", 44, 54);
                 rowTop += 170;
             }
             if (testTools != null)
@@ -519,6 +531,64 @@ namespace Dockside
         }
 
         /// <summary>A plain list of buttons (e.g. the test tools), first one on top.</summary>
+        /// <summary>
+        /// The shop: one row per offer (an icon, its name and what it gives, and the store's price on the right), then
+        /// Restore (iOS) and Back. Each row is one button, so a remote moves straight down the list.
+        /// </summary>
+        public void ShowShop(string subtitle, IList<(string title, string blurb, string price, string icon, Color color, Action buy)> rows,
+                             Action restore, Action back)
+        {
+            const float Width = 900, RowW = 800, RowH = 150, RowGap = 22;
+            var rt = CardFrame("Shop", subtitle, Width, 0);
+            float top = 230 + _headerExtra;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var (title, blurb, price, icon, color, buy) = rows[i];
+                var b = UiFactory.Button(title, rt, color, Palette.Darken(color, 0.3f), buy, title);
+                var brt = (RectTransform)b.transform;
+                brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 1);
+                brt.sizeDelta = new Vector2(RowW, RowH);
+                brt.anchoredPosition = new Vector2(0, -top - i * (RowH + RowGap));
+                var ih = UiFactory.Rect("IconHolder", brt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(64, 0), new Vector2(70, 70));
+                if (icon == "coin")
+                {
+                    var coin = UiFactory.Panel("Coin", ih, Palette.Hex("F7C431"), Palette.Hex("C9952A"), 5f);
+                    UiFactory.Stretch((RectTransform)coin.transform, 6f);
+                }
+                else UiFactory.Icon(icon, ih, Color.white, 70);
+                var tr = UiFactory.Rect("Title", brt, new Vector2(0, 0.5f), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+                tr.offsetMin = new Vector2(122, 0); tr.offsetMax = new Vector2(-210, -12);
+                UiFactory.Label("TitleText", tr, title, 44, Color.white, TextAnchor.LowerLeft);
+                var br = UiFactory.Rect("Blurb", brt, new Vector2(0, 0), new Vector2(1, 0.5f), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+                br.offsetMin = new Vector2(122, 10); br.offsetMax = new Vector2(-210, -2);
+                var bt = UiFactory.Label("BlurbText", br, blurb, 34, new Color(1, 1, 1, 0.92f), TextAnchor.UpperLeft, FontStyle.Normal);
+                bt.resizeTextForBestFit = true; bt.resizeTextMinSize = 28; bt.resizeTextMaxSize = 34;
+                bt.verticalOverflow = VerticalWrapMode.Truncate;
+                var pill = UiFactory.Panel("Price", brt, new Color(0.12f, 0.08f, 0.07f, 0.35f));
+                var prt = (RectTransform)pill.transform;
+                prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(1, 0.5f);
+                prt.anchoredPosition = new Vector2(-20, 0); prt.sizeDelta = new Vector2(176, 84);
+                var pt = UiFactory.Label("PriceText", prt, price, 38, Color.white);
+                pt.resizeTextForBestFit = true; pt.resizeTextMinSize = 24; pt.resizeTextMaxSize = 38;
+                pt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+            float y = top + rows.Count * (RowH + RowGap) + 20;
+            void Bottom(string label, Color color, Action action)
+            {
+                var b = UiFactory.Button(label, rt, color, Palette.Darken(color, 0.3f), action, label);
+                var brt = (RectTransform)b.transform;
+                brt.anchorMin = brt.anchorMax = brt.pivot = new Vector2(0.5f, 1);
+                brt.sizeDelta = new Vector2(RowW, 120);
+                brt.anchoredPosition = new Vector2(0, -y);
+                UiFactory.Label("Text", b.transform, label, 44, Color.white);
+                y += 145;
+            }
+            if (restore != null) Bottom("Restore purchases", Palette.Hex("2F7FE0"), restore);
+            Bottom("Back", Palette.Hex("8A8F98"), back);
+            FinishCard(rt, y + 40);
+            _cancel = back;
+        }
+
         public void ShowButtons(string title, string body, System.Collections.Generic.IList<(string label, Color color, Action action)> buttons)
         {
             var card = Card(title, body, buttons.Count);

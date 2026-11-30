@@ -20,6 +20,7 @@ in TV mode (remote cursor, overscan margins) and at levels 15 or below, which ar
 | Android TV banner | `play/tv_banner_1280x720.png` | 1280 × 720 |
 | Foldables (if asked) | `play/foldable/` (unfolded 1:1, unfolded 4:3 landscape, unfolded 3:4 portrait, folded 10:16) | as named |
 | Premium product image | `play/iap/premium_icon_512.png`, `premium_icon_512x1080.png` | 512 × 512, 512 × 1080 |
+| Starter bundle and coin pack images (0.8.0) | `play/iap/product_starter_bundle_1080.png`, `product_coins_small_1080.png`, `product_coins_medium_1080.png`, `product_coins_large_1080.png` (`python Tools/make_products.py`) | 1080 × 1080 |
 
 Phone screenshots, in listing order:
 1. "Think one move ahead" (Load, Singapore, sunset)
@@ -79,3 +80,17 @@ Listing text for each audience and language is in `play/listings/`; the setup st
 **Contact email:** contact@eqbsolutions.com
 **Developer:** EQB Business Solutions Private Limited, Hyderabad, India (eqbsolutions.com)
 **Privacy policy URL:** https://eqbsolutions.com/game/privacy-policy (source: `privacy-policy.html`)
+
+## In-app products (Play Console > Monetise > Products > One-time products)
+
+| Product ID | Name | Type | Price | What it gives | Tags |
+|---|---|---|---|---|---|
+| `premium_unlock` | Dockside Premium | Non-consumable | INR 250 (live) | No ads between levels on every device; on TV, every level after the free 15 per mode | premium, remove ads, unlock |
+| `starter_bundle` (0.8.0) | Starter bundle | Non-consumable, once per account | US$1.99 | 500 coins and 3 of each booster (Extra Berth, Crane Lift, Undo) | starter, bundle, coins, boosters |
+| `coins_small` (0.8.0) | Pouch of coins | Consumable | US$0.99 | 500 coins | coins, currency, small pack, consumable |
+| `coins_medium` (0.8.0) | Bag of coins | Consumable | US$4.99 | 3,000 coins (20% extra) | coins, currency, medium pack, bonus coins |
+| `coins_large` (0.8.0) | Chest of coins | Consumable | US$9.99 | 7,000 coins (40% extra) | coins, currency, large pack, bonus coins |
+
+The IDs must match exactly; set each product Active and let Play set local prices from the US price. The game confirms
+(consumes) each coin order after adding the coins, and pays out each order once. Data safety already declares purchase
+history (since 0.7.6). App Store Connect gets the same IDs later (the first two non-consumable, the coin packs consumable).
