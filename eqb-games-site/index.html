@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EQB Games: cosy puzzle games for your phone</title>
-<meta name="description" content="EQB Games makes cosy puzzle games for phones, tablets and TV. Our first game, Dockside Dispatch, is out now on Google Play and coming soon to the App Store.">
+<meta name="description" content="EQB Games makes cosy puzzle games for phones, tablets and TV. Dockside Dispatch is out now on Google Play, and Knot Loose, a rope puzzle where you learn to tie real knots, is coming soon.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">
 <meta name="author" content="EQB Business Solutions Private Limited">
 <meta name="application-name" content="EQB Games">
@@ -327,6 +327,27 @@ section h2 { font-size: var(--t-2xl); }
 .route ol { list-style: none; padding: 0; margin: 1.1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem 0.4rem; counter-reset: port; }
 .route li { counter-increment: port; display: inline-flex; align-items: baseline; gap: 0.4rem; font-size: var(--t-sm); padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--deck); }
 .route li::before { content: counter(port, decimal-leading-zero); font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.75rem; }
+/* Knot Loose (coming soon), in the game's own red, blue and gold */
+.kl { --kl-red: #f0504a; --kl-blue: #2f5bd9; --kl-gold: #ffc93c; }
+.kl .kicker { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--kl-gold); }
+.pulse { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--kl-gold); box-shadow: 0 0 0 0 rgba(255,201,60,0.6); animation: kl-pulse 2s ease-out infinite; }
+@keyframes kl-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,201,60,0.55); } 70%, 100% { box-shadow: 0 0 0 0.7rem rgba(255,201,60,0); } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.kl-tag { margin-top: 0.9rem; font: 500 var(--t-xl)/1.3 var(--display); color: var(--ink); max-width: 34ch; }
+.kl .manifest .soon { margin-top: 0.2rem; }
+.kl-wait { margin-top: 1rem; font-size: var(--t-sm); color: var(--muted); }
+.kl-ports ol { counter-reset: none; }
+.kl-ports li { counter-increment: none; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 1rem; border-radius: 16px; border-top: 3px solid var(--kl-red); }
+.kl-ports li:nth-child(2) { border-top-color: var(--kl-gold); }
+.kl-ports li:nth-child(3) { border-top-color: #8fa3b8; }
+.kl-ports li:nth-child(4) { border-top-color: var(--kl-blue); }
+.kl-ports li::before { content: none; }
+.kl-ports li b { font: 600 var(--t-base)/1.2 var(--display); color: var(--ink); }
+.kl-knots ul { list-style: none; padding: 0; margin: 1.1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem 0.4rem; }
+.kl-knots li { font-size: var(--t-sm); padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--deck); border: 1px dashed rgba(255,201,60,0.35); }
+.kl-note { margin-top: 1.2rem !important; font-size: var(--t-sm); }
+.hero .kl-next { display: inline-flex; align-items: center; gap: 0.5rem; }
+.hero .kl-next .pulse { width: 0.5rem; height: 0.5rem; }
 
 .principles { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 2.2rem; }
 @media (min-width: 820px) { .principles { grid-template-columns: repeat(3, 1fr); } }
@@ -359,6 +380,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
     <a href="/" aria-label="EQB Games home"><img src="/assets/img/eqb-games-logo-200.webp" srcset="/assets/img/eqb-games-logo-200.webp 1x, /assets/img/eqb-games-logo-480.webp 2.4x" width="163" height="200" alt="EQB Games"></a>
     <nav aria-label="Main">
       <a href="#dockside">Our games</a>
+      <a href="#knot-loose">Coming soon</a>
       <a href="#studio">Studio</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -383,6 +405,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         <a class="badge" href="https://play.google.com/store/apps/details?id=com.eqbbusiness.docksidedispatch&amp;referrer=utm_source%3Dgames.eqbsolutions.com%26utm_medium%3Dwebsite%26utm_content%3Dhero" rel="noopener"><img src="/assets/img/google-play-badge.png" width="185" height="55" alt="Get Dockside Dispatch on Google Play"></a>
         <span class="soon" role="img" aria-label="Dockside Dispatch is coming soon to the App Store"><small>Coming soon to the</small><b>App Store</b></span>
         <a class="textlink" href="#dockside">See the game</a>
+        <a class="textlink kl-next" href="#knot-loose"><span class="pulse" aria-hidden="true"></span>Next up: Knot Loose</a>
       </div>
     </div>
     <button type="button" class="hero-pause" id="hero-pause" aria-pressed="false">
@@ -472,6 +495,75 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
     </div>
   </section>
 
+  <section id="knot-loose" class="kl" aria-labelledby="kl-title">
+    <div class="wrap">
+      <p class="kicker"><span class="pulse" aria-hidden="true"></span>Coming soon to Google Play</p>
+      <div class="game-head">
+        <img src="/assets/img/kl-icon-192.webp" width="76" height="76" alt="">
+        <h2 id="kl-title">Knot Loose</h2>
+      </div>
+      <p class="kl-tag">Untangle the ropes. Then tie the real knots you just undid.</p>
+      <div class="banner"><img src="/assets/img/kl-feature.webp" width="1024" height="500" alt="The Knot Loose logo with Kamo the seagull deckhand, next to the app icon: Kamo tugging a red rope out of a tangle." loading="lazy"></div>
+
+      <div class="game-body">
+        <div class="copy">
+          <p>Our second game is a cosy rope puzzle set in a sunlit harbour, with <strong>Kamo the seagull deckhand</strong> as your guide. Ropes cross over and under each other, and only a rope with nothing lying on top of it can slide free. Tap the right one and it zips out along its arrow. Tap a pinned one and it snaps back, costing a heart.</p>
+          <h3>Real knots, taken apart</h3>
+          <p>Every few levels the tangle is a real sailor's knot cut into pieces: the bowline, the clove hitch, the reef knot and more. Untie it, then tie it yourself in <strong>Tie-it</strong>: drag the rope's end through the knot, choose over or under at every crossing, and pull it tight. Every knot you tie goes into your Knot Log, ready to tie again from memory.</p>
+          <h3>A harbour full of surprises</h3>
+          <p>Pegs that block a rope's path, ropes tied together, linked ropes that drag each other along, hatches, wet ropes and pulleys arrive as you sail from port to port. Every fifth level fights back. Snip, Peek and Mend help when you're stuck.</p>
+        </div>
+
+        <div class="manifest" aria-labelledby="kl-log-title">
+          <h3 id="kl-log-title">Ship's log <span>v1.0</span></h3>
+          <dl>
+            <dt>Levels</dt><dd><b>200</b>, across four ports</dd>
+            <dt>Knots</dt><dd><b>24</b> real knots to untie and tie</dd>
+            <dt>Mini-game</dt><dd>Tie-it, with a daily knot</dd>
+            <dt>Boosters</dt><dd>Snip, Peek, Mend</dd>
+            <dt>Colour-blind</dt><dd>Every rope colour has its own twist pattern</dd>
+            <dt>Devices</dt><dd>Phones, tablets, Chromebooks and Android TV</dd>
+            <dt>Price</dt><dd>Free, with optional ads</dd>
+          </dl>
+          <span class="soon" role="img" aria-label="Knot Loose is coming soon to Google Play"><small>Coming soon to</small><b>Google Play</b></span>
+          <p class="kl-wait">While you wait, <a href="#dockside">play Dockside Dispatch</a>.</p>
+        </div>
+      </div>
+
+      <div class="shots" tabindex="0" role="region" aria-label="Screenshots of Knot Loose">
+        <figure><img src="/assets/img/kl-shot-board.webp" width="540" height="960" loading="lazy" alt="A tangle of coloured ropes on a wooden deck; only the rope on top can move."><figcaption><b>Top rope first</b> · Seto Harbour</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-knot.webp" width="540" height="960" loading="lazy" alt="A knot level in Lantern Bay: a sheet bend cut into rope pieces, with Kamo saying free the top rope first."><figcaption><b>Untie the sheet bend</b> · a knot level</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-lesson.webp" width="540" height="960" loading="lazy" alt="The bowline lesson in four drawn steps, with Kamo's memory trick about the rabbit and the tree."><figcaption><b>Learn it</b> · step by step</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-tieit.webp" width="540" height="960" loading="lazy" alt="Tie-it: the player drags the rope's end along the knot, choosing over or under at each crossing."><figcaption><b>Tie it yourself</b> · over or under?</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-harbour.webp" width="540" height="960" loading="lazy" alt="The harbour home screen at sunset with paper lanterns, a boat and the Play button."><figcaption><b>Lantern Bay</b> · the harbour home</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-knotlog.webp" width="540" height="960" loading="lazy" alt="The Knot Log: knot cards with their drawings, learned and still to find."><figcaption><b>Knot Log</b> · every knot you tie</figcaption></figure>
+        <figure><img src="/assets/img/kl-shot-hard.webp" width="540" height="960" loading="lazy" alt="A Hard level: a tighter tangle with tied ropes, and Kamo saying take your time."><figcaption><b>Hard level</b> · every fifth one fights back</figcaption></figure>
+      </div>
+
+      <div class="route kl-ports">
+        <h3>Four ports</h3>
+        <p>A new harbour every 30 levels, each with its own boats, its own sky and its own six knots. The sky follows your clock.</p>
+        <ol>
+          <li><b>Seto Harbour</b> a fishing port in the morning sun</li>
+          <li><b>Lantern Bay</b> paper lanterns at sunset</li>
+          <li><b>Kujira Point</b> whale-watching under grey skies</li>
+          <li><b>Hoshi Reef</b> starlight and a lighthouse</li>
+        </ol>
+      </div>
+
+      <div class="route kl-knots">
+        <h3>The knots you'll learn</h3>
+        <ul>
+          <li>Overhand knot</li><li>Figure-eight knot</li><li>Clove hitch</li><li>Bowline</li><li>Reef knot</li><li>Cleat hitch</li>
+          <li>Sheet bend</li><li>Double sheet bend</li><li>Round turn and two half hitches</li><li>Rolling hitch</li><li>Figure-eight loop</li><li>Slipped reef knot</li>
+          <li>Trucker's hitch</li><li>Halyard hitch</li><li>Constrictor knot</li><li>Alpine butterfly</li><li>Timber hitch</li><li>Bowline on a bight</li>
+          <li>Anchor bend</li><li>Buntline hitch</li><li>Carrick bend</li><li>Sheepshank</li><li>Ashley stopper knot</li><li>Agemaki knot</li>
+        </ul>
+        <p class="kl-note">Knot Loose is a game: its knot lessons are for fun and practice only, not for climbing, rescue or any other safety-critical use.</p>
+      </div>
+    </div>
+  </section>
+
   <section id="studio" aria-labelledby="studio-title">
     <div class="wrap">
       <p class="kicker">The studio</p>
@@ -518,6 +610,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
   <span>&copy; 2026 EQB Business Solutions Private Limited</span>
   <nav aria-label="Footer">
     <a href="https://eqbsolutions.com/game/privacy-policy">Dockside Dispatch privacy policy</a>
+    <a href="/knot-loose/privacy-policy/">Knot Loose privacy policy</a>
     <a href="https://eqbsolutions.com">eqbsolutions.com</a>
   </nav>
   <p class="legal">Google Play and the Google Play logo are trademarks of Google LLC. App Store is a service mark of Apple Inc.</p>
