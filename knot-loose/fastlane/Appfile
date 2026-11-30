@@ -1,0 +1,3 @@
+# fastlane (Google Play): the Play Developer API key lives outside the repo, in EQB_Keys. Never commit the key.
+json_key_file("C:/Users/EqbAdmin/Documents/EQB_Keys/play-publisher.json")
+package_name("com.eqbbusiness.knotloose")
