@@ -53,6 +53,15 @@ namespace KnotLoose
             return Mathf.Pow(2f, semis / 12f);
         }
 
+        /// <summary>Kamo's voice as he pops in (GDD "Audio": chirps and squawks, no words), by his pose.</summary>
+        public static void Kamo(string pose)
+        {
+            string p = pose ?? "";
+            if (p.Contains("cheer")) Play("kamo_cheer", 0.55f, 0.06f);
+            else if (p.Contains("oops")) Play("kamo_squawk", 0.45f, 0.06f);
+            else Play("kamo_chirp", 0.5f, 0.08f);
+        }
+
         public static void PlayPitched(string name, float volume, float pitch)
         {
             if (!Enabled) return;

@@ -365,7 +365,7 @@ namespace KnotLoose
             bool was = _bannerShown;
             _bannerShown = true;
             Fill(title, body, kamo, sticker);
-            if (!was) Layout();
+            if (!was) { Layout(); Sfx.Kamo(kamo); }
         }
 
         public void HideBanner()
@@ -391,6 +391,7 @@ namespace KnotLoose
             bool hadBanner = _bannerShown;
             if (!hadBanner) { _floating = true; PlaceBanner(); }
             Fill(title, body, kamo, sticker);
+            Sfx.Kamo(kamo);
             _sayRoutine = StartCoroutine(SayFor(seconds, hadBanner, restore));
         }
 

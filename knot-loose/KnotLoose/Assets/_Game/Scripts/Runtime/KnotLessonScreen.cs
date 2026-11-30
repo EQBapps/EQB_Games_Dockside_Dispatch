@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace KnotLoose
 {
     /// <summary>
-    /// The knot lesson (GDD: "Screens"), opened from the win card of a knot level: the knot's name in English and
-    /// Japanese and what it's used for aboard, a 4-step diagram (each step's new stretch of rope bright, the rest faded,
+    /// The knot lesson (GDD: "Screens"), opened from the win card of a knot level: the knot's name and
+    /// what it's used for aboard, a 4-step diagram (each step's new stretch of rope bright, the rest faded,
     /// an arrowhead showing which way the end goes), the steps written out, Kamo's memory trick, and Tie it! / Next level.
     /// Portrait: header, diagrams, notes and buttons stacked. Landscape: diagrams on the left, the rest in a column.
     /// </summary>
@@ -40,6 +40,7 @@ namespace KnotLoose
         /// </summary>
         public static KnotLessonScreen Open(Camera cam, KnotDef def, string tieLabel, Action onTie, string nextLabel, Action onNext, string status)
         {
+            Music.Lesson();
             var stage = KnotStage.Create("Knot lesson", cam);
             var screen = stage.gameObject.AddComponent<KnotLessonScreen>();
             screen._stage = stage;
@@ -58,7 +59,7 @@ namespace KnotLoose
             var info = def.Info;
             var safe = _stage.Safe;
 
-            // Header: the knot's name, its Japanese name and its use aboard.
+            // Header: the knot's name and its use aboard.
             var head = Ui.InkPanel("Header", safe, Art.Panel);
             _header = Ui.RootOf(head);
             var name = Ui.Text("Name", head.transform, info.Name.ToUpperInvariant(), 60, Art.Red);
@@ -68,7 +69,7 @@ namespace KnotLoose
             name.fontSizeMax = TypeScale.Hero;
             name.fontSizeMin = TypeScale.Body;
             Ui.Place((RectTransform)name.transform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(900, 74));
-            string subLine = $"{info.Japanese}  ·  {info.Use}";
+            string subLine = info.Use;
             var sub = Ui.Text("Sub", head.transform, subLine, 32, Art.SubText);
             // One line too, sized to whatever width the header has (portrait, landscape, TV).
             sub.enableAutoSizing = true;

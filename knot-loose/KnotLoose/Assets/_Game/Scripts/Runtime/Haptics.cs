@@ -4,7 +4,7 @@ namespace KnotLoose
 {
     /// <summary>
     /// Short vibrations for pulls and mistakes (GDD: "haptics can be turned off"). Android only for now (a one-shot
-    /// vibration through the system Vibrator); iOS needs a small native bridge (UIImpactFeedbackGenerator), still to do.
+    /// vibration through the system Vibrator; the VIBRATE permission is in ScreenFeatures.androidlib); iOS needs a small native bridge (UIImpactFeedbackGenerator), still to do.
     /// </summary>
     public static class Haptics
     {
@@ -15,6 +15,9 @@ namespace KnotLoose
             get => PlayerPrefs.GetInt(Key, 1) == 1;
             set { PlayerPrefs.SetInt(Key, value ? 1 : 0); PlayerPrefs.Save(); }
         }
+
+        /// <summary>Phones and tablets with Android (iOS: still to do; never on TV). Settings only shows the switch here.</summary>
+        public static bool Available => !ScreenInfo.IsTv && (Application.platform == RuntimePlatform.Android || Application.isEditor);
 
         public static void Light() => Vibrate(12, 60);
         public static void Heavy() => Vibrate(35, 180);

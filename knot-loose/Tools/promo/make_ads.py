@@ -21,8 +21,8 @@ import imageio_ffmpeg
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GAME = os.path.join(ROOT, "KnotLoose", "Assets", "_Game")
-FONT_B = os.path.join(GAME, "Resources", "Fonts", "MPLUSRounded1c-ExtraBold.ttf")
-FONT_S = os.path.join(GAME, "Resources", "Fonts", "MPLUSRounded1c-Bold.ttf")
+FONT_B = os.path.join(GAME, "Fonts", "MPLUSRounded1c-ExtraBold.ttf")
+FONT_S = os.path.join(GAME, "Fonts", "MPLUSRounded1c-Bold.ttf")
 LOGO = os.path.join(GAME, "Branding", "KnotLoose_Logo.png")
 ICON = os.path.join(GAME, "Branding", "KnotLoose_Icon.png")
 KAMO = os.path.join(GAME, "Resources", "UI", "kamo_happy.png")

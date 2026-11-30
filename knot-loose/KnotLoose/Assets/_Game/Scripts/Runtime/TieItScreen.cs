@@ -62,6 +62,8 @@ namespace KnotLoose
 
         private float _tension;
         private bool _holding;
+        private float _rubAt;             // where the last rope-rub sound played (arc length)
+        private float _creakAt;           // when the last creak played while pulling tight
 
         // UI
         private RectTransform _banner, _skip, _tapToggle, _meter, _overChip, _underChip, _hintRoot, _pathButton;
@@ -73,6 +75,7 @@ namespace KnotLoose
         /// <summary>Opens Tie-it. <paramref name="onDone"/> gets true when the knot was tied, false when the player left.</summary>
         public static TieItScreen Open(Camera cam, KnotDef def, Mode mode, Action<bool> onDone, string doneLabel = "Next level")
         {
+            Music.Lesson();
             var stage = KnotStage.Create("Tie-it", cam);
             var screen = stage.gameObject.AddComponent<TieItScreen>();
             screen._stage = stage;
@@ -437,6 +440,8 @@ namespace KnotLoose
         private void MoveTo(float s)
         {
             _s = Mathf.Min(s, _g.WorkingLength);
+            // GDD "Audio": a rope rub as the end slides along.
+            if (Mathf.Abs(_s - _rubAt) > 1.1f) { _rubAt = _s; Sfx.Play("rub", 0.4f, 0.12f); }
             _view.Laid = _s;
             if (_next < _crossings.Count && _laneOk && _s > _crossings[_next].arc + 0.15f)
             {
@@ -510,6 +515,7 @@ namespace KnotLoose
             if (TapMode)
             {
                 _tension = Mathf.PingPong(Time.time * 0.9f, 1f);
+                Creak();
                 bool stop = (down && !KnotStage.OverUi()) || SubmitPressed;
                 SetMeter();
                 if (stop) Release();
@@ -518,11 +524,20 @@ namespace KnotLoose
             if (down && !KnotStage.OverUi()) _holding = true;
             if (_holding && held)
             {
+                Creak();
                 _tension += Time.deltaTime * (0.45f + _tension * 0.9f);
                 if (_tension >= 1f) { _tension = 1f; Release(); return; }
             }
             if (_holding && up) Release();
             SetMeter();
+        }
+
+        /// <summary>GDD "Audio": a creak building as the rope tightens, higher and louder with the tension.</summary>
+        private void Creak()
+        {
+            if (Time.time - _creakAt < 0.24f - 0.08f * _tension) return;
+            _creakAt = Time.time;
+            Sfx.PlayPitched("creak", 0.3f + 0.4f * _tension, 0.8f + 0.6f * _tension + UnityEngine.Random.Range(-0.03f, 0.03f));
         }
 
         private void SetMeter()
@@ -560,7 +575,9 @@ namespace KnotLoose
         {
             _phase = Phase.Done;
             _busy = true;
-            Sfx.Play("win");
+            // GDD "Audio": the cinch, then a horn toot.
+            Sfx.Play("cinch");
+            StartCoroutine(Later(0.22f, () => Sfx.Play("toot", 0.8f, 0f)));
             Haptics.Heavy();
             _bannerTitle.text = "KNOT TIED!";
             _bannerBody.text = "Snug and neat. Well done!";
@@ -572,6 +589,12 @@ namespace KnotLoose
             _meter.gameObject.SetActive(false);
             yield return new WaitForSeconds(0.5f);
             Complete();
+        }
+
+        private static IEnumerator Later(float seconds, System.Action action)
+        {
+            yield return new WaitForSeconds(seconds);
+            action();
         }
 
         private void Complete()
@@ -587,7 +610,7 @@ namespace KnotLoose
 
             var card = CardView.Open(_stage.Safe, _mode == Mode.Daily ? "DAILY KNOT TIED!" : "KNOT TIED!", Art.Red);
             if (_mode != Mode.Guided) card.AddStars(stars);
-            card.AddText($"You tied the {info.Name} ({info.Japanese}).", 38, Art.Ink, 110);
+            card.AddText($"You tied the {info.Name}.", 38, Art.Ink, 110);
             switch (_mode)
             {
                 case Mode.Guided:

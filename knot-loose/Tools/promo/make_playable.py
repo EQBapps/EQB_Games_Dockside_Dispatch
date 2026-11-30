@@ -14,7 +14,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT = os.path.join(ROOT, "KnotLoose", "Assets", "_Game", "Resources", "Fonts", "MPLUSRounded1c-ExtraBold.ttf")
+FONT = os.path.join(ROOT, "KnotLoose", "Assets", "_Game", "Fonts", "MPLUSRounded1c-ExtraBold.ttf")
 LOGO = os.path.join(ROOT, "..", "branding", "knot-loose", "KnotLoose_Logo.png")
 OUT = os.path.join(ROOT, "store", "ads", "playable")
 STORE_URL = "https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose"

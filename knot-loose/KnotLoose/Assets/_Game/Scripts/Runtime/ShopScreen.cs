@@ -11,7 +11,7 @@ namespace KnotLoose
     /// <summary>
     /// The shop (GDD: "Shop"), in four tabs:
     /// <list type="bullet">
-    /// <item>Deals: No ads (Premium; on TV it unlocks every level), the starter bundle, Restore purchases.</item>
+    /// <item>Deals: No ads (Premium; on TV it unlocks every level), the starter bundle, three coin packs, Restore purchases.</item>
     /// <item>Boosters: Peek, Mend and Snip for coins.</item>
     /// <item>Ropes: rope styles, chosen, bought with coins, or unlocked by learning a port's knots.</item>
     /// <item>Kamo: his outfits, the same way.</item>
@@ -121,7 +121,7 @@ namespace KnotLoose
             var br = (RectTransform)b.transform;
             br.anchorMin = new Vector2(0, 0); br.anchorMax = new Vector2(1, 0); br.pivot = new Vector2(0.5f, 0);
             br.offsetMin = new Vector2(22, 18); br.offsetMax = new Vector2(-22, 100);
-            bool light = buttonColor == Art.Panel || !enabled;
+            bool light = buttonColor == Art.Panel || buttonColor == Art.Gold || !enabled;
             Ui.Text("Label", br.Find("Fill"), button, TypeScale.Body, light ? Art.Ink : Color.white);
             _cards.Add(root);
             return root;
@@ -146,6 +146,18 @@ namespace KnotLoose
                 Premium.StarterOwned ? "Owned" : Premium.StarterPrice ?? "Buy", Art.Blue, () =>
                     Premium.BuyStarter((ok, msg) => { if (msg != null) Ui.Toast(_stage.Safe, msg); if (ok) Ui.Toast(_stage.Safe, "Bundle added: enjoy!"); Refresh(); }),
                 !Premium.StarterOwned);
+            foreach (var pack in Premium.CoinPacks)
+            {
+                var id = pack.Id;
+                int coins = pack.Coins;
+                Card(pack.Name, pack.Blurb, Premium.PackPrice(id) ?? "Buy", Art.Gold, () =>
+                    Premium.BuyCoins(id, (ok, msg) =>
+                    {
+                        if (msg != null) Ui.Toast(_stage.Safe, msg);
+                        if (ok) { Sfx.Play("win", 0.6f); Ui.Toast(_stage.Safe, $"+{coins:N0} coins!"); }
+                        Refresh();
+                    }));
+            }
             Card("Restore purchases", "Bought on another device? Get your purchases back on this one.", "Restore", Art.Panel, () =>
                 Premium.Restore((ok, msg) => { Ui.Toast(_stage.Safe, msg ?? "Purchases restored."); Refresh(); }));
         }

@@ -170,7 +170,7 @@ The launch game teaches 24 knots in 4 port chapters of 6, from simple stoppers t
 - **Knot levels:** 3, 7, 12 and 18, then every 5 levels (23, 28, … 118). Every chapter is 30 levels.
 - **Hard levels:** every level divisible by 5. Knot levels never land on one.
 
-| # | Chapter (port) | Level | Knot | Japanese name (to check) | Used aboard for |
+| # | Chapter (port) | Level | Knot | Japanese name (reference only: not shown in the game) | Used aboard for |
 |---|---|---|---|---|---|
 | 1 | Seto Harbour | 3 | Overhand knot | 止め結び | The simplest stopper; the base of many knots |
 | 2 | Seto Harbour | 7 | Figure-eight knot | 8の字結び | Stopper that keeps a line from running out of a block |
@@ -200,7 +200,7 @@ The launch game teaches 24 knots in 4 port chapters of 6, from simple stoppers t
 **Festival knots (after launch):** the monkey's fist, Turk's head and heaving line knot are built from many wraps. They don't fit a 9 × 11 board or a sub-minute Tie-it. They come back in seasonal festival events, with a separate "count the wraps" mode.
 
 **Checks before release:**
-- A native speaker with sailing or knot-tying knowledge checks every Japanese name. Several names are only katakana loanwords; 引き解け本結び and 8の字結び（ループ） in particular need checking.
+- No Japanese script appears in the game (team decision, 30 Nov 2026): the names above are for reference, so no native-speaker check is needed.
 - A sailing instructor checks every lesson.
 
 **Knot Log:** one page per knot, with:
@@ -270,7 +270,7 @@ The game earns from ads first and adds purchases at soft launch. Starting values
 **Purchases at launch:**
 - **No ads:** US$3.99, the same as Dockside Premium. It removes interstitials; rewarded videos stay optional.
 - **Starter bundle:** US$1.99 (coins, 3 of each booster, an exclusive rope style).
-- **Coin packs:** priced at soft launch.
+- **Coin packs:** 500 coins US$0.99, 3,000 coins US$4.99 (20% extra), 7,000 coins US$9.99 (40% extra); tuned from launch data.
 
 **Captain's Pass (after soft launch, if the data supports it):** a monthly subscription with no interstitials, daily coins, and a monthly Kamo outfit and rope style. It needs a steady supply of new content (festival ports, festival knots) before it is worth offering. App Store subscriptions also need auto-renew terms and a restore button. Learning aids are never behind the pass.
 
@@ -348,7 +348,7 @@ The player is never more than 2 taps from the next level.
 | Tie-it | Rope, guide path, rings, tension meter, Skip |
 | Knot Log | All 24 knots by port: learned, Mastered, locked |
 | Shop | Boosters, coins, no ads, starter bundle, outfits, rope styles |
-| Settings | Sound, music, haptics, reminders, privacy, language, colour-blind patterns, left-handed layout |
+| Settings | Music, sound effects, vibration, Tie-it tap mode, reminders, privacy, Kamo's tips (English only; every rope colour always has its twist pattern) |
 
 **Every screen size from the first build:**
 - **Phones (smallest width under 600 dp; iPhone):** portrait only. The board fills the width, with the HUD above it and the boosters below. The layout is checked from 16:9 (iPhone SE) to 21:9 (tall Android phones) and on folded foldables.
@@ -373,7 +373,6 @@ The player is never more than 2 taps from the next level.
 - A twist pattern for every rope colour.
 - Crossings are shown by shape (the rope on top is drawn whole), not by colour.
 - Text at least 14 pt at the design size.
-- Left-handed layout.
 - Reduced motion (the system setting) turns off speed lines and screen shake.
 - In Tie-it, the "tap the next ring" option replaces dragging.
 - Every button can be reached with a remote, gamepad or keyboard.
@@ -440,7 +439,7 @@ Knot Loose reuses most of the Dockside Dispatch codebase. Only the rope model, r
 | Escape puzzles are crowded | The over/under weave and the knot lessons must show in the first 3 seconds of every ad; make 10+ creatives before more content |
 | Tie-it feels like homework and hurts retention | Optional, under 45 seconds, rewarded, never followed by an ad. Watch the skip rate. Prototype B tests it separately. |
 | A knot is taught wrong | Every lesson is checked by a sailing instructor; a safety note says it is not for safety-critical use |
-| The Japanese theme reads as shallow or wrong | Native-speaker review of the knots' Japanese names and the other Japanese touches (no full localisation) |
+| The Japanese theme reads as shallow or wrong | Japan is in the look only (ports, boats, the hanko stamp); no Japanese text in the game |
 | Crossings are hard to read on small phones | Readability rules in the generator; test on a 5-inch phone and on a 21:9 phone |
 | Kamo is too close to an existing mascot | Design review against well-known bird mascots before final art |
 | The game is reviewed as appealing to children | Adult-facing store copy, adult target age group, no Families programme, gambling ads blocked |

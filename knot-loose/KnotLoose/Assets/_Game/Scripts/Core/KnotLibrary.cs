@@ -12,7 +12,7 @@ namespace KnotLoose.Core
     {
         private static Dictionary<int, KnotDef> _knots;
 
-        /// <summary>The knot's definition, or null if it hasn't been drawn yet (its level is then an ordinary level).</summary>
+        /// <summary>The knot's definition (all 24 are drawn), or null for an index that has none.</summary>
         public static KnotDef Get(int knot)
         {
             if (_knots == null) Build();
@@ -305,6 +305,27 @@ namespace KnotLoose.Core
                 "4.5,7.2 3.4,7.4 2,7.4 1,7.1 0.6,6.3 | 0.55,5 0.7,3.8 1.3,3.1 2.1,3.3 | 2.5,4.2 2.65,5 2.9,5.8 3.6,6.1 " +
                 "4.6,6.2 5.3,6.4 5.75,6.95 5.9,7.8 6,9.2 6.05,10.4"));
 
+            // K15. Alpine butterfly: a loop in the middle of the rope. The two-twist method: twist a bight twice the same
+            //    way, fold its end over the twists and pass it through the gap between them (the "window"). Drawn with the
+            //    ends going out left and right and the loop standing up: the loop's legs go in over the window's lower
+            //    edge, out behind its upper edge and up behind both ends. Checked against the Wikimedia Commons two-twist
+            //    diagram ("Alpine butterfly knot diagram.png").
+            Add(KnotDef.Parse(15, "Two twists the same way, then the loop goes through the gap between them. It takes a pull from any side.",
+                KnotObject.None, null,
+                new[] { (0, "0,8: R2 ^ R3 D1 R2 D4 L5 | U7 R4 D8 | L2 U2 L3 U3 R3 | U2 R4") },
+                "UUOOUOUO",
+                new[]
+                {
+                    "Across, down the right side and back along the bottom: the two twists.",
+                    "Up the middle under the end, round the top for the loop, then down: under, then over.",
+                    "Over the bottom crossing, then left: under the loop's leg, up and back over it.",
+                    "Under the top crossing and out over the loop's other leg. Pull the ends apart.",
+                }).Draw(null,
+                // The lesson drawing: the window between the twists in the middle, the loop standing up between the ends.
+                "-0.6,8 0.8,8 ^ 2,8 3,8 4,8 5,7.75 6,7.15 6.9,6.6 7.3,5.2 7.1,3.7 6.3,3.05 5,3 4,3 3,3 2.2,3.15 | 2,4 2,5.5 2,7 " +
+                "2,8 2,9.2 2.6,10.2 4,10.6 5.4,10.2 6,9.2 6,8 6,7 6,5 6,3 5.8,2.1 | 5,1.7 4.3,2.1 4,3 4,3.6 3.3,4 2,4 1.2,4.1 " +
+                "0.8,5 0.9,6.3 1.4,6.9 2,7 3,7 3.6,7.2 | 4,8 4.3,8.8 5,9 6,9 7,9 8.4,9"));
+
             // K16. Timber hitch on a spar: round the spar, once round the standing part, then the end twisted
             //    round its own part three times. The pull locks the twists against the spar; with no pull it falls
             //    open.
@@ -322,6 +343,27 @@ namespace KnotLoose.Core
                 "2,11.2 2,10.2 ^ 2,8.6 2,6.8 2,4.8 2,3 2.2,1.9 3,1.2 4.8,1 6.6,1.2 7.5,1.9 7.7,3 7.6,4.6 7.1,5.5 | 6,5.9 " +
                 "4.6,6 3.4,6 2,6 1.2,6.05 0.6,6.5 0.7,7.2 1.3,7.5 2,7.55 2.8,7.4 | 3.3,6.9 3.45,6 3.5,5.1 3.9,4.6 4.5,4.8 " +
                 "4.7,5.6 4.75,6.6 | 5.1,7.1 5.7,6.9 5.95,6.1 5.95,5.2 5.7,4.4"));
+
+            // K17. Bowline on a bight: a bowline tied in the doubled rope, with no end. The doubled rope makes the small
+            //    loop and the big loop (two loops side by side) and comes up through the small loop; its bight then
+            //    wraps the standing part as a single collar (in front low down, behind higher up), as in the USCG and
+            //    Wikimedia Commons pictures of ABOK 1080. Every crossing of doubled parts is four cells side by side.
+            //    Drawn as tight as the lanes allow (8 x 10): drawn over the whole deck, no cut left a board that clears.
+            Add(KnotDef.Parse(17, "Small loop in the doubled rope, the bight up through it, then open the bight and pass the whole loop through it.",
+                KnotObject.None, null,
+                new[] { (0, "3,9: D1 ^ D5 R3 U2 L5 | D4 R3 U6 | L3 U1 R4 D8 | L5 U6 R7 D4 L5 U7") },
+                "OUOOUOUOUUOOUUUO",
+                new[]
+                {
+                    "Down the doubled rope and round: a small loop, over the standing part.",
+                    "Round the big loop and up through the small loop: under, then over.",
+                    "Round the standing part, in front and then behind, and back down through the small loop.",
+                    "Follow the rope back round the big loop and the small loop. Every part is now doubled.",
+                }).Draw(null,
+                "3,9 3,8 ^ 3,6 3,3.7 3.21,3.21 3.7,3 5.3,3 5.79,3.21 6,3.7 6,4.3 5.79,4.79 5.3,5 3.3,5 1.7,5 | 1.21,4.79 " +
+                "1,4.3 1,2.5 1.44,1.44 2.5,1 3.3,1 3.79,1.21 4,1.7 4,3.7 4,5.7 4,6.3 | 3.79,6.79 3.3,7 1.5,7 1.15,7.15 " +
+                "1,7.5 1.15,7.85 1.5,8 3.3,8 4.5,7.5 5,6.3 5,4.3 5,2.3 5,1.7 | 4.5,0.5 3.3,0 1.7,0 0.5,0.5 0,1.7 0,3.7 " +
+                "0,4.3 0.5,5.5 1.7,6 3.7,6 5.3,6 6.5,5.5 7,4.3 7,3.7 6.5,2.5 5.3,2 3.7,2 2.5,2.5 2,3.7 2,5.7 2,7.7 2,9"));
 
             // K18. Anchor bend (fisherman's bend) on a ring, drawn as a bar: a round turn, then the end over the
             //    standing part and back under both turns, then a half hitch round the standing part. The tuck
@@ -416,6 +458,31 @@ namespace KnotLoose.Core
                 "2.9,1.4 2.3,1.5 ^ 2.1,2.4 2.05,4.2 2.1,6 2.4,6.9 2.9,7.1 4.3,7.15 6.2,7.1 7.2,6.8 | 7.5,5.5 7.3,3.6 " +
                 "6.6,3.1 4.3,3.05 2.6,3.05 1.5,3.05 | 0.9,3.6 0.8,5.5 0.9,7.6 1.4,8.9 2.2,9.2 | 2.9,9.25 4.3,9.3 5.9,9.3 " +
                 "7,9.2"));
+
+            // K23. Agemaki knot (the sauvastika knot of Chinese knotting, ABOK 2419 family): a decorative knot with a top
+            //    loop, two ears and two tails round a woven middle. Drawn from the Korean method on chineseknotting.org
+            //    (simple/sauvastika/howto-m2, with its step photos): an overhand in the middle of the cord, each end laid
+            //    as a bight across the overhand's loop (one in front, one behind), then both ends tucked the same way
+            //    through the overhand's crossed part, in front of its lower strand and behind its upper one. Drawn loose,
+            //    before the knot is pulled into shape. Over / under follows that layering at every crossing.
+            Add(KnotDef.Parse(23, "An overhand in the middle, an ear out each side, then both ends through the middle the same way.",
+                KnotObject.None, null,
+                new[] { (0, "4,1: U1 ^ U7 L4 D2 R8 D2 | L5 D2 L1 U7 R4 | D6 L5 U4 | R6 D2 L2 D5") },
+                "OUUOUUOOUUUOUOOOU",
+                new[]
+                {
+                    "Up through the middle, round, and back across the front: the first ear.",
+                    "Back to the middle under the tail, a twist, and up the side: the top loop.",
+                    "Down the other side, under both legs, across, and round: the second ear.",
+                    "Back across, then down through the middle beside the first end. The tails hang side by side.",
+                }).Draw(null,
+                // The lesson drawing: the grid version with its ears pulled out and the top loop lifted.
+                "4,0.4 4,1.6 ^ 4,3.8 4,5.8 4,8.6 3.85,9.09 3.5,9.3 0.2,9.3 -1.08,8.89 -1.6,7.9 -1.6,7.35 -1.33,6.96 " +
+                "-0.7,6.8 2.45,6.8 4.5,6.8 6.95,6.8 8.7,6.8 9.33,6.65 9.6,6.3 9.6,5.8 | 9.08,5.09 7.8,4.8 5,4.8 3.5,4.8 " +
+                "3.15,4.65 3,4.3 3,3.25 2.83,2.87 2.45,2.7 2.06,2.87 1.9,3.25 1.9,5.3 1.9,7.35 1.9,10.35 2.06,11.08 " +
+                "2.45,11.4 4.5,11.4 5.55,11.4 | 5.93,11.08 6.1,10.35 6.1,7.35 6.1,5.3 6.1,4.3 5.93,3.95 5.55,3.8 3.5,3.8 " +
+                "1.05,3.8 0.45,3.95 0.2,4.3 0.2,6.3 0.2,7.35 | 0.45,7.73 1.05,7.9 3.5,7.9 5.55,7.9 6.95,7.9 7.54,7.73 " +
+                "7.8,7.35 7.8,6.3 7.54,5.95 6.95,5.8 5.55,5.8 5.17,5.65 5,5.3 5,3.25 5,0.4"));
         }
     }
 }

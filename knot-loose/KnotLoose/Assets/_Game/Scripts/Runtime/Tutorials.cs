@@ -183,7 +183,7 @@ namespace KnotLoose
                 return new Tip
                 {
                     Id = "knot", Title = $"Untie the {knot.Name}", Pose = "kamo_happy", Sticker = "stk_knot",
-                    Body = $"{knot.Japanese} · A real knot cut into pieces. Free the top rope first.", At = null,
+                    Body = "A real knot cut into pieces. Free the top rope first.", At = null,
                 };
             }
             if (n == Curriculum.PegsFrom)

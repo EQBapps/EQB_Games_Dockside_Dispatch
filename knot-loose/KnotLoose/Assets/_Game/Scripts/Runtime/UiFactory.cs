@@ -10,13 +10,6 @@ namespace KnotLoose
     public static class UiFactory
     {
         private static Sprite _rounded;
-        private static Font _font, _fontBold;
-
-        /// <summary>M PLUS Rounded 1c Bold (body text): Latin and Japanese in one family. Falls back to Unity's built-in font.</summary>
-        public static Font Font => _font ? _font : (_font = Resources.Load<Font>("Fonts/MPLUSRounded1c-Bold") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
-
-        /// <summary>M PLUS Rounded 1c ExtraBold (titles, numbers, labels).</summary>
-        public static Font FontBold => _fontBold ? _fontBold : (_fontBold = Resources.Load<Font>("Fonts/MPLUSRounded1c-ExtraBold") ?? Font);
 
         /// <summary>White rounded-rectangle sprite, 9-sliced, generated at runtime.</summary>
         public static Sprite Rounded

@@ -9,7 +9,7 @@ namespace KnotLoose
 {
     /// <summary>
     /// The Knot Log (GDD: "Knot Log"): all 24 knots, one port at a time (a tab per port). Each knot's tile shows its
-    /// diagram once learned, its English and Japanese names, and Mastered (the gold stamp) with the best time; knots not
+    /// diagram once learned, its name, and Mastered (the gold stamp) with the best time; knots not
     /// learned yet show where they are met. A learned knot opens its page (the lesson, with Tie from memory).
     /// Portrait: 2 tiles across, 3 down. Landscape: 3 across, 2 down.
     /// </summary>
@@ -29,6 +29,7 @@ namespace KnotLoose
 
         public static KnotLogScreen Open(Camera cam, int port, Action<KnotDef> onKnot, Action onBack)
         {
+            Music.Lesson();
             var stage = KnotStage.Create("Knot Log", cam);
             var screen = stage.gameObject.AddComponent<KnotLogScreen>();
             screen._stage = stage;
@@ -129,9 +130,9 @@ namespace KnotLoose
                 name.fontSizeMin = TypeScale.Overline;
                 Place(name, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 58), new Vector2(-14, 104));
                 int level = KnotLevel(knot);
-                string line = learned ? (mastered ? $"{info.Japanese}  ·  best {SaveData.KnotBestTime(knot)} s" : info.Japanese)
+                string line = learned ? (mastered ? $"Best {SaveData.KnotBestTime(knot)} s" : "Learned")
                     : untied ? "Tie it to learn it"
-                    : def == null ? "In a later update" : level > 0 ? $"Untie it on level {level}" : info.Japanese;
+                    : def == null ? "In a later update" : level > 0 ? $"Untie it on level {level}" : "";
                 var sub = Ui.Text("Sub", fill, line, TypeScale.Overline, untied && !learned ? Art.Blue : Art.SubText, TextAnchor.MiddleCenter, false);
                 Place(sub, new Vector2(0, 0), new Vector2(1, 0), new Vector2(14, 14), new Vector2(-14, 58));
                 var area = UiFactory.Rect("Diagram", fill, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);

@@ -95,6 +95,7 @@ namespace KnotLoose
             CloseKnotScreen();
             _levelNumber = number;
             _level = LevelRepository.Get(number);
+            Music.Port(Curriculum.Chapter(number));
             _session = new GameSession(_level);
             _board.Build(_session.Board, _cam);
             _board.RefreshKnots(_session);
@@ -594,7 +595,7 @@ namespace KnotLoose
             {
                 var knot = KnotCatalog.Get(_level.knot);
                 string more = knotDef != null ? "Now learn to tie it!" : "Its lesson arrives in a later build.";
-                card.AddText($"You untied the <color=#{ColorUtility.ToHtmlStringRGB(Art.Red)}>{knot.Name}</color> ({knot.Japanese}). {more}", TypeScale.Body, Art.Ink, 100);
+                card.AddText($"You untied the <color=#{ColorUtility.ToHtmlStringRGB(Art.Red)}>{knot.Name}</color>. {more}", TypeScale.Body, Art.Ink, 100);
             }
             // No interstitial ever follows a knot level's lesson (GDD: ads), so both ways on go straight to the next level.
             if (knotDef != null) card.AddButton("Learn the knot", Art.Red, () => OpenLesson(knotDef), "icon_play");
@@ -769,7 +770,10 @@ namespace KnotLoose
         {
             var card = CardView.Open(CardParent, "SETTINGS", Art.Blue);
             void Reopen() { CardView.Current?.Close(); OpenSettings(back); }
-            card.AddToggle("Sound", Sfx.Enabled, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
+            card.AddToggle("Music", Music.Enabled, () => { Music.Enabled = !Music.Enabled; Reopen(); });
+            card.AddToggle("Sound effects", Sfx.Enabled, () => { Sfx.Enabled = !Sfx.Enabled; Reopen(); });
+            if (Haptics.Available)
+                card.AddToggle("Vibration", Haptics.Enabled, () => { Haptics.Enabled = !Haptics.Enabled; if (Haptics.Enabled) Haptics.Light(); Reopen(); });
             card.AddToggle("Tie-it tap mode", TieItScreen.TapModeSaved, () => { TieItScreen.TapModeSaved = !TieItScreen.TapModeSaved; Reopen(); });
             card.AddToggle("Reminders", Notifications.Active, () =>
             {

@@ -42,11 +42,9 @@ namespace KnotLoose
 
         private static TMP_FontAsset Load(string name)
         {
+            // Baked by KnotLoose > Build Text Fonts (static, English only: the font files aren't in the build).
             var fa = Resources.Load<TMP_FontAsset>($"Fonts/{name} SDF");
-            if (fa != null) return fa;
-            // No baked asset (KnotLoose > Build Text Fonts): make one from the font file on the spot.
-            var font = Resources.Load<Font>($"Fonts/{name}");
-            return font != null ? TMP_FontAsset.CreateFontAsset(font) : TMP_Settings.defaultFontAsset;
+            return fa != null ? fa : TMP_Settings.defaultFontAsset;
         }
 
         /// <summary>The font's material with a soft ink drop shadow (underlay), shared by every light label.</summary>

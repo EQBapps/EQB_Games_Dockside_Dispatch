@@ -23,12 +23,13 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "KnotLoose", "Assets", "_Game")
-FONTS = os.path.join(GAME, "Resources", "Fonts")
+FONTS = os.path.join(GAME, "Fonts")   # the font files (outside Resources, so not in the build)
 OUT = os.path.join(GAME, "Branding")
 SRC = os.path.join(os.path.dirname(ROOT), "branding", "knot-loose")
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -532,6 +533,100 @@ def product_html(kind, size=1024):
 <svg width="{size}" height="{size}" viewBox="0 0 1024 1024">{bg}{art}</svg></body></html>"""
 
 
+# ---- Coin packs (consumables: coins_small, coins_medium, coins_large) -------------------------------------------------
+# Play's product images: 1:1, 512-1080 px, 32-bit PNG, no text, promotions or branding (so no Kamo, no logo). Three
+# sizes of the same treasure, getting fuller: a pouch, a sack, a chest, on the app icon's blue burst.
+
+def coin(x, y, r=56, tilt=0.62):
+    """A gold coin seen at an angle: its edge, its face, a ring and a glint."""
+    ry = r * tilt
+    return (f'<ellipse cx="{x}" cy="{y + r * 0.16}" rx="{r + 8}" ry="{ry + 8}" fill="{INK}"/>'
+            f'<ellipse cx="{x}" cy="{y + r * 0.12}" rx="{r}" ry="{ry}" fill="{YELLOW_DARK}"/>'
+            f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{ry}" fill="{YELLOW}"/>'
+            f'<ellipse cx="{x}" cy="{y}" rx="{r * 0.62}" ry="{ry * 0.62}" fill="none" stroke="{YELLOW_DARK}" stroke-width="{max(5, r * 0.13):.0f}"/>'
+            f'<path d="M {x - r * 0.55} {y - ry * 0.35} Q {x - r * 0.3} {y - ry * 0.8} {x + r * 0.1} {y - ry * 0.82}" fill="none" '
+            f'stroke="#FFF3C4" stroke-width="{max(4, r * 0.1):.0f}" stroke-linecap="round"/>')
+
+
+def coin_stack(x, y, n, r=54):
+    """n coins stacked flat, bottom at y."""
+    return "".join(coin(x, y - i * r * 0.32, r) for i in range(n))
+
+
+def sack(cx, base, w, h, open_top=False):
+    """A burlap sack, its neck tied with the game's red rope (or open at the top)."""
+    top = base - h
+    neck = top + h * 0.2
+    body = (f'M {cx - w * 0.16} {neck} C {cx - w * 0.62} {neck + h * 0.18} {cx - w * 0.6} {base} {cx - w * 0.34} {base} '
+            f'L {cx + w * 0.34} {base} C {cx + w * 0.6} {base} {cx + w * 0.62} {neck + h * 0.18} {cx + w * 0.16} {neck} Z')
+    out = f'<path d="{body}" fill="#C98E52" stroke="{INK}" stroke-width="20" stroke-linejoin="round"/>'
+    out += f'<path d="M {cx - w * 0.3} {base - h * 0.12} Q {cx} {base - h * 0.02} {cx + w * 0.3} {base - h * 0.12}" fill="none" stroke="#B07A43" stroke-width="12" stroke-linecap="round"/>'
+    out += f'<path d="M {cx - w * 0.36} {neck + h * 0.3} Q {cx - w * 0.42} {neck + h * 0.5} {cx - w * 0.36} {base - h * 0.2}" fill="none" stroke="#E2AE73" stroke-width="14" stroke-linecap="round"/>'
+    if open_top:
+        # The mouth open, coins heaped inside.
+        out += f'<ellipse cx="{cx}" cy="{neck}" rx="{w * 0.3}" ry="{h * 0.08}" fill="#7A4E2A" stroke="{INK}" stroke-width="18"/>'
+    else:
+        # The frill above the tie.
+        out += (f'<path d="M {cx - w * 0.16} {neck} L {cx - w * 0.26} {top} Q {cx} {top + h * 0.08} {cx + w * 0.26} {top} L {cx + w * 0.16} {neck} Z" '
+                f'fill="#C98E52" stroke="{INK}" stroke-width="18" stroke-linejoin="round"/>')
+    # The red rope tie, with the game's twist ticks.
+    tie = f'M {cx - w * 0.2} {neck + 4} Q {cx} {neck + h * 0.06} {cx + w * 0.2} {neck + 4}'
+    out += f'<path d="{tie}" fill="none" stroke="{INK}" stroke-width="44" stroke-linecap="round"/>'
+    out += f'<path d="{tie}" fill="none" stroke="{RED}" stroke-width="28" stroke-linecap="round"/>'
+    out += f'<path d="{tie}" fill="none" stroke="{RED_DARK}" stroke-width="28" stroke-dasharray="5 11" opacity="0.5"/>'
+    return out
+
+
+def coin_pack_html(kind, size=1024):
+    bg = icon_background()
+    shadow = '<ellipse cx="512" cy="846" rx="{rx}" ry="40" fill="#1B3F8F" opacity="0.35"/>'
+    if kind == "small":
+        # A small pouch and a few coins.
+        art = (shadow.format(rx=250) + sack(512, 820, 380, 470)
+               + coin(330, 800, 56) + coin(700, 812, 50) + coin(620, 846, 46)
+               + sparkle(250, 300, 40, YELLOW) + sparkle(790, 330, 30))
+    elif kind == "medium":
+        # A big open sack heaped with coins, more spilling out, a stack beside it.
+        heap = "".join(coin(x, y, 54) for x, y in ((440, 380), (580, 384), (510, 350), (470, 318), (560, 322), (515, 286)))
+        art = (shadow.format(rx=330) + sack(512, 820, 470, 540, open_top=True) + heap
+               + coin_stack(232, 838, 5, 56) + coin(800, 812, 56) + coin(712, 852, 50) + coin(860, 860, 44)
+               + sparkle(230, 260, 44, YELLOW) + sparkle(820, 250, 36) + sparkle(380, 200, 26))
+    else:
+        # A sea chest overflowing: a mound of coins above the rim, coins spilling down the front, stacks either side.
+        mound = "".join(coin(x, y, 52) for x, y in (
+            (330, 452), (430, 440), (530, 436), (630, 440), (720, 452),
+            (380, 400), (480, 384), (580, 384), (670, 400),
+            (430, 336), (530, 326), (620, 340), (480, 278), (575, 282), (528, 228)))
+        art = f"""{shadow.format(rx=400)}
+  <path d="M 270 470 L 270 330 Q 520 200 770 330 L 770 470 Z" fill="#8C4B2A" stroke="{INK}" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M 310 440 L 310 350 Q 520 250 730 350 L 730 440 Z" fill="#A9653D"/>
+  {mound}
+  <rect x="240" y="470" width="560" height="350" rx="34" fill="#8C4B2A" stroke="{INK}" stroke-width="18"/>
+  <rect x="272" y="502" width="496" height="286" rx="20" fill="#A9653D"/>
+  <rect x="240" y="566" width="560" height="46" fill="{YELLOW}" stroke="{INK}" stroke-width="12"/>
+  <rect x="470" y="544" width="100" height="124" rx="18" fill="{YELLOW}" stroke="{INK}" stroke-width="12"/>
+  <circle cx="520" cy="604" r="16" fill="{INK}"/>
+  {coin(420, 500, 48)}{coin(650, 506, 46)}
+  {coin_stack(150, 850, 6, 58)}{coin_stack(880, 850, 4, 56)}
+  {coin(330, 870, 50)}{coin(720, 876, 46)}{coin(520, 890, 42)}
+  {sparkle(190, 250, 50, YELLOW)}{sparkle(850, 210, 42, YELLOW)}{sparkle(360, 170, 30)}{sparkle(700, 160, 28)}"""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{FONT_CSS}</style></head><body>
+<svg width="{size}" height="{size}" viewBox="0 0 1024 1024">{bg}{art}</svg></body></html>"""
+
+
+def render_coin_packs(work):
+    out = os.path.join(os.path.dirname(ROOT), "branding", "knot-loose")
+    for kind, name in (("small", "product_coins_small"), ("medium", "product_coins_medium"), ("large", "product_coins_large")):
+        png = os.path.join(out, f"{name}_1024.png")
+        render(work, f"{name}.html", coin_pack_html(kind), (1024, 1024), png)
+        for _ in range(100):   # headless Edge can return before the screenshot is on disk
+            if os.path.exists(png) and os.path.getsize(png) > 0: break
+            time.sleep(0.2)
+        time.sleep(0.3)
+        Image.open(png).convert("RGBA").resize((1080, 1080), Image.LANCZOS).save(png.replace("_1024.png", "_1080.png"))
+        os.remove(png)
+
+
 def render_products(work):
     out = os.path.join(os.path.dirname(ROOT), "branding", "knot-loose")
     for kind, name in (("no_ads", "product_premium_unlock"), ("starter", "product_starter_bundle")):
@@ -611,6 +706,10 @@ if __name__ == "__main__":
         tmp = tempfile.mkdtemp(prefix="kl_prod_")
         shutil.copy(os.path.join(FONTS, "MPLUSRounded1c-ExtraBold.ttf"), tmp)
         render_products(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)
+    elif sys.argv[1:] == ["coins"]:   # coin pack images for Play: python Tools/make_branding.py coins
+        tmp = tempfile.mkdtemp(prefix="kl_coins_")
+        render_coin_packs(tmp)
         shutil.rmtree(tmp, ignore_errors=True)
     elif sys.argv[1:] == ["splash"]:   # boot-splash logos only: python Tools/make_branding.py splash
         render_splash()

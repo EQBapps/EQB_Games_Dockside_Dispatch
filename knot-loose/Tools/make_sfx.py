@@ -139,6 +139,50 @@ def main():
     mend = mix(sine(659, 0.18) * env(int(SR * 0.18), 0.005, curve=2), pad(sine(988, 0.3) * env(int(SR * 0.3), 0.005, curve=2.5), 0.12))
     save("mend", mend, 0.55)
 
+    # --- Added for launch (kept after the others so the sounds above stay byte-identical: same random stream). ---
+
+    # Tie-it, the end sliding along: a soft rope rub, played now and then as it moves.
+    d = 0.2
+    save("rub", bandpass_noise(d, 380, 620, q=1.6) * env(int(SR * d), 0.05, curve=1.8), 0.35)
+
+    # Tie-it, pulling tight: a rope-and-wood creak (stick-slip: little ticks, each ringing a wooden resonance).
+    # The game repeats it while the player holds, pitched up as the tension builds.
+    d = 0.32
+    n = int(SR * d)
+    ticks = np.zeros(n)
+    pos = 0.0
+    while pos < d - 0.02:
+        i = int(pos * SR)
+        ticks[i] = rng.uniform(0.6, 1.0)
+        pos += 1 / rng.uniform(38, 60)
+    ring = sine(310, 0.03) * env(int(SR * 0.03), 0.0005, curve=5)
+    creak = np.convolve(ticks, ring)[:n] + bandpass_noise(d, 250, 420, q=6) * 0.15
+    save("creak", creak * env(n, 0.03, curve=0.8), 0.5)
+
+    # Tie-it, the knot cinches: a low thump with a short rope snap.
+    thump = sine(np.geomspace(120, 55, int(SR * 0.18)), 0.18) * env(int(SR * 0.18), 0.002, curve=3)
+    snap = bandpass_noise(0.06, 1800, 900, q=3) * env(int(SR * 0.06), 0.001, curve=4) * 0.3
+    twang = pluck(147, 0.25, 0.99) * env(int(SR * 0.25), 0.001, curve=3)
+    twang = np.convolve(twang, np.ones(24) / 24, mode="same")   # a soft low-pass: a dull rope, not a guitar string
+    save("cinch", mix(thump, snap, twang * 0.4), 0.75)
+
+    # Tie-it, done: a short ship's horn toot (the board's horn, brighter and shorter).
+    hd = 0.4
+    toot = sum(np.sign(sine(f, hd)) * 0.15 + sine(f, hd) * 0.5 for f in (220, 330)) * env(int(SR * hd), 0.03, curve=1.5)
+    save("toot", toot, 0.6)
+
+    # Kamo (a gull): short chirps and squawks, no words (GDD "Audio").
+    def chirp(f0, f1, dur):
+        f = np.geomspace(f0, f1, int(SR * dur)) * (1 + 0.04 * np.sin(2 * np.pi * 38 * t(dur)))
+        return sine(f, dur) * env(int(SR * dur), 0.004, curve=2.2)
+
+    save("kamo_chirp", mix(chirp(1900, 2900, 0.07), pad(chirp(2100, 3200, 0.08), 0.09)), 0.45)
+    save("kamo_cheer", mix(chirp(1700, 2500, 0.07), pad(chirp(2000, 2900, 0.07), 0.08), pad(chirp(2300, 3500, 0.11), 0.16)), 0.5)
+    sd = 0.28
+    sq_f = np.geomspace(1050, 640, int(SR * sd)) * (1 + 0.06 * np.sin(2 * np.pi * 22 * t(sd)))
+    squawk = (np.tanh(3 * sine(sq_f, sd)) * 0.4 + sine(sq_f * 2, sd) * 0.25 + bandpass_noise(sd, 1400, 900, q=2) * 0.15)
+    save("kamo_squawk", squawk * env(int(SR * sd), 0.01, curve=1.6), 0.4)
+
     print("sounds in", OUT)
 
 

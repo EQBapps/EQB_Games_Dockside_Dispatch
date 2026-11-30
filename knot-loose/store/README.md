@@ -73,6 +73,22 @@ provider, which Play counts as collected, not shared.
 Other App content answers: ads **Yes**; target audience **13+** (not designed for children, outside Families); content rating
 questionnaire as Dockside (no violence, gambling, user content or chat); app access: nothing locked behind a login.
 
+## Music (in the game)
+
+Four licensed stock tracks (the team's purchases, 30 Nov 2026; the source zips are kept outside the repo), trimmed to
+loop with a fade at each end and loudness-matched, in `KnotLoose/Assets/_Game/Resources/Music/`. Streamed Vorbis at 32 kHz
+(quality 0.3): about 4.4 MB in the build.
+
+| File | Track | Plays |
+|---|---|---|
+| `music_seto.ogg` | MARiAN, "Sunrise" (2:20, whole) | Seto Harbour levels, and the harbour home while it is the player's port |
+| `music_lantern.ogg` | RV Studio, "Background" (1:30, whole) | Lantern Bay |
+| `music_kujira.ogg` | "Atmospheric Nature Landscape" (short instrumental version, first 2:52) | Kujira Point |
+| `music_calm.ogg` | "Ambient Calm Relaxing" (first 3:02) | Hoshi Reef; the lessons, Tie-it and the Knot Log |
+
+**YouTube and other videos:** "Sunrise" is registered with Content ID (Identifyy / Haawk). A store video or Short using it
+will be claimed: clear the claim with the licence (https://www.haawk.com/whitelist), or use another track in videos.
+
 ## Ad creatives (`ads/`)
 
 Made by `python Tools/promo/make_ads.py <clips> all` (about 15 s each; the listing video 26 s). Each opens on a different hook, which
@@ -99,8 +115,19 @@ Play only lets you add products once a build that uses billing has been uploaded
 |---|---|---|---|---|
 | `premium_unlock` | No ads | One-time, non-consumable (managed product) | US$3.99 | No ads between levels; on TV, every level after the first port |
 | `starter_bundle` | Starter bundle | One-time, non-consumable (managed product) | US$1.99 | 500 coins, 3 of each booster, the Captain's Brass rope style |
+| `coins_small` | Pouch of coins | Consumable | US$0.99 | 500 coins |
+| `coins_medium` | Bag of coins | Consumable | US$4.99 | 3,000 coins (20% extra) |
+| `coins_large` | Chest of coins | Consumable | US$9.99 | 7,000 coins (40% extra) |
 
-The IDs must match exactly. Set each product **Active**. App Store Connect gets the same two IDs as non-consumables later.
+The IDs must match exactly. Set each product **Active**, and let Play set the local prices from the US price for every
+country (the launch is worldwide). In Play Console's one-time products a consumable is a product the app consumes after
+each purchase: there is no separate setting; the game confirms (consumes) each coin order once it has added the coins.
+App Store Connect gets the same IDs later: the first two as non-consumables, the coin packs as consumables.
+
+Product images (1:1, 32-bit PNG, no text or branding): `branding/knot-loose/product_coins_small_1080.png` (a pouch),
+`_medium_1080.png` (an open sack), `_large_1080.png` (a chest), made by `python Tools/make_branding.py coins`.
+Tags: `coins_small`: coins, currency, small pack, consumable, puzzle · `coins_medium`: coins, currency, medium pack,
+bonus coins, consumable · `coins_large`: coins, currency, large pack, bonus coins, consumable.
 
 ## The test, step by step
 
