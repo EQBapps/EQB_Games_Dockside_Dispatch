@@ -57,7 +57,10 @@
     "url": "https://eqbsolutions.com/"
    },
    "sameAs": [
-    "https://eqbsolutions.com/"
+    "https://eqbsolutions.com/",
+    "https://www.instagram.com/eqb.games",
+    "https://www.youtube.com/@EQBGames",
+    "https://www.facebook.com/people/EQB-Games/61597229904061/"
    ]
   },
   {
@@ -349,6 +352,55 @@ section h2 { font-size: var(--t-2xl); }
 .hero .kl-next { display: inline-flex; align-items: center; gap: 0.5rem; }
 .hero .kl-next .pulse { width: 0.5rem; height: 0.5rem; }
 
+/* early access: the sign-up form */
+.ea { --kl-gold: #ffc93c; background: linear-gradient(180deg, rgba(39,26,94,0.55), rgba(28,18,70,0) 70%); }
+.ea .kicker { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--kl-gold); }
+.ea-grid { display: grid; grid-template-columns: 1fr; gap: 2.5rem; align-items: start; }
+@media (min-width: 880px) { .ea-grid { grid-template-columns: 1fr 1fr; gap: 4rem; } }
+.ea-lede { color: var(--muted); margin-top: 1rem; font-size: var(--t-lg); max-width: 44ch; }
+.ea-lede strong { color: var(--ink); font-weight: 600; }
+.ea-points { margin: 1.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; color: var(--muted); }
+.ea-points li { display: flex; gap: 0.7rem; align-items: baseline; }
+.ea-points li::before { content: ""; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--tide); translate: 0 -0.1em; }
+.ea-follow { margin-top: 1.8rem; color: var(--muted); font-size: var(--t-sm); }
+.ea-form { background: var(--deck); border-radius: 22px; padding: clamp(1.3rem, 3vw, 2rem); display: grid; gap: 1.15rem; box-shadow: 0 0 0 1px var(--line), 0 30px 80px -30px rgba(236,74,160,0.35); }
+.ea-form .field { display: grid; gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ea-form label, .ea-form legend { font-weight: 600; font-size: var(--t-sm); color: var(--ink); padding: 0; }
+.ea-form legend { margin-bottom: 0.4rem; }
+.ea-form .opt { font-weight: 400; color: var(--muted); }
+.ea-form input[type=email], .ea-form input[type=text] { font: 500 var(--t-base)/1.3 var(--body); color: var(--ink); background: var(--night); border: 1.5px solid rgba(195,185,230,0.35); border-radius: 12px; padding: 0.8rem 0.95rem; width: 100%; }
+.ea-form input[type=email]:focus, .ea-form input[type=text]:focus { border-color: var(--tide); outline: none; box-shadow: 0 0 0 3px rgba(63,216,202,0.3); }
+.ea-form input[aria-invalid=true] { border-color: #ff7a8a; }
+.ea-form .hint { font-size: 0.8rem; color: var(--muted); }
+.ea-form .check { display: flex; align-items: baseline; gap: 0.6rem; font-weight: 500; font-size: var(--t-base); padding: 0.3rem 0; cursor: pointer; }
+.ea-form .check .opt { font-size: var(--t-sm); }
+.ea-form input[type=checkbox], .ea-form input[type=radio] { accent-color: var(--tide); width: 1.15rem; height: 1.15rem; margin: 0; flex: none; translate: 0 0.15em; }
+.ea-form .check .opt { white-space: nowrap; margin-left: 0.25rem; }
+.seg { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; }
+.seg span { display: inline-block; padding: 0.55rem 1rem; border-radius: 999px; border: 1.5px solid rgba(195,185,230,0.35); font-weight: 500; }
+.seg input:checked + span { background: var(--tide); border-color: var(--tide); color: var(--night); font-weight: 600; }
+.seg input:focus-visible + span { outline: 3px solid var(--tide); outline-offset: 3px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ea-submit { font: 600 var(--t-lg)/1 var(--display); color: var(--night); background: var(--kl-gold); border: 0; border-radius: 999px; padding: 0.95rem 1.4rem; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.15); }
+.ea-submit:hover { filter: brightness(1.06); }
+.ea-submit:disabled { opacity: 0.6; cursor: progress; }
+.ea-msg { min-height: 1.4em; font-weight: 600; }
+.ea-msg:empty { display: none; }
+.ea-msg.ok { color: var(--tide); }
+.ea-msg.err { color: #ff9aa8; }
+.ea-form.sent .field, .ea-form.sent .ea-submit { display: none; }
+.ea-privacy { font-size: 0.8rem; color: var(--muted); }
+.social { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.social a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem 0.55rem 0.8rem; border-radius: 999px; background: var(--deck); color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--t-sm); box-shadow: 0 0 0 1px var(--line); }
+.social a:hover { color: var(--tide); }
+.social svg { width: 18px; height: 18px; }
+.social-mini { margin: 0; gap: 0.4rem; }
+.social-mini a { padding: 0.45rem; background: transparent; box-shadow: none; color: var(--muted); }
+.social-mini span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.contact .social { margin-top: 1.4rem; }
+
 .principles { display: grid; grid-template-columns: 1fr; gap: 2rem; margin-top: 2.2rem; }
 @media (min-width: 820px) { .principles { grid-template-columns: repeat(3, 1fr); } }
 .principles h3 { font-size: var(--t-lg); }
@@ -381,6 +433,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
     <nav aria-label="Main">
       <a href="#dockside">Our games</a>
       <a href="#knot-loose">Coming soon</a>
+      <a href="#early-access">Early access</a>
       <a href="#studio">Studio</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -526,6 +579,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
             <dt>Price</dt><dd>Free, with optional ads</dd>
           </dl>
           <span class="soon" role="img" aria-label="Knot Loose is coming soon to Google Play"><small>Coming soon to</small><b>Google Play</b></span>
+          <p class="kl-wait"><a class="textlink" href="#early-access">Play it before launch: get early access</a></p>
           <p class="kl-wait">While you wait, <a href="#dockside">play Dockside Dispatch</a>.</p>
         </div>
       </div>
@@ -564,6 +618,57 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
     </div>
   </section>
 
+  <section id="early-access" class="ea" aria-labelledby="ea-title">
+    <div class="wrap ea-grid">
+      <div>
+        <p class="kicker"><span class="pulse" aria-hidden="true"></span>Early access</p>
+        <h2 id="ea-title">Play our games first</h2>
+        <p class="ea-lede">Join the early-access list and we'll invite you to try <strong>Knot Loose</strong> before launch, and to the public tests of our next games and updates. Tell us what works, what's too hard, and what made you smile.</p>
+        <ul class="ea-points">
+          <li>An email when a test opens, with a link to join</li>
+          <li>On Android, the test version installs from Google Play like any other app</li>
+          <li>Leave the list any time: reply "remove" to any of our emails</li>
+        </ul>
+        <p class="ea-follow">Or follow along:</p>
+        <ul class="social" aria-label="EQB Games on social media">
+          <li><a href="https://www.instagram.com/eqb.games" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2Zm0 4.9a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.1-9.4a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg><span>Instagram</span></a></li>
+          <li><a href="https://www.youtube.com/@EQBGames" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg><span>YouTube</span></a></li>
+          <li><a href="https://www.facebook.com/people/EQB-Games/61597229904061/" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12Z"/></svg><span>Facebook</span></a></li>
+        </ul>
+      </div>
+
+      <form class="ea-form" id="ea-form" action="/api/early-access" method="post" novalidate>
+        <div class="field">
+          <label for="ea-email">Email address</label>
+          <input id="ea-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="ea-email-hint">
+          <p class="hint" id="ea-email-hint">For Android tests, use the Google account on your phone.</p>
+        </div>
+        <div class="field">
+          <label for="ea-name">First name <span class="opt">(optional)</span></label>
+          <input id="ea-name" name="name" type="text" autocomplete="given-name" maxlength="40">
+        </div>
+        <fieldset class="field">
+          <legend>Games</legend>
+          <label class="check"><input type="checkbox" name="games" value="knot-loose" checked><span>Knot Loose <span class="opt">before launch</span></span></label>
+          <label class="check"><input type="checkbox" name="games" value="dockside-dispatch"><span>Dockside Dispatch <span class="opt">new levels and updates</span></span></label>
+        </fieldset>
+        <fieldset class="field">
+          <legend>I play on</legend>
+          <div class="seg">
+            <label><input type="radio" name="device" value="android" checked><span>Android</span></label>
+            <label><input type="radio" name="device" value="iphone"><span>iPhone / iPad</span></label>
+            <label><input type="radio" name="device" value="both"><span>Both</span></label>
+          </div>
+        </fieldset>
+        <div class="hp" aria-hidden="true"><label for="ea-website">Leave this empty</label><input id="ea-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+        <input type="hidden" name="t" id="ea-t" value="">
+        <button type="submit" class="ea-submit">Get early access</button>
+        <p class="ea-msg" id="ea-msg" role="status" aria-live="polite"></p>
+        <p class="ea-privacy">We use your email only to invite you to early-access and test versions of our games and to tell you about them. We never share it. Ask us to delete it any time at <a href="mailto:contact@eqbsolutions.com">contact@eqbsolutions.com</a>.</p>
+      </form>
+    </div>
+  </section>
+
   <section id="studio" aria-labelledby="studio-title">
     <div class="wrap">
       <p class="kicker">The studio</p>
@@ -573,7 +678,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         <div>
           <span class="n">No sign-up</span>
           <h3>Just open it and play</h3>
-          <p>No account to create. We never ask for your name, email address or phone number, and your progress stays on your phone.</p>
+          <p>No account to create. Our games never ask for your name, email address or phone number, and your progress stays on your phone.</p>
         </div>
         <div>
           <span class="n">Fair ads</span>
@@ -596,6 +701,11 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         <h2 id="contact-title">Say hello</h2>
         <p style="margin-top:1rem; max-width: 46ch;">Players, press and partners: we read every message.</p>
         <a class="mail" href="mailto:contact@eqbsolutions.com">contact@eqbsolutions.com</a>
+        <ul class="social" aria-label="EQB Games on social media">
+          <li><a href="https://www.instagram.com/eqb.games" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2Zm0 4.9a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.1-9.4a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg><span>Instagram</span></a></li>
+          <li><a href="https://www.youtube.com/@EQBGames" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg><span>YouTube</span></a></li>
+          <li><a href="https://www.facebook.com/people/EQB-Games/61597229904061/" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12Z"/></svg><span>Facebook</span></a></li>
+        </ul>
       </div>
       <address>
         EQB Business Solutions Private Limited<br>
@@ -613,10 +723,50 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
     <a href="/knot-loose/privacy-policy/">Knot Loose privacy policy</a>
     <a href="https://eqbsolutions.com">eqbsolutions.com</a>
   </nav>
+  <ul class="social social-mini" aria-label="EQB Games on social media">
+    <li><a href="https://www.instagram.com/eqb.games" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2Zm0 4.9a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.1-9.4a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg><span>Instagram</span></a></li>
+    <li><a href="https://www.youtube.com/@EQBGames" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.7 15V9l5.8 3-5.8 3Z"/></svg><span>YouTube</span></a></li>
+    <li><a href="https://www.facebook.com/people/EQB-Games/61597229904061/" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12Z"/></svg><span>Facebook</span></a></li>
+  </ul>
   <p class="legal">Google Play and the Google Play logo are trademarks of Google LLC. App Store is a service mark of Apple Inc.</p>
 </footer>
 
 <script>
+// Early access: post the form as JSON and answer in place (without script it posts normally and the server redirects
+// back with ?early-access=thanks).
+(() => {
+  const form = document.getElementById("ea-form");
+  if (!form) return;
+  const msg = document.getElementById("ea-msg"), email = document.getElementById("ea-email");
+  const shownAt = Date.now();
+  const say = (text, kind) => { msg.textContent = text; msg.className = "ea-msg " + kind; };
+  const thanks = "Thanks, you're on the list! Check your inbox for a welcome email (and your spam folder, just in case).";
+  const q = new URLSearchParams(location.search).get("early-access");
+  if (q === "thanks") { form.classList.add("sent"); say(thanks, "ok"); }
+  else if (q === "error") say("Please check your email address and try again.", "err");
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    document.getElementById("ea-t").value = String(Date.now() - shownAt);
+    if (!email.value.trim() || !email.checkValidity()) {
+      email.setAttribute("aria-invalid", "true"); email.focus();
+      return say("Please enter a valid email address.", "err");
+    }
+    email.removeAttribute("aria-invalid");
+    const data = new FormData(form);
+    const body = { email: data.get("email"), name: data.get("name"), games: data.getAll("games"), device: data.get("device"),
+                   website: data.get("website"), t: data.get("t"), source: "site" };
+    const button = form.querySelector(".ea-submit");
+    button.disabled = true; say("Signing you up\u2026", "");
+    try {
+      const res = await fetch(form.action, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (res.ok && out.ok) { form.classList.add("sent"); say(thanks, "ok"); }
+      else say(out.error || "Something went wrong. Please try again.", "err");
+    } catch { say("We couldn't reach the server. Please check your connection and try again.", "err"); }
+    button.disabled = false;
+  });
+})();
+
 // Header: see-through over the hero, a frosted bar once the page has scrolled.
 (() => {
   const top = document.getElementById("top");

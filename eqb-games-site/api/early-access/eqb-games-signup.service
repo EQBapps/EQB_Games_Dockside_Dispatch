@@ -1,0 +1,30 @@
+# /etc/systemd/system/eqb-games-signup.service: the early-access form behind games.eqbsolutions.com/api/early-access.
+[Unit]
+Description=EQB Games early-access sign-ups (games.eqbsolutions.com)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=eqb-games-signup
+StateDirectoryMode=0700
+WorkingDirectory=/opt/eqb-games-signup
+Environment=NODE_ENV=production
+Environment=PORT=3400
+# RESEND_API_KEY, RESEND_AUDIENCE_ID (and optionally MAIL_FROM, MAIL_REPLY_TO, DAILY_MAIL_CAP); root-only, mode 600.
+EnvironmentFile=/etc/eqb-games-signup.env
+ExecStart=/usr/bin/node /opt/eqb-games-signup/server.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
