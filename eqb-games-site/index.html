@@ -148,10 +148,6 @@
   --line: rgba(195, 185, 230, 0.18);
   --display: "Fredoka", "Baloo 2", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
   --body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Dockside Dispatch, straight from the game's palette */
-  --c-red: #e8463f; --c-blue: #2f7fe0; --c-yellow: #f7c431;
-  --sky-top: #ff9e6d; --sky-bottom: #ffe0a8; --water: #1f8c8e; --water-hi: #8fd6cf;
-  --quay: #e9c08e; --quay-edge: #c48f5c; --yard: #6e5d57; --yard-line: #e8c25a; --cream: #fff4e2; --brown: #3a2e2b;
   /* type scale */
   --t-sm: 0.875rem; --t-base: 1.0625rem; --t-lg: 1.25rem; --t-xl: 1.625rem; --t-2xl: clamp(1.9rem, 1.4rem + 2vw, 2.6rem);
   --t-hero: clamp(2.5rem, 1.6rem + 4.2vw, 4.4rem);
@@ -247,50 +243,28 @@ section { scroll-margin-top: 4.5rem; }   /* so "Our games" etc. don't land under
   .hero-pause { top: calc(min(100vw * 1050 / 720, 76svh) - 8rem); bottom: auto; right: 1rem; }   /* on the video, above the words */
 }
 
-/* ---------- the playable harbour (in the Dockside section) ---------- */
-.try { margin-top: 3rem; display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: center; }
-@media (min-width: 880px) { .try { grid-template-columns: 1fr 1.1fr; } }
-.try h3 { font-size: var(--t-xl); }
-.try p { color: var(--muted); margin-top: 0.6rem; max-width: 40ch; }
-.toy { border-radius: 28px; overflow: hidden; background: var(--cream); color: var(--brown); box-shadow: 0 0 0 1px rgba(255,224,168,0.25), 0 30px 80px -20px rgba(255, 158, 109, 0.35); }
-.toy-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0.85rem; background: var(--cream); }
-.toy-head h4 { font: 600 var(--t-xl)/1.1 var(--display); color: var(--brown); margin: 0; }
-.toy-head .count { font-family: var(--display); font-weight: 600; font-variant-numeric: tabular-nums; color: #7a6560; white-space: nowrap; }
-.sea { position: relative; padding: 1.1rem 0.75rem 0.9rem; background: linear-gradient(var(--sky-top), var(--sky-bottom) 34%, var(--water) 34.5%, var(--water)); }
-.sea::after { /* glints on the water */ content: ""; position: absolute; inset: 40% 8% 10%; background: radial-gradient(ellipse 30% 8% at 30% 40%, rgba(143,214,207,0.55), transparent 70%), radial-gradient(ellipse 24% 6% at 72% 70%, rgba(143,214,207,0.45), transparent 70%); pointer-events: none; }
-.berths { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; min-height: 96px; }
-.berth { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
-.ship { width: min(100%, 190px); display: grid; gap: 4px; justify-items: center; }
-.ship .cabin { width: 22%; height: 18px; margin-left: -48%; background: #fff; border-radius: 4px 4px 0 0; box-shadow: inset 0 -5px 0 #5bb8d9; }
-.hull { width: 100%; padding: 6px 8px 18px; border-radius: 10px 10px 40px 40px / 10px 10px 26px 26px; background: var(--hull); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; position: relative; }
-.hull::before { content: ""; position: absolute; inset: 4px 6px 16px; border-radius: 6px; background: var(--cream); }
-.hold { position: relative; aspect-ratio: 1.25; border: 2px dashed rgba(58,46,43,0.22); border-radius: 5px; }
-.hull .tag { position: absolute; left: 50%; bottom: 1px; translate: -50% 0; font: 600 0.8rem/1 var(--display); color: #fff; display: flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
-.hull .tag svg { width: 10px; height: 10px; }
-.ship.sail { animation: sail 0.7s ease-in forwards; }
-.ship.dock { animation: dock 0.6s ease-out; }
-@keyframes sail { to { transform: translateX(130%); opacity: 0; } }
-@keyframes dock { from { transform: translateX(-130%); } }
-.waiting { position: relative; z-index: 1; margin-top: 0.6rem; font: 500 var(--t-sm)/1.3 var(--body); color: #e9fbf8; text-align: center; min-height: 1.3em; }
-
-.quay { background: var(--quay); border-top: 4px solid var(--quay-edge); padding: 0.6rem 0.9rem 0.7rem; }
-.quay .label { font: 600 0.75rem/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: #7a5a3a; text-align: center; margin-bottom: 0.45rem; font-variant-numeric: tabular-nums; }
-.bay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; width: min(100%, 260px); margin-inline: auto; }
-.bay .slot { aspect-ratio: 1.25; border: 2px dashed rgba(122,90,58,0.45); border-radius: 7px; position: relative; }
-
-.yard { background: var(--yard); padding: 0.75rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; border-inline: 6px solid #5b4c47; }
-.col { display: grid; grid-template-rows: repeat(3, auto); gap: 0.45rem; padding-inline: 0.35rem; border-inline: 2px solid var(--yard-line); }
-.cell { aspect-ratio: 1.25; position: relative; }
-.box { position: absolute; inset: 0; border: 0; border-radius: 7px; background: var(--c, #999); display: grid; place-items: center; cursor: pointer;
-  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 2px, transparent 2px 9px); box-shadow: inset 0 -5px 0 rgba(0,0,0,0.2); }
-.box svg { width: 34%; height: auto; }
-.box:disabled { cursor: default; filter: saturate(0.75) brightness(0.82); }
-.box:not(:disabled):hover { translate: 0 -3px; }
-.box.small svg { width: 40%; }
-.toy-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 0.9rem 1.25rem 1.1rem; background: var(--cream); }
-.toy-foot .msg { font-weight: 500; font-size: var(--t-sm); color: #5c4a45; max-width: 36ch; }
-.toy-foot button { font: 600 var(--t-sm)/1 var(--body); color: var(--brown); background: transparent; border: 2px solid rgba(58,46,43,0.3); border-radius: 999px; padding: 0.55rem 1rem; cursor: pointer; }
-.toy-foot button:hover { border-color: var(--brown); }
+/* ---------- clips from our Shorts (in the Dockside section): muted loops, a speaker button on each ---------- */
+.reels { margin-top: 3rem; }
+.reels-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1.5rem; }
+.reels-head h3 { font-size: var(--t-xl); }
+.reels-head p { color: var(--muted); margin-top: 0.5rem; max-width: 52ch; }
+.reel-row { list-style: none; margin: 1.5rem 0 0; padding: 0 0 1rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr);
+  gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-color: var(--line) transparent; }
+@media (max-width: 699px) { .reel-row { grid-auto-columns: 62vw; } }
+.reel-row li { scroll-snap-align: start; }
+.reel-row figure { margin: 0; }
+.reel { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 9 / 16; background: var(--deck); box-shadow: 0 0 0 1px var(--line); }
+.reel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.reel .sound { position: absolute; right: 0.6rem; bottom: 0.6rem; width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; color: #fff; background: rgba(28,18,70,0.62); cursor: pointer;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.reel .sound:hover { background: rgba(28,18,70,0.85); }
+.reel .sound svg { width: 20px; height: 20px; }
+.reel .sound .i-on, .reel .sound[aria-pressed="true"] .i-off { display: none; }
+.reel .sound[aria-pressed="true"] .i-on { display: inline; }
+.reel .sound[aria-pressed="true"] { background: var(--tide); border-color: var(--tide); color: var(--night); }
+.reel-row figcaption { margin-top: 0.6rem; font-size: var(--t-sm); color: var(--muted); }
+.reel-row figcaption b { display: block; color: var(--ink); font-weight: 600; }
 
 /* ---------- sections ---------- */
 section { padding-block: clamp(3rem, 7vw, 6rem); border-top: 1px solid var(--line); }
@@ -500,31 +474,61 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         </div>
       </div>
 
-      <div class="try">
-        <div>
-          <h3>Play it right here</h3>
-          <p>A tiny harbour with the same rules as level 1 of the game. Fill all three ships to finish the shift.</p>
+      <div class="reels">
+        <div class="reels-head">
+          <div>
+            <h3>Watch a shift</h3>
+            <p>Short clips from our Shorts and Reels. They play without sound; tap the speaker on any clip to listen.</p>
+          </div>
+          <a class="textlink" href="https://www.youtube.com/@EQBGames" rel="noopener">More on YouTube</a>
         </div>
-      <!-- A tiny, playable Dockside Dispatch: the same rules as level 1 of the real game. -->
-      <div class="toy" id="toy" aria-labelledby="toy-title">
-        <div class="toy-head">
-          <h4 id="toy-title">Try one shift</h4>
-          <span class="count" id="toy-count">Ships 0 of 3</span>
-        </div>
-        <div class="sea">
-          <div class="berths" id="berths"></div>
-          <p class="waiting" id="waiting"></p>
-        </div>
-        <div class="quay">
-          <p class="label" id="bay-label">Holding bay · 0 / 3</p>
-          <div class="bay" id="bay"><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
-        </div>
-        <div class="yard" id="yard" role="group" aria-label="Container yard. The container nearest the quay in each column can be moved."></div>
-        <div class="toy-foot">
-          <p class="msg" id="toy-msg" aria-live="polite">Tap a container next to the quay to load it onto the ship of its colour.</p>
-          <button type="button" id="toy-reset">Start again</button>
-        </div>
-      </div>
+        <ul class="reel-row" aria-label="Video clips of Dockside Dispatch">
+          <li><figure>
+            <div class="reel">
+              <video muted loop playsinline preload="none" poster="/assets/video/shorts/dockside-one-slot-left-poster.webp" aria-label="One wrong tap and the holding bay is full: the key container goes out first, the lock opens and the ships sail.">
+                <source src="/assets/video/shorts/dockside-one-slot-left.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="sound" aria-pressed="false" aria-label="Sound for &ldquo;One slot left&rdquo;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="i-off" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 9.5 5 5m0-5-5 5"/></g><g class="i-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.5a7.8 7.8 0 0 1 0 11"/></g></svg></button>
+            </div>
+            <figcaption><b>One slot left</b>Singapore, level 9</figcaption>
+          </figure></li>
+          <li><figure>
+            <div class="reel">
+              <video muted loop playsinline preload="none" poster="/assets/video/shorts/dockside-zero-timers-poster.webp" aria-label="Unload mode at night: trucks leave the dock road one after another, with no timer.">
+                <source src="/assets/video/shorts/dockside-zero-timers.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="sound" aria-pressed="false" aria-label="Sound for &ldquo;Zero timers&rdquo;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="i-off" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 9.5 5 5m0-5-5 5"/></g><g class="i-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.5a7.8 7.8 0 0 1 0 11"/></g></svg></button>
+            </div>
+            <figcaption><b>Zero timers</b>Unload at night, level 34</figcaption>
+          </figure></li>
+          <li><figure>
+            <div class="reel">
+              <video muted loop playsinline preload="none" poster="/assets/video/shorts/dockside-wrong-move-poster.webp" aria-label="Two containers could both go on a ship, but only one choice lets you clear the Mumbai level.">
+                <source src="/assets/video/shorts/dockside-wrong-move.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="sound" aria-pressed="false" aria-label="Sound for &ldquo;Only one wins&rdquo;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="i-off" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 9.5 5 5m0-5-5 5"/></g><g class="i-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.5a7.8 7.8 0 0 1 0 11"/></g></svg></button>
+            </div>
+            <figcaption><b>Only one wins</b>Mumbai, level 18</figcaption>
+          </figure></li>
+          <li><figure>
+            <div class="reel">
+              <video muted loop playsinline preload="none" poster="/assets/video/shorts/dockside-sky-follows-clock-poster.webp" aria-label="The same harbour from morning to night, then other ports after dark: the sky matches the time on your phone.">
+                <source src="/assets/video/shorts/dockside-sky-follows-clock.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="sound" aria-pressed="false" aria-label="Sound for &ldquo;The sky follows your clock&rdquo;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="i-off" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 9.5 5 5m0-5-5 5"/></g><g class="i-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.5a7.8 7.8 0 0 1 0 11"/></g></svg></button>
+            </div>
+            <figcaption><b>The sky follows your clock</b>Hong Kong to Venice</figcaption>
+          </figure></li>
+          <li><figure>
+            <div class="reel">
+              <video muted loop playsinline preload="none" poster="/assets/video/shorts/dockside-tv-no-ads-poster.webp" aria-label="Dockside Dispatch on Android TV, played with the remote's gold cursor, then a close look at the colour symbols.">
+                <source src="/assets/video/shorts/dockside-tv-no-ads.mp4" type="video/mp4">
+              </video>
+              <button type="button" class="sound" aria-pressed="false" aria-label="Sound for &ldquo;On your TV&rdquo;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><g class="i-off" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 9.5 5 5m0-5-5 5"/></g><g class="i-on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.5a7.8 7.8 0 0 1 0 11"/></g></svg></button>
+            </div>
+            <figcaption><b>On your TV</b>Android TV, with the remote</figcaption>
+          </figure></li>
+        </ul>
       </div>
 
       <div class="shots" tabindex="0" role="region" aria-label="Screenshots of Dockside Dispatch">
@@ -811,170 +815,35 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
 })();
 
 (() => {
-  // The real game's level-1 rules on a 3 x 3 yard: the container nearest the quay in each column can move.
-  // A docked ship of its colour takes it; otherwise it waits in the holding bay. Fill the bay and the shift is over.
-  const COLORS = {
-    red:    { css: "var(--c-red)",    name: "Red",    shape: '<circle cx="12" cy="12" r="9" fill="#fff"/>' },
-    blue:   { css: "var(--c-blue)",   name: "Blue",   shape: '<path d="M12 3 22 20H2z" fill="#fff"/>' },
-    yellow: { css: "var(--c-yellow)", name: "Yellow", shape: '<rect x="4" y="4" width="16" height="16" rx="1.5" fill="#fff"/>' },
+  // Shorts: muted loops that play while on screen (no controls). The speaker button, or a tap on the clip, turns one
+  // clip's sound on and every other clip's off. A clip that scrolls away pauses and goes quiet again. With Reduce
+  // Motion on, nothing plays by itself: the speaker plays that clip with sound, and pauses it again.
+  const reels = [...document.querySelectorAll(".reel")];
+  if (!reels.length) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clips = reels.map(el => ({ video: el.querySelector("video"), button: el.querySelector(".sound"), seen: false }));
+  const show = c => c.button.setAttribute("aria-pressed", String(!c.video.muted && !c.video.paused));
+  const quiet = c => { c.video.muted = true; if (reduce) c.video.pause(); show(c); };
+  const toggle = c => {
+    if (!c.video.muted && !c.video.paused) return quiet(c);
+    clips.forEach(o => { if (o !== c) quiet(o); });
+    c.video.muted = false;
+    c.video.play().then(() => show(c), () => { c.video.muted = true; show(c); });
+    show(c);
   };
-  const SHIP_SIZE = 3, BAY_SIZE = 3, BERTHS = 2;
-  // Columns listed quay-side first. Solvable, but sending all three yellows to the bay ends the shift.
-  const START = [["blue", "yellow", "red"], ["red", "red", "yellow"], ["yellow", "blue", "blue"]];
-  const QUEUE = ["red", "blue", "yellow"];
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-
-  const $ = id => document.getElementById(id);
-  const yardEl = $("yard"), berthsEl = $("berths"), bayEl = $("bay"), msg = $("toy-msg");
-  let yard, queue, docked, bay, sailed, over, busy;
-
-  const icon = c => `<svg viewBox="0 0 24 24" aria-hidden="true">${COLORS[c].shape}</svg>`;
-
-  function makeBox(color, small) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "box" + (small ? " small" : "");
-    b.style.setProperty("--c", COLORS[color].css);
-    b.innerHTML = icon(color);
-    b.dataset.color = color;
-    return b;
-  }
-
-  // Move an element into a new parent with a short flight (FLIP), like the crane lifting it across.
-  function fly(el, parent) {
-    const from = el.getBoundingClientRect();
-    parent.appendChild(el);
-    if (reduce.matches) return Promise.resolve();
-    const to = el.getBoundingClientRect();
-    const dx = from.left - to.left, dy = from.top - to.top, s = from.width / to.width;
-    return el.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
-      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(${(s + 1) / 2})`, offset: 0.5 },
-      { transform: "none" }
-    ], { duration: 520, easing: "cubic-bezier(.3,.7,.3,1)" }).finished.catch(() => {});
-  }
-
-  function shipEl(color) {
-    const s = document.createElement("div");
-    s.className = "ship";
-    s.dataset.color = color;
-    s.innerHTML = `<div class="cabin"></div><div class="hull" style="--hull:${COLORS[color].css}">` +
-      `<div class="hold"></div><div class="hold"></div><div class="hold"></div>` +
-      `<span class="tag">${icon(color)}<span class="n">0/${SHIP_SIZE}</span></span></div>`;
-    s.setAttribute("role", "img");
-    return s;
-  }
-
-  function labelShip(s) {
-    const n = s.querySelectorAll(".hold .box").length;
-    s.querySelector(".n").textContent = `${n}/${SHIP_SIZE}`;
-    s.setAttribute("aria-label", `${COLORS[s.dataset.color].name} ship, ${n} of ${SHIP_SIZE} loaded`);
-    return n;
-  }
-
-  function render() {
-    // yard: each column keeps its order; empty cells stay as gaps nearest the quay
-    [...yardEl.querySelectorAll(".col")].forEach((col, ci) => {
-      const cells = col.querySelectorAll(".cell");
-      const front = cells.length - yard[ci].length;   // index of the first filled cell
-      cells.forEach((cell, ri) => {
-        const b = cell.querySelector(".box");
-        if (!b) return;
-        const free = ri === front && !over && !busy;
-        b.disabled = !free;
-        b.setAttribute("aria-label", `${COLORS[b.dataset.color].name} container` + (free ? ", tap to move" : ", blocked"));
-      });
-    });
-    $("toy-count").textContent = `Ships ${sailed} of ${QUEUE.length}`;
-    const inBay = bay.filter(Boolean).length;
-    $("bay-label").textContent = `Holding bay · ${inBay} / ${BAY_SIZE}`;
-    const next = queue[0];
-    $("waiting").textContent = next ? `Next in: the ${COLORS[next].name.toLowerCase()} ship` : (docked.some(Boolean) ? "No more ships waiting" : "");
-  }
-
-  function dockNext(berth) {
-    const color = queue.shift();
-    if (!color) { docked[berth] = null; return; }
-    const s = shipEl(color);
-    if (!reduce.matches) s.classList.add("dock");
-    berthsEl.children[berth].appendChild(s);
-    docked[berth] = s;
-    labelShip(s);
-  }
-
-  async function load(box, ship) {
-    const hold = [...ship.querySelectorAll(".hold")].find(h => !h.firstChild);
-    box.classList.add("small");
-    box.disabled = true;
-    await fly(box, hold);
-    if (labelShip(ship) === SHIP_SIZE) await sail(ship);
-  }
-
-  async function sail(ship) {
-    const berth = docked.indexOf(ship);
-    ship.classList.add("sail");
-    await new Promise(r => setTimeout(r, reduce.matches ? 0 : 700));
-    ship.remove();
-    sailed++;
-    dockNext(berth);
-    // Containers waiting in the bay load as soon as their ship docks.
-    const s = docked[berth];
-    if (s) for (let i = 0; i < bay.length; i++) {
-      if (bay[i] && bay[i].dataset.color === s.dataset.color && labelShip(s) < SHIP_SIZE) {
-        const b = bay[i]; bay[i] = null;
-        await load(b, s);
-      }
-    }
-  }
-
-  async function tap(box) {
-    if (busy || over) return;
-    const ci = [...yardEl.children].indexOf(box.closest(".col"));
-    busy = true; render();
-    yard[ci].shift();
-    box.disabled = true;   // once it leaves the yard it is never tapped again
-    box.setAttribute("aria-label", `${COLORS[box.dataset.color].name} container`);
-    const ship = docked.find(s => s && s.dataset.color === box.dataset.color && labelShip(s) < SHIP_SIZE);
-    if (ship) {
-      await load(box, ship);
-    } else {
-      const slot = bay.indexOf(null);
-      bay[slot] = box;
-      box.classList.add("small");
-      await fly(box, bayEl.children[slot]);
-      if (!bay.includes(null)) {
-        over = true;
-        msg.textContent = "The holding bay is full, so the shift is over. Keep a bay slot free for the ships still to come.";
-      }
-    }
-    busy = false;
-    if (!over && sailed === QUEUE.length) {
-      over = true;
-      msg.innerHTML = 'Harbour clear! There are 200 more levels in <a href="https://play.google.com/store/apps/details?id=com.eqbbusiness.docksidedispatch&amp;referrer=utm_source%3Dgames.eqbsolutions.com%26utm_medium%3Dwebsite%26utm_content%3Dtoy" rel="noopener">Dockside Dispatch on Google Play</a>.';
-    } else if (!over) {
-      const inBay = bay.filter(Boolean).length;
-      msg.textContent = inBay ? `${inBay} waiting in the bay. ${inBay === BAY_SIZE - 1 ? "One slot left!" : "They board when their ship docks."}` : "Nice. Keep the ships moving.";
-    }
-    render();
-  }
-
-  function reset() {
-    yard = START.map(c => c.slice());
-    queue = QUEUE.slice(); docked = []; bay = Array(BAY_SIZE).fill(null); sailed = 0; over = false; busy = false;
-    yardEl.innerHTML = ""; berthsEl.innerHTML = "";
-    [...bayEl.children].forEach(s => s.replaceChildren());
-    for (let i = 0; i < BERTHS; i++) { const b = document.createElement("div"); b.className = "berth"; berthsEl.appendChild(b); dockNext(i); }
-    yard.forEach(colors => {
-      const col = document.createElement("div"); col.className = "col";
-      colors.forEach(c => { const cell = document.createElement("div"); cell.className = "cell"; const b = makeBox(c); b.addEventListener("click", () => tap(b)); cell.appendChild(b); col.appendChild(cell); });
-      yardEl.appendChild(col);
-    });
-    msg.textContent = "Tap a container next to the quay to load it onto the ship of its colour.";
-    render();
-  }
-
-  $("toy-reset").addEventListener("click", reset);
-  reset();
+  clips.forEach(c => {
+    c.video.muted = true;   // the property, not just the attribute, for autoplay on iOS
+    c.button.addEventListener("click", () => toggle(c));
+    c.video.addEventListener("click", () => toggle(c));
+    ["play", "pause", "volumechange"].forEach(t => c.video.addEventListener(t, () => show(c)));
+  });
+  if (!("IntersectionObserver" in window)) { if (!reduce) clips.forEach(c => c.video.play().catch(() => {})); return; }
+  const io = new IntersectionObserver(entries => entries.forEach(e => {
+    const c = clips.find(x => x.video === e.target);
+    if (e.isIntersecting) { c.seen = true; if (!reduce) c.video.play().catch(() => {}); }
+    else if (c.seen) { c.video.pause(); c.video.muted = true; show(c); }
+  }), { threshold: 0.5 });
+  clips.forEach(c => io.observe(c.video));
 })();
 </script>
 </body>
