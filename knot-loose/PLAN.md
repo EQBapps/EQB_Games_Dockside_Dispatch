@@ -154,6 +154,15 @@ Dockside's release builds must not be affected while its iOS version is in revie
   - ✅ 30 Nov: store screenshots re-taken for every device family (no Japanese text; the TV banner had lost its logo, fixed); phone, 7- and 10-inch tablet and TV shots, the TV banner, the description (24 knots, coin packs) and launch release notes uploaded with fastlane; 1.0.0 (8) uploaded to production as a draft (Play only takes drafts from the API until an app's first release).
   - ⬜ 🙋 In Play Console: Production > Countries/regions, add every country (none selected yet); start the 1.0.0 (8) rollout; upload the Chromebook and foldable screenshots (`store/play/screenshots/chromebook_*.png`, `store/play/foldable/`; the API has no slot for them); send for review.
 
+### M8.1. AdMob policy fixes (1 Dec, for the first update after 1.0.0)
+An audit against AdMob's program policies (support.google.com/admob/answer/6128543) found three things to fix, done in the code:
+- ✅ **Certified consent in the EEA, the UK and Switzerland.** AdMob only allows personalised ads there with consent from a Google-certified, IAB TCF consent tool. Our own yes/no card wasn't one, and it was shown only when the phone's region setting was European, so players in Europe with another region format were never asked. Android now uses Google's User Messaging Platform (`Plugins/Android/ConsentBridge.java`, `Runtime/Ads/Consent.cs`, `com.google.android.ump:user-messaging-platform:3.1.0`): it decides from the player's location, and LevelPlay reads its answer itself. Ads start only once UMP allows ad requests. Settings shows "Ad privacy choices" (Google's form again) where the player had to answer. "Don't sell or share" stays. iOS and the Editor keep our own card, now also shown for a European time zone. Test-tools builds act as if in the EEA, and Settings has "Test: reset ad consent".
+- ✅ **The ad break comes before the win card.** It used to show after the player tapped Next level, which AdMob's guidance says can catch a tap meant for the game. It now comes at the end of the level, after the celebration and a short pause, and only when one is due (from level 10, at most every 2 levels and 5 minutes; never after a knot level, nor when the rating card or the reminder question takes the turn). Next level then goes straight on.
+- ✅ Rewarded video buttons already say what they cost and give ("+2 hearts · Watch a video", "Watch a video" for a booster), so no change.
+- ⬜ 🙋 AdMob > Privacy & messaging: create and publish the European regulations (GDPR) message for Knot Loose (Android), with the privacy policy link. Publish it before this update ships: without a message, UMP can't collect consent in Europe and the game keeps ads off there.
+- ⬜ 🙋 Block gambling and casino ad categories in AdMob, Unity Ads and InMobi (and in LevelPlay where offered).
+- ⬜ Device test with the test-tools APK (consent form, Ad privacy choices, ad break before the win card), then a store bundle.
+
 ### M9. Shared package
 - ⬜ After Dockside's iOS release: move the shared code into one internal Unity package used by both games.
 

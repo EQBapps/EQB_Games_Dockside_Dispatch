@@ -579,6 +579,27 @@ namespace KnotLoose
             Analytics.Event("level_complete", ("level", _levelNumber), ("moves", _session.Moves), ("stars", stars), ("hearts_lost", _session.HeartsLost));
             Analytics.Coins(true, coins, "reward", "level_win");
             GameServices.OnLevelWon(_levelNumber, _level.hard, _session.HeartsLost);
+            bool knotLevel = _level.knot >= 0;
+
+            // The ad break, when one is due, comes here: at the end of the level, before the win card and its Next level
+            // button (AdMob's recommended placement: an ad straight after a Next tap can catch a tap meant for the game).
+            // The level ended over a second ago and the board takes no input now, so a stray tap can't land on the ad.
+            // Never after a knot level (its lesson is the reward), and never when the rating card or the reminder
+            // question takes this win's turn.
+            bool adBreak = !knotLevel && Monetization.Interstitials && AdManager.Instance != null
+                           && !(ReminderOfferLevel(_levelNumber) && Notifications.ShouldOffer) && !ReviewPrompt.Due;
+            if (adBreak)
+            {
+                if (AdManager.Instance.InterstitialDue(_levelNumber)) yield return new WaitForSeconds(0.4f);
+                bool closed = false;
+                if (AdManager.Instance != null && AdManager.Instance.TryShowInterstitialAfterLevel(_levelNumber, () => closed = true))
+                {
+                    // The game is paused while the ad is up; the cap only matters if the network never reports the close.
+                    float until = Time.realtimeSinceStartup + 180f;
+                    while (!closed && Time.realtimeSinceStartup < until) yield return null;
+                }
+            }
+
             Sfx.Play("win");
             Haptics.Win();
 
@@ -600,7 +621,6 @@ namespace KnotLoose
             }
             // No interstitial ever follows a knot level's lesson (GDD: ads), so both ways on go straight to the next level.
             if (knotDef != null) card.AddButton("Learn the knot", Art.Red, () => OpenLesson(knotDef), "icon_play");
-            bool knotLevel = _level.knot >= 0;
             card.AddButton("Next level", knotDef != null ? Art.Panel : Art.Blue, () => NextAfterWin(knotLevel), knotDef != null ? null : "icon_play");
         }
 
@@ -788,7 +808,14 @@ namespace KnotLoose
             });
             if (Monetization.AdsAllowed)
             {
-                if (Privacy.GdprApplies || Privacy.GdprAnswer >= 0)
+                // Android: Google's consent message can be reopened wherever the player had to answer it.
+                if (Consent.PrivacyOptionsRequired)
+                    card.AddButton("Ad privacy choices", Art.Panel, () =>
+                    {
+                        CardView.Current?.Close();
+                        StartCoroutine(ShowAdPrivacyChoices(() => OpenSettings(back)));
+                    });
+                if (Privacy.ShowsGdprToggle)
                     card.AddToggle("Personalised ads", Privacy.GdprAnswer == 1, () =>
                     {
                         Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1;
@@ -801,6 +828,9 @@ namespace KnotLoose
                     if (LevelPlayInitializer.IsInitialized) Privacy.ApplyToLevelPlay();
                     Reopen();
                 });
+                // Test-tools builds only: bring Google's consent message back on the next launch (they act as if in the EEA).
+                if (BuildFlags.TestTools && Consent.UsesUmp)
+                    card.AddButton("Test: reset ad consent", Art.Panel, () => { Consent.DevReset(); Ui.Toast(_hud.CanvasRoot, "Restart the game to see the consent message"); });
             }
             card.AddButton("Kamo's tips", Art.Panel, () => { CardView.Current?.Close(); OpenTips(back); });
             if (GameServices.Available)
@@ -815,6 +845,13 @@ namespace KnotLoose
             if (ScreenInfo.IsTv) card.AddText("Privacy policy: " + Privacy.PolicyUrl.Replace("https://", ""), 24, Art.Ink, 60);
             else card.AddButton("Privacy policy", Art.Panel, () => Application.OpenURL(Privacy.PolicyUrl));
             card.AddButton("Close", Art.Blue, () => { CardView.Current?.Close(); back?.Invoke(); });
+        }
+
+        /// <summary>Google's consent message, reopened from Settings; the settings card comes back when it closes.</summary>
+        private IEnumerator ShowAdPrivacyChoices(System.Action then)
+        {
+            yield return Consent.ShowPrivacyOptions();
+            then?.Invoke();
         }
 
         /// <summary>The board and HUD step aside while a knot screen is open (it has its own stage and canvas).</summary>
@@ -836,9 +873,9 @@ namespace KnotLoose
         }
 
         /// <summary>
-        /// After a win: now and then a store-rating card (from the 6th cleared level), otherwise a capped interstitial
-        /// (GDD: from level 10, at most every 2 levels and 5 minutes; never on TV or with No ads). A knot level, the
-        /// reward moment, is never followed by either. The game never waits for an ad.
+        /// Next level on the win card: now and then the reminder question or a store-rating card (from the 6th cleared
+        /// level) first; a knot level, the reward moment, is never followed by the rating card. The ad break, when there
+        /// was one, already came before the win card (WinAfterPull), so Next always goes straight on.
         /// </summary>
         private void NextAfterWin(bool knotLevel)
         {
@@ -846,9 +883,7 @@ namespace KnotLoose
             CardView.Current?.Close();
             if (ReminderOfferLevel(_levelNumber) && Notifications.ShouldOffer) { OfferReminders(() => StartLevel(next)); return; }
             if (!knotLevel && ReviewPrompt.Due) { StartCoroutine(ReviewPrompt.Ask("win", () => StartLevel(next))); return; }
-            var ads = AdManager.Instance;
-            if (knotLevel || !Monetization.Interstitials || ads == null || !ads.TryShowInterstitialAfterLevel(_levelNumber, () => StartLevel(next)))
-                StartLevel(next);
+            StartLevel(next);
         }
 
         private IEnumerator LoseAfterSnap()

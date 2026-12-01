@@ -66,7 +66,7 @@
 # the game doesn't include or use.
 -dontwarn com.google.android.gms.nearby.**
 
-# --- Dockside's own Java (ReviewBridge, called from ReviewPrompt.cs; its Callback is an AndroidJavaProxy) ---
+# --- Dockside's own Java (ReviewBridge and ConsentBridge, called from ReviewPrompt.cs and Consent.cs; their Callbacks are AndroidJavaProxy) ---
 -keep class com.eqbbusiness.dockside.** { *; }
 
 # --- Advertising ID (read from C# by the ads / analytics setup) ---

@@ -894,17 +894,14 @@ namespace Dockside
             // A store rating card after the 6th cleared level, then now and then (ReviewPrompt); it takes this win's
             // ad slot, and waits for any unlock card or reminder question to have had their turn.
             bool askReview = !unlockedNow && !offerReminders && ReviewPrompt.Due;
+            // The ad break, when one is due, already came before the win card (AdBreakThenWinCard), so Next goes straight on.
             System.Action next = () =>
             {
-                // The win that unlocks Unload ends with the unlock card (no ad on top of the celebration).
+                // The win that unlocks Unload ends with the unlock card.
                 if (unlockedNow) { ShowUnloadUnlocked(); return; }
-                // No ad straight after the reminder question either.
                 if (offerReminders) { StartLevel(SaveData.LevelFor(_mode)); return; }
                 if (askReview) { StartCoroutine(ReviewPrompt.Ask("win", () => StartLevel(SaveData.LevelFor(_mode)))); return; }
-                // A capped, opportunistic interstitial between levels; the game never waits for an ad.
-                var ads = AdManager.Instance;
-                if (!Monetization.Interstitials || ads == null || !ads.TryShowInterstitialAfterLevel(_levelNumber, () => StartLevel(SaveData.LevelFor(_mode))))
-                    StartLevel(SaveData.LevelFor(_mode));
+                StartLevel(SaveData.LevelFor(_mode));
             };
             System.Action proceed = () =>
             {
@@ -927,7 +924,37 @@ namespace Dockside
                     }))
                     _hud.Toast("No video right now. Try again soon.");
             });
-            _hud.ShowWin(_levelNumber, coins, hard, award, doubleCoins, proceed);
+            // No ad on top of the Unload unlock celebration, nor when the reminder question or the rating card takes
+            // this win's turn.
+            bool adSlot = !unlockedNow && !offerReminders && !askReview;
+            StartCoroutine(AdBreakThenWinCard(adSlot, wonLevel, () => _hud.ShowWin(wonLevel, coins, hard, award, doubleCoins, proceed)));
+        }
+
+        /// <summary>
+        /// The capped, opportunistic interstitial between levels comes here: at the end of the level, before the win card
+        /// and its Next level button (AdMob's recommended placement: an ad straight after a Next tap can catch a tap meant
+        /// for the game). The level ended a moment ago and the board no longer takes taps, so a stray one can't land on
+        /// the ad. The game never waits for an ad that isn't ready.
+        /// </summary>
+        private System.Collections.IEnumerator AdBreakThenWinCard(bool adSlot, int wonLevel, System.Action showCard)
+        {
+            var ads = AdManager.Instance;
+            if (adSlot && Monetization.Interstitials && ads != null)
+            {
+                if (ads.InterstitialDue(wonLevel)) yield return new WaitForSeconds(0.5f);
+                // Not over a menu the player opened in the meantime.
+                if (!_menuOpen && !_hud.IsModalOpen)
+                {
+                    bool closed = false;
+                    if (ads.TryShowInterstitialAfterLevel(wonLevel, () => closed = true))
+                    {
+                        // The game is paused while the ad is up; the cap only matters if the network never reports the close.
+                        float until = Time.realtimeSinceStartup + 180f;
+                        while (!closed && Time.realtimeSinceStartup < until) yield return null;
+                    }
+                }
+            }
+            showCard();
         }
 
         /// <summary>"New mode unlocked" card after the win that opens Unload: try it now, or keep loading (reminded later).</summary>
@@ -1395,12 +1422,34 @@ namespace Dockside
         {
             // No ads on a TV: the card only shows where the privacy policy is.
             bool ads = Monetization.AdsAllowed;
-            _hud.ShowPrivacy(
-                gdprLabel: Privacy.GdprAnswer == 1 ? "Personalised ads: On" : "Personalised ads: Off",
-                toggleGdpr: ads ? () => { Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1; ApplyPrivacy(); ShowPrivacy(); } : (System.Action)null,
+            string gdprLabel = null;
+            System.Action gdpr = null;
+            if (ads && Consent.PrivacyOptionsRequired)
+            {
+                // Android, where the player had to answer Google's consent message: it can be reopened here.
+                gdprLabel = "Ad privacy choices";
+                gdpr = () => { _hud.HidePanels(); StartCoroutine(ShowAdPrivacyChoices()); };
+            }
+            else if (ads && Privacy.ShowsGdprToggle)
+            {
+                gdprLabel = Privacy.GdprAnswer == 1 ? "Personalised ads: On" : "Personalised ads: Off";
+                gdpr = () => { Privacy.GdprAnswer = Privacy.GdprAnswer == 1 ? 0 : 1; ApplyPrivacy(); ShowPrivacy(); };
+            }
+            _hud.ShowPrivacy(ads, gdprLabel, gdpr,
                 ccpaLabel: Privacy.CcpaOptOut ? "Do not sell/share my info: On" : "Do not sell/share my info: Off",
-                toggleCcpa: ads ? () => { Privacy.CcpaOptOut = !Privacy.CcpaOptOut; ApplyPrivacy(); ShowPrivacy(); } : (System.Action)null,
-                back: () => { _hud.HidePanels(); OnPause(); });
+                toggleCcpa: () => { Privacy.CcpaOptOut = !Privacy.CcpaOptOut; ApplyPrivacy(); ShowPrivacy(); },
+                back: () => { _hud.HidePanels(); OnPause(); },
+                // Test-tools builds only (they act as if in the EEA): Google's consent message comes back on the next launch.
+                devResetConsent: ads && DevTools && Consent.UsesUmp
+                    ? () => { Consent.DevReset(); _hud.Toast("Restart the game to see the consent message"); }
+                    : (System.Action)null);
+        }
+
+        /// <summary>Google's consent message, reopened from Pause > Privacy; the privacy card comes back when it closes.</summary>
+        private System.Collections.IEnumerator ShowAdPrivacyChoices()
+        {
+            yield return Consent.ShowPrivacyOptions();
+            ShowPrivacy();
         }
 
         private static void ApplyPrivacy()

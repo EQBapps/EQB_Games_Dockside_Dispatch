@@ -260,7 +260,16 @@ namespace Dockside
         // =====================================================================
         #region Interstitial
         /// <summary>
-        /// Called when a level is completed. Shows an interstitial only if the frequency cap allows and one is ready;
+        /// True when <see cref="TryShowInterstitialAfterLevel"/> would show an ad for this level right now (no side effects):
+        /// the game pauses for a moment before the ad break only when there will be one.
+        /// </summary>
+        public bool InterstitialDue(int levelCompleted) =>
+            levelCompleted >= InterstitialFromLevel && _levelsSinceInterstitial + 1 >= InterstitialEveryLevels
+            && Time.realtimeSinceStartup - _lastInterstitialTime >= InterstitialCooldownSeconds
+            && _interstitial != null && _interstitial.IsAdReady();
+
+        /// <summary>
+        /// Called when a level is completed, before the win card. Shows an interstitial only if the frequency cap allows and one is ready;
         /// never waits for an ad. Returns true if an ad is being shown (onClosed runs when it closes).
         /// levelCompleted: the level just completed, in the mode being played (each mode starts ad-free).
         /// </summary>

@@ -50,6 +50,17 @@ namespace KnotLoose
 
             // Privacy settings must be applied BEFORE LevelPlay.Init()
             while (!Privacy.Ready) yield return null;
+            // Android: Google's certified consent message (UMP) where the player's location needs one. Ads start only
+            // once UMP allows ad requests; if it can't tell yet (e.g. offline on first launch), it asks again next launch.
+            if (Consent.UsesUmp)
+            {
+                yield return Consent.Gather();
+                if (!Consent.CanRequestAds)
+                {
+                    Debug.Log("[KnotLoose] Consent: ad requests not allowed yet, ads are off this session.");
+                    yield break;
+                }
+            }
             // iOS: Apple's tracking prompt, after our own privacy question and before any ad SDK starts.
             yield return Tracking.RequestIfNeeded();
             Privacy.ApplyToLevelPlay();

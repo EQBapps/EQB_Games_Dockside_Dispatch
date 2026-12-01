@@ -7,11 +7,11 @@ namespace Dockside
 {
     /// <summary>
     /// Player privacy choices for ads, saved in PlayerPrefs and passed to LevelPlay before it initializes.
-    ///  - GDPR: players whose device region is in the EU/EEA, UK or Switzerland are asked once, on first launch,
-    ///    whether ad partners may personalise ads. LevelPlay is not initialized until they answer.
-    ///  - CCPA/CPRA: a "Do not sell or share my info" opt-out, off by default, changeable in the pause menu.
-    /// The region comes from the device's locale settings (a reasonable default for a prototype; a consent
-    /// management platform or IP-based geolocation would be more precise for release).
+    ///  - GDPR on Android: Google's certified consent message (Consent, UMP), which decides from the player's location
+    ///    and hands the answer to LevelPlay itself. Nothing here is passed on for it.
+    ///  - GDPR elsewhere (iOS, which has no AdMob yet, and the Editor): our own question, asked once on first launch when
+    ///    the phone's region or its time zone is in the EU/EEA, the UK or Switzerland. LevelPlay waits for the answer.
+    ///  - CCPA/CPRA: a "Do not sell or share my info" opt-out, off by default, changeable under Pause > Privacy.
     /// This is a technical implementation, not legal advice.
     /// </summary>
     public static class Privacy
@@ -39,7 +39,25 @@ namespace Dockside
             }
         }
 
-        public static bool GdprApplies => GdprRegions.Contains(Region);
+        /// <summary>
+        /// Our own question's test (UMP decides by location on Android): the phone's region is in the list, or its time
+        /// zone is a European one, which also catches players in Europe whose phone is set to another region's format.
+        /// </summary>
+        public static bool GdprApplies => GdprRegions.Contains(Region) || EuropeanTimeZone;
+
+        private static bool EuropeanTimeZone
+        {
+            get
+            {
+                try
+                {
+                    string id = System.TimeZoneInfo.Local.Id ?? "";
+                    return id.StartsWith("Europe/") || id == "Atlantic/Canary" || id == "Atlantic/Madeira" || id == "Atlantic/Azores"
+                        || id == "Atlantic/Reykjavik" || id == "Arctic/Longyearbyen";
+                }
+                catch { return false; }
+            }
+        }
 
         /// <summary>-1 = not asked yet, 0 = declined, 1 = consented.</summary>
         public static int GdprAnswer
@@ -55,7 +73,10 @@ namespace Dockside
         }
 
         /// <summary>True when the first-launch consent question still has to be shown.</summary>
-        public static bool NeedsGdprAnswer => Monetization.AdsAllowed && GdprApplies && GdprAnswer < 0;
+        public static bool NeedsGdprAnswer => !Consent.UsesUmp && Monetization.AdsAllowed && GdprApplies && GdprAnswer < 0;
+
+        /// <summary>Pause > Privacy shows our own "Personalised ads" switch (only where UMP isn't used).</summary>
+        public static bool ShowsGdprToggle => !Consent.UsesUmp && (GdprApplies || GdprAnswer >= 0);
 
         /// <summary>Ads may initialize once no required question is outstanding.</summary>
         public static bool Ready => !NeedsGdprAnswer;
@@ -63,7 +84,8 @@ namespace Dockside
         /// <summary>Passes the saved choices to LevelPlay. Call before LevelPlay.Init(), and again whenever they change.</summary>
         public static void ApplyToLevelPlay()
         {
-            if (GdprApplies || GdprAnswer >= 0) LevelPlayPrivacySettings.SetGDPRConsent(GdprAnswer == 1);
+            // With UMP, LevelPlay reads the certified consent itself; a value set here would override it.
+            if (!Consent.UsesUmp && (GdprApplies || GdprAnswer >= 0)) LevelPlayPrivacySettings.SetGDPRConsent(GdprAnswer == 1);
             LevelPlayPrivacySettings.SetCCPA(CcpaOptOut);
         }
     }

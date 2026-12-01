@@ -118,6 +118,26 @@ The milestones as they happened, then what comes next. The design is in [GDD.md]
   (`Tools/make_products.py`); IDs, prices and tags: `store/listing.md`.
 - ⬜ Store listing and screenshots updated for the shop and the ambience; release notes; store bundle.
 
+### 0.8.1 (20): AdMob policy fixes (1 Dec)
+An audit against AdMob's program policies (support.google.com/admob/answer/6128543) found three things to fix, done in the code:
+- ✅ **Certified consent in the EEA, the UK and Switzerland.** AdMob only allows personalised ads there with consent from a
+  Google-certified, IAB TCF consent tool. Our own yes/no card wasn't one, and it was shown only when the phone's region
+  setting was European. Android now uses Google's User Messaging Platform (`Plugins/Android/ConsentBridge.java`,
+  `Runtime/Ads/Consent.cs`, `com.google.android.ump:user-messaging-platform:3.1.0`): it decides from the player's location,
+  and LevelPlay reads its answer itself. Ads start only once UMP allows ad requests. Pause > Privacy shows "Ad privacy
+  choices" (Google's form again) where the player had to answer; "Do not sell/share" stays. iOS and the Editor keep our
+  own card, now also shown for a European time zone. Test-tools builds act as if in the EEA, and Pause > Privacy has
+  "Test: reset ad consent".
+- ✅ **The ad break comes before the win card**, at the end of the level after a short pause, instead of after the Next
+  level tap (AdMob's guidance: an ad straight after Next can catch a tap meant for the game). Same caps as before (from
+  level 6, every 2 levels and 5 minutes; none with the Unload unlock card, the reminder question or the rating card).
+- ✅ **Video buttons say what they are:** "Watch video: 2x coins", "Watch video: +2 slots", "Watch video: +1" (they were
+  "Double coins", "+2 bay slots" and "+1 free", with only a video icon).
+- ⬜ 🙋 AdMob > Privacy & messaging: create and publish the European regulations (GDPR) message for Dockside (Android),
+  with the privacy policy link. Publish it before this update ships: without a message, UMP can't collect consent in Europe and the game keeps ads off there.
+- ⬜ 🙋 Block gambling and casino ad categories in AdMob, Unity Ads and InMobi.
+- ⬜ Device test with the test-tools APK, then the version bump, store bundle and release notes.
+
 ## Later
 
 - ⬜ **Meta loop** (the concept's biggest missing promise): daily shipping contracts, and port stars that restore a

@@ -345,7 +345,7 @@ namespace Dockside
         }
 
         /// <summary>
-        /// The win card: the coins (and a Hard level's free booster), "Double coins" for a video when offered (not on TV),
+        /// The win card: the coins (and a Hard level's free booster), "Watch video: 2x coins" when offered (not on TV),
         /// and Next level. <paramref name="doubled"/>: shown again after the video, with the doubled amount.
         /// </summary>
         public void ShowWin(int level, int coinsEarned, bool hard, string award, Action doubleCoins, Action next, bool doubled = false)
@@ -353,7 +353,7 @@ namespace Dockside
             string body = $"Level {level} cleared\n+{coinsEarned} coins{(doubled ? " (doubled!)" : "")}" + (award != null ? "\n" + award : "");
             var card = Card(hard ? "Hard level cleared!" : "Level complete!", body, doubleCoins != null ? 2 : 1);
             int i = 0;
-            if (doubleCoins != null) AddCardButton(card, "Double coins", Palette.Hex("E0A526"), doubleCoins, i++, "video");
+            if (doubleCoins != null) AddCardButton(card, "Watch video: 2x coins", Palette.Hex("E0A526"), doubleCoins, i++, "video");
             AddCardButton(card, "Next level", _pal.uiGood, next, i);
         }
 
@@ -368,7 +368,7 @@ namespace Dockside
             if (undo != null) AddCardButton(card, undoLabel, Palette.Hex("2F7FE0"), undo, i++, "undo");
             if (canContinue)
             {
-                if (video) AddCardButton(card, "+2 bay slots", _pal.uiGood, secondChance, i++, "video");
+                if (video) AddCardButton(card, "Watch video: +2 slots", _pal.uiGood, secondChance, i++, "video");
                 AddCardButton(card, coinsLabel, canAffordCoins ? Palette.Hex("E0A526") : Palette.Hex("B9AFA4"), continueWithCoins, i++, "coin");
             }
             AddCardButton(card, "Retry level", _pal.uiAccent, retry, i, "restart");
@@ -388,13 +388,16 @@ namespace Dockside
             UiFactory.Label("Text", tag.transform, "NEW", 40, Color.white);
         }
 
-        /// <summary>Out of a booster: one more for a video or for coins.</summary>
+        /// <summary>
+        /// Out of a booster: one more for a video or for coins. Every video button says on its face that it plays a video
+        /// and what it gives (AdMob's rewarded-ads policy: the action and the reward are disclosed before each ad).
+        /// </summary>
         public void ShowBoosterOffer(string booster, int price, bool canAfford, Action watchVideo, Action buy, Action cancel, Action getCoins = null)
         {
             // watchVideo is null where there are no videos (TV); getCoins (the shop) when the coins aren't enough.
             int i = 0;
             var card = Card($"Out of {booster}", $"You have {SaveData.Coins} coins.", (watchVideo != null ? 3 : 2) + (getCoins != null ? 1 : 0));
-            if (watchVideo != null) AddCardButton(card, "+1 free", _pal.uiGood, watchVideo, i++, "video");
+            if (watchVideo != null) AddCardButton(card, "Watch video: +1", _pal.uiGood, watchVideo, i++, "video");
             AddCardButton(card, $"+1 for {price}", canAfford ? Palette.Hex("E0A526") : Palette.Hex("B9AFA4"), buy, i++, "coin");
             if (getCoins != null) AddCardButton(card, "Get coins", Palette.Hex("1B8C8A"), getCoins, i++, "shop");
             AddCardButton(card, "Not now", Palette.Hex("8A8F98"), cancel, i);
@@ -611,12 +614,14 @@ namespace Dockside
         }
 
         /// <summary>
-        /// Privacy settings: personalised ads (GDPR), the "do not sell or share" opt-out (CCPA/CPRA) and the privacy policy.
-        /// On a TV there are no ads, and often no browser, so the card only gives the policy's address.
+        /// Privacy settings: the ad-consent choices (GDPR: Google's consent message on Android, our own switch elsewhere;
+        /// none where no consent is needed), the "do not sell or share" opt-out (CCPA/CPRA) and the privacy policy.
+        /// On a TV (ads false) there are no ads, and often no browser, so the card only gives the policy's address.
         /// </summary>
-        public void ShowPrivacy(string gdprLabel, Action toggleGdpr, string ccpaLabel, Action toggleCcpa, Action back)
+        public void ShowPrivacy(bool ads, string gdprLabel, Action gdpr, string ccpaLabel, Action toggleCcpa, Action back,
+                                Action devResetConsent = null)
         {
-            if (toggleGdpr == null)
+            if (!ads)
             {
                 // The address is too long for one line of the card: break it after "game/", never inside a word.
                 var tv = Card("Privacy", "There are no ads on TV. Our privacy policy is at\n" +
@@ -625,11 +630,13 @@ namespace Dockside
                 _cancel = back;
                 return;
             }
-            var card = Card("Privacy", "Choose how ad partners may use data from this device.", 4);
-            AddCardButton(card, gdprLabel, Palette.Hex("2F7FE0"), toggleGdpr, 0);
-            AddCardButton(card, ccpaLabel, Palette.Hex("2F7FE0"), toggleCcpa, 1);
-            AddCardButton(card, "Privacy policy", Palette.Hex("2F7FE0"), () => Application.OpenURL(Privacy.PolicyUrl), 2);
-            AddCardButton(card, "Back", Palette.Hex("8A8F98"), back, 3);
+            int n = 3 + (gdpr != null ? 1 : 0) + (devResetConsent != null ? 1 : 0), i = 0;
+            var card = Card("Privacy", "Choose how ad partners may use data from this device.", n);
+            if (gdpr != null) AddCardButton(card, gdprLabel, Palette.Hex("2F7FE0"), gdpr, i++);
+            AddCardButton(card, ccpaLabel, Palette.Hex("2F7FE0"), toggleCcpa, i++);
+            AddCardButton(card, "Privacy policy", Palette.Hex("2F7FE0"), () => Application.OpenURL(Privacy.PolicyUrl), i++);
+            if (devResetConsent != null) AddCardButton(card, "Test: reset ad consent", Palette.Hex("8A8F98"), devResetConsent, i++);
+            AddCardButton(card, "Back", Palette.Hex("8A8F98"), back, i);
             _cancel = back;
         }
 
