@@ -86,10 +86,20 @@ Listing text for each audience and language is in `play/listings/`; the setup st
 | Product ID | Name | Type | Price | What it gives | Tags |
 |---|---|---|---|---|---|
 | `premium_unlock` | Dockside Premium | Non-consumable | INR 250 (live) | No ads between levels on every device; on TV, every level after the free 15 per mode | premium, remove ads, unlock |
-| `starter_bundle` (0.8.0) | Starter bundle | Non-consumable, once per account | US$1.99 | 500 coins and 3 of each booster (Extra Berth, Crane Lift, Undo) | starter, bundle, coins, boosters |
-| `coins_small` (0.8.0) | Pouch of coins | Consumable | US$0.99 | 500 coins | coins, currency, small pack, consumable |
-| `coins_medium` (0.8.0) | Bag of coins | Consumable | US$4.99 | 3,000 coins (20% extra) | coins, currency, medium pack, bonus coins |
-| `coins_large` (0.8.0) | Chest of coins | Consumable | US$9.99 | 7,000 coins (40% extra) | coins, currency, large pack, bonus coins |
+| `starter_bundle` (0.8.0) | Starter bundle | Non-consumable, once per account | US$1.99 / INR 120 (live 1 Dec 2026) | 500 coins and 3 of each booster (Extra Berth, Crane Lift, Undo) | starterbundle,starterpack,coins,boosters,extraberth,cranelift,undo,onetimepurchase,docksidedispatch |
+| `coins_small` (0.8.0) | Pouch of coins | Consumable | US$0.99 / INR 90 (live 1 Dec 2026) | 500 coins | coins,currency,consumable,smallpack,coinpouch,docksidedispatch |
+| `coins_medium` (0.8.0) | Bag of coins | Consumable | US$4.99 / INR 460 (live 1 Dec 2026) | 3,000 coins (20% extra) | coins,currency,consumable,mediumpack,coinbag,bonuscoins,docksidedispatch |
+| `coins_large` (0.8.0) | Chest of coins | Consumable | US$9.99 / INR 920 (live 1 Dec 2026) | 7,000 coins (40% extra) | coins,currency,consumable,largepack,coinchest,bonuscoins,docksidedispatch |
+
+The four 0.8.0 products were created on 1 December 2026 through the Play Developer API (listing en-IN, purchase option `buy`,
+active). Their prices in all 174 countries are copied from Knot Loose's products with the same IDs. Play descriptions
+(200 characters at most):
+- Starter bundle: "500 coins and 3 each of Extra Berth, Crane Lift and Undo to get your harbour moving. One per account."
+- Pouch of coins: "500 coins to spend on boosters and second chances in the harbour."
+- Bag of coins: "3,000 coins, 20% extra, to spend on boosters and second chances in the harbour."
+- Chest of coins: "7,000 coins, 40% extra: boosters and second chances for a long run of levels."
+
+Product images: `store/play/iap/product_<id>_1080.png` (Premium: `premium_icon_512.png`). The API has no image field.
 
 The IDs must match exactly; set each product Active and let Play set local prices from the US price. The game confirms
 (consumes) each coin order after adding the coins, and pays out each order once. Data safety already declares purchase
