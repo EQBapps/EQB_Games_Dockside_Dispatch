@@ -235,7 +235,7 @@ namespace Dockside.EditorTools
             }
             // Resource events (coins earned/spent) must use currencies and item types declared up front.
             settings.ResourceCurrencies = new System.Collections.Generic.List<string> { "coins" };
-            settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "level_reward", "booster", "continue" };
+            settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "level_reward", "double_coins", "purchase", "booster", "continue" };
             EditorUtility.SetDirty(settings);
             Debug.Log($"[Dockside] GameAnalytics: Android platform {(string.IsNullOrEmpty(GameAnalyticsGameKey) ? "added, keys not set yet" : "configured")}, " +
                       $"iOS platform {(string.IsNullOrEmpty(GameAnalyticsIosGameKey) ? "not set yet" : "configured")}.");

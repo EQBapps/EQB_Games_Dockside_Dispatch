@@ -53,8 +53,11 @@ MonoBehaviour:
   CustomDimensions03: []
   ResourceItemTypes:
   - reward
+  - purchase
   - booster
   - second_chance
+  - rope_style
+  - outfit
   ResourceCurrencies:
   - coins
   LastCreatedGamePlatform: 0

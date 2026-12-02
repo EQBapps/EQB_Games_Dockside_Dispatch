@@ -235,7 +235,7 @@ namespace KnotLoose.EditorTools
                 settings.UpdateSecretKey(i, secret);
             }
             settings.ResourceCurrencies = new System.Collections.Generic.List<string> { "coins" };
-            settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "reward", "booster", "second_chance" };
+            settings.ResourceItemTypes = new System.Collections.Generic.List<string> { "reward", "purchase", "booster", "second_chance", "rope_style", "outfit" };
             // Custom dimensions every report can be split by (Analytics.UpdateDimensions): device kind and Premium.
             settings.CustomDimensions01 = new System.Collections.Generic.List<string>(Analytics.DeviceDimension);
             settings.CustomDimensions02 = new System.Collections.Generic.List<string>(Analytics.PremiumDimension);

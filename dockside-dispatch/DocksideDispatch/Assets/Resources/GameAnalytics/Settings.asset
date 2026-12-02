@@ -55,6 +55,8 @@ MonoBehaviour:
   - start3
   ResourceItemTypes:
   - level_reward
+  - double_coins
+  - purchase
   - booster
   - continue
   ResourceCurrencies:
