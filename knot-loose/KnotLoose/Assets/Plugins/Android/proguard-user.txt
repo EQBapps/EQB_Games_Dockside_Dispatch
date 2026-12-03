@@ -30,8 +30,9 @@
 -dontwarn com.ironsource.mediationsdk.**
 -dontwarn com.ironsource.adapters.**
 
-# --- Unity IAP 5: talks to Google Play Billing directly over JNI (listeners are AndroidJavaProxy interfaces) ---
--keep class com.android.billingclient.** { *; }
+# --- Unity IAP 5: talks to Google Play Billing directly over JNI (listeners are AndroidJavaProxy interfaces).
+# Billing's own obfuscated internals (zz*) are left to R8. ---
+-keep class !**.zz*,com.android.billingclient.** { *; }
 -keep class com.unity.purchasing.** { *; }
 
 # --- Mobile Notifications (also in the package's consumer rules; kept whole for its callbacks) ---
@@ -42,26 +43,29 @@
 -dontwarn com.gameanalytics.sdk.**
 
 # --- Google Play Games plugin (Assets/GooglePlayGames/com.google.play.games/Proguard/games.txt) ---
--keep class com.google.android.gms.games.leaderboard.** { *; }
--keep class com.google.android.gms.games.snapshot.** { *; }
--keep class com.google.android.gms.games.achievement.** { *; }
--keep class com.google.android.gms.games.event.** { *; }
--keep class com.google.android.gms.games.stats.** { *; }
--keep class com.google.android.gms.games.** { *; }
+# The plugin's rules keep these packages whole. Here they leave out the zz* classes: Google ships them already
+# obfuscated (zza, zzb...), nothing calls them by name, and keeping their names only lowered the obfuscation rate Play
+# Console reports (Knot Loose 1.0.0: 47%). The same goes for Play Billing above.
+-keep class !**.zz*,com.google.android.gms.games.leaderboard.** { *; }
+-keep class !**.zz*,com.google.android.gms.games.snapshot.** { *; }
+-keep class !**.zz*,com.google.android.gms.games.achievement.** { *; }
+-keep class !**.zz*,com.google.android.gms.games.event.** { *; }
+-keep class !**.zz*,com.google.android.gms.games.stats.** { *; }
+-keep class !**.zz*,com.google.android.gms.games.** { *; }
 -keep class com.google.android.gms.common.api.ResultCallback { *; }
--keep class com.google.android.gms.signin.** { *; }
--keep class com.google.android.gms.dynamic.** { *; }
--keep class com.google.android.gms.dynamite.** { *; }
--keep class com.google.android.gms.tasks.** { *; }
--keep class com.google.android.gms.security.** { *; }
--keep class com.google.android.gms.base.** { *; }
--keep class com.google.android.gms.actions.** { *; }
+-keep class !**.zz*,com.google.android.gms.signin.** { *; }
+-keep class !**.zz*,com.google.android.gms.dynamic.** { *; }
+-keep class !**.zz*,com.google.android.gms.dynamite.** { *; }
+-keep class !**.zz*,com.google.android.gms.tasks.** { *; }
+-keep class !**.zz*,com.google.android.gms.security.** { *; }
+-keep class !**.zz*,com.google.android.gms.base.** { *; }
+-keep class !**.zz*,com.google.android.gms.actions.** { *; }
 -keep class com.google.games.bridge.** { *; }
 -keep class com.google.android.gms.common.ConnectionResult { *; }
 -keep class com.google.android.gms.common.GooglePlayServicesUtil { *; }
--keep class com.google.android.gms.common.api.** { *; }
+-keep class !**.zz*,com.google.android.gms.common.api.** { *; }
 -keep class com.google.android.gms.common.data.DataBufferUtils { *; }
--keep class com.google.android.gms.nearby.** { *; }
+-keep class !**.zz*,com.google.android.gms.nearby.** { *; }
 # The plugin's Nearby Connections bridge (com.google.games.bridge.*CallbackProxy) refers to the Nearby library, which
 # the game doesn't include or use.
 -dontwarn com.google.android.gms.nearby.**
@@ -71,3 +75,11 @@
 
 # --- Advertising ID (read from C# by the ads / analytics setup) ---
 -keep class com.google.android.gms.ads.identifier.** { *; }
+
+# --- Edge to edge (Play Console, Android 15): EdgeToEdgeBridge calls androidx.activity.EdgeToEdge.enable. R8 renamed
+# EdgeToEdge and its per-version helpers (EdgeToEdgeApi26/28/29/30) to short names, so Play's check couldn't see the
+# enable call ("Edge-to-edge may not display for all users") and listed the helpers' setStatusBarColor /
+# setNavigationBarColor / cutout-mode calls under obfuscated names. Those calls run only on Android 8-14, where they
+# aren't deprecated; keeping the real names lets Play recognise them as androidx's edge-to-edge code.
+-keep class androidx.activity.EdgeToEdge { public static *** enable(...); }
+-keepnames class androidx.activity.EdgeToEdge*
