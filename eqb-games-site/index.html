@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EQB Games: cosy puzzle games for your phone</title>
-<meta name="description" content="EQB Games makes cosy puzzle games for phones, tablets and TV. Dockside Dispatch is out now on Google Play, and Knot Loose, a rope puzzle where you learn to tie real knots, is coming soon.">
+<meta name="description" content="EQB Games makes cosy puzzle games for phones, tablets and TV. Dockside Dispatch and Knot Loose, a rope puzzle where you learn to tie real knots, are out now on Google Play and coming soon to the App Store.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1">
 <meta name="author" content="EQB Business Solutions Private Limited">
 <meta name="application-name" content="EQB Games">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="EQB Games">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="EQB Games: cosy puzzle games for your phone">
-<meta property="og:description" content="Our first game, Dockside Dispatch, is out now on Google Play. Sort containers, fill the ships, keep the harbour moving.">
+<meta property="og:description" content="Dockside Dispatch and Knot Loose are out now on Google Play. Sort the containers, or untangle the ropes and tie real knots.">
 <meta property="og:url" content="https://games.eqbsolutions.com/">
 <meta property="og:image" content="https://games.eqbsolutions.com/assets/img/og-image.jpg">
 <meta property="og:image:width" content="1200">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="Dockside Dispatch: a cargo ship stacked with colourful containers in a harbour at sunset.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="EQB Games: cosy puzzle games for your phone">
-<meta name="twitter:description" content="Our first game, Dockside Dispatch, is out now on Google Play. Sort containers, fill the ships, keep the harbour moving.">
+<meta name="twitter:description" content="Dockside Dispatch and Knot Loose are out now on Google Play. Sort the containers, or untangle the ropes and tie real knots.">
 <meta name="twitter:image" content="https://games.eqbsolutions.com/assets/img/og-image.jpg">
 <meta name="twitter:image:alt" content="Dockside Dispatch: a cargo ship stacked with colourful containers in a harbour at sunset.">
 <link rel="manifest" href="/site.webmanifest">
@@ -120,6 +120,53 @@
    },
    "trailer": {
     "@id": "https://games.eqbsolutions.com/#promo"
+   }
+  },
+  {
+   "@type": [
+    "VideoGame",
+    "MobileApplication"
+   ],
+   "@id": "https://games.eqbsolutions.com/#knot-loose",
+   "name": "Knot Loose",
+   "url": "https://games.eqbsolutions.com/#knot-loose",
+   "description": "A cosy rope puzzle: untangle the ropes, then learn and tie the 24 real knots you just undid. 200 levels across four harbour ports, no timers.",
+   "image": "https://games.eqbsolutions.com/assets/img/kl-feature.webp",
+   "screenshot": [
+    "https://games.eqbsolutions.com/assets/img/kl-shot-board.webp",
+    "https://games.eqbsolutions.com/assets/img/kl-shot-tieit.webp"
+   ],
+   "genre": [
+    "Puzzle",
+    "Casual"
+   ],
+   "applicationCategory": "GameApplication",
+   "applicationSubCategory": "Puzzle",
+   "operatingSystem": "Android",
+   "gamePlatform": [
+    "Android phones and tablets",
+    "Chromebooks",
+    "Android TV"
+   ],
+   "playMode": "SinglePlayer",
+   "inLanguage": "en",
+   "installUrl": "https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose",
+   "downloadUrl": "https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose",
+   "sameAs": [
+    "https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose"
+   ],
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock",
+    "url": "https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose"
+   },
+   "author": {
+    "@id": "https://games.eqbsolutions.com/#org"
+   },
+   "publisher": {
+    "@id": "https://games.eqbsolutions.com/#org"
    }
   },
   {
@@ -304,14 +351,14 @@ section h2 { font-size: var(--t-2xl); }
 .route ol { list-style: none; padding: 0; margin: 1.1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.5rem 0.4rem; counter-reset: port; }
 .route li { counter-increment: port; display: inline-flex; align-items: baseline; gap: 0.4rem; font-size: var(--t-sm); padding: 0.35rem 0.75rem; border-radius: 999px; background: var(--deck); }
 .route li::before { content: counter(port, decimal-leading-zero); font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.75rem; }
-/* Knot Loose (coming soon), in the game's own red, blue and gold */
+/* Knot Loose (out now on Google Play), in the game's own red, blue and gold */
 .kl { --kl-red: #f0504a; --kl-blue: #2f5bd9; --kl-gold: #ffc93c; }
 .kl .kicker { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--kl-gold); }
 .pulse { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--kl-gold); box-shadow: 0 0 0 0 rgba(255,201,60,0.6); animation: kl-pulse 2s ease-out infinite; }
 @keyframes kl-pulse { 0% { box-shadow: 0 0 0 0 rgba(255,201,60,0.55); } 70%, 100% { box-shadow: 0 0 0 0.7rem rgba(255,201,60,0); } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 .kl-tag { margin-top: 0.9rem; font: 500 var(--t-xl)/1.3 var(--display); color: var(--ink); max-width: 34ch; }
-.kl .manifest .soon { margin-top: 0.2rem; }
+.kl-get { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-top: 0.2rem; }
 .kl-wait { margin-top: 1rem; font-size: var(--t-sm); color: var(--muted); }
 .kl-ports ol { counter-reset: none; }
 .kl-ports li { counter-increment: none; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 1rem; border-radius: 16px; border-top: 3px solid var(--kl-red); }
@@ -397,16 +444,20 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 </style>
+<!-- Meta Pixel Code -->
+<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js'); fbq('init', '1804892940798237'); fbq('track', 'PageView');</script>
+<!-- End Meta Pixel Code -->
 </head>
 <body>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1804892940798237&amp;ev=PageView&amp;noscript=1"></noscript>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top" id="top">
   <div class="wrap top-in">
     <a href="/" aria-label="EQB Games home"><img src="/assets/img/eqb-games-logo-200.webp" srcset="/assets/img/eqb-games-logo-200.webp 1x, /assets/img/eqb-games-logo-480.webp 2.4x" width="163" height="200" alt="EQB Games"></a>
     <nav aria-label="Main">
-      <a href="#dockside">Our games</a>
-      <a href="#knot-loose">Coming soon</a>
+      <a href="#dockside">Dockside Dispatch</a>
+      <a href="#knot-loose">Knot Loose</a>
       <a href="#early-access">Early access</a>
       <a href="#studio">Studio</a>
       <a href="#contact">Contact</a>
@@ -432,7 +483,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         <a class="badge" href="https://play.google.com/store/apps/details?id=com.eqbbusiness.docksidedispatch&amp;referrer=utm_source%3Dgames.eqbsolutions.com%26utm_medium%3Dwebsite%26utm_content%3Dhero" rel="noopener"><img src="/assets/img/google-play-badge.png" width="185" height="55" alt="Get Dockside Dispatch on Google Play"></a>
         <span class="soon" role="img" aria-label="Dockside Dispatch is coming soon to the App Store"><small>Coming soon to the</small><b>App Store</b></span>
         <a class="textlink" href="#dockside">See the game</a>
-        <a class="textlink kl-next" href="#knot-loose"><span class="pulse" aria-hidden="true"></span>Next up: Knot Loose</a>
+        <a class="textlink kl-next" href="#knot-loose"><span class="pulse" aria-hidden="true"></span>New: Knot Loose is out</a>
       </div>
     </div>
     <button type="button" class="hero-pause" id="hero-pause" aria-pressed="false">
@@ -554,7 +605,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
 
   <section id="knot-loose" class="kl" aria-labelledby="kl-title">
     <div class="wrap">
-      <p class="kicker"><span class="pulse" aria-hidden="true"></span>Coming soon to Google Play</p>
+      <p class="kicker"><span class="pulse" aria-hidden="true"></span>New: out now on Google Play</p>
       <div class="game-head">
         <img src="/assets/img/kl-icon-192.webp" width="76" height="76" alt="">
         <h2 id="kl-title">Knot Loose</h2>
@@ -582,9 +633,11 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
             <dt>Devices</dt><dd>Phones, tablets, Chromebooks and Android TV</dd>
             <dt>Price</dt><dd>Free, with optional ads</dd>
           </dl>
-          <span class="soon" role="img" aria-label="Knot Loose is coming soon to Google Play"><small>Coming soon to</small><b>Google Play</b></span>
-          <p class="kl-wait"><a class="textlink" href="#early-access">Play it before launch: get early access</a></p>
-          <p class="kl-wait">While you wait, <a href="#dockside">play Dockside Dispatch</a>.</p>
+          <div class="kl-get">
+            <a class="badge" href="https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose&amp;referrer=utm_source%3Dgames.eqbsolutions.com%26utm_medium%3Dwebsite%26utm_content%3Dknot-loose" rel="noopener"><img src="/assets/img/google-play-badge.png" width="185" height="55" alt="Get Knot Loose on Google Play"></a>
+            <span class="soon" role="img" aria-label="Knot Loose is coming soon to the App Store"><small>Coming soon to the</small><b>App Store</b></span>
+          </div>
+          <p class="kl-wait">On iPhone or iPad? <a href="#early-access">Join the list</a> and we'll tell you when it's on the App Store.</p>
         </div>
       </div>
 
@@ -627,7 +680,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
       <div>
         <p class="kicker"><span class="pulse" aria-hidden="true"></span>Early access</p>
         <h2 id="ea-title">Play our games first</h2>
-        <p class="ea-lede">Join the early-access list and we'll invite you to try <strong>Knot Loose</strong> before launch, and to the public tests of our next games and updates. Tell us what works, what's too hard, and what made you smile.</p>
+        <p class="ea-lede">Join the early-access list and we'll invite you to the public tests of our next games and updates, and tell you when <strong>Knot Loose</strong> reaches the App Store. Tell us what works, what's too hard, and what made you smile.</p>
         <ul class="ea-points">
           <li>An email when a test opens, with a link to join</li>
           <li>On Android, the test version installs from Google Play like any other app</li>
@@ -653,7 +706,7 @@ footer .legal { flex-basis: 100%; font-size: 0.8rem; opacity: 0.8; }
         </div>
         <fieldset class="field">
           <legend>Games</legend>
-          <label class="check"><input type="checkbox" name="games" value="knot-loose" checked><span>Knot Loose <span class="opt">before launch</span></span></label>
+          <label class="check"><input type="checkbox" name="games" value="knot-loose" checked><span>Knot Loose <span class="opt">iPhone and updates</span></span></label>
           <label class="check"><input type="checkbox" name="games" value="dockside-dispatch"><span>Dockside Dispatch <span class="opt">new levels and updates</span></span></label>
         </fieldset>
         <fieldset class="field">

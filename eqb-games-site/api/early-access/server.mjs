@@ -96,6 +96,7 @@ function thankYou(name, games, device) {
     "YouTube: https://www.youtube.com/@EQBGames",
     "Facebook: https://www.facebook.com/people/EQB-Games/61597229904061/",
     "",
+    "Knot Loose is out now on Google Play: https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose",
     "Dockside Dispatch is out now on Google Play: https://play.google.com/store/apps/details?id=com.eqbbusiness.docksidedispatch",
     "",
     "The EQB Games team",
@@ -115,7 +116,7 @@ function thankYou(name, games, device) {
 <h1 style="margin:0 0 14px;font-size:24px;line-height:1.2;color:#1c1246">You're on the list!</h1>
 <p style="margin:0 0 14px">${esc(hi)}</p>
 <p style="margin:0 0 14px">Thanks for signing up to play our games early. You're on the list for <b>${esc(which)}</b>.</p>
-${games.includes("knot-loose") ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:#fff7e0;border-radius:14px;width:100%"><tr><td width="76" style="padding:14px 0 14px 14px;vertical-align:top"><img src="${SITE}/assets/img/email/knot-loose-icon.png" width="64" height="64" alt="" style="display:block;border-radius:14px"></td><td style="padding:14px 14px 14px 12px;font-size:15px"><b>Knot Loose</b>, our next game: untangle the ropes, then tie the real knots you just undid. 200 levels, 24 sailor's knots, and Kamo the seagull deckhand.</td></tr></table>` : ""}
+${games.includes("knot-loose") ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;background:#fff7e0;border-radius:14px;width:100%"><tr><td width="76" style="padding:14px 0 14px 14px;vertical-align:top"><img src="${SITE}/assets/img/email/knot-loose-icon.png" width="64" height="64" alt="" style="display:block;border-radius:14px"></td><td style="padding:14px 14px 14px 12px;font-size:15px"><b>Knot Loose</b>, our new game, is out now on Google Play and coming soon to the App Store: untangle the ropes, then tie the real knots you just undid. 200 levels, 24 sailor's knots, and Kamo the seagull deckhand. <a href="https://play.google.com/store/apps/details?id=com.eqbbusiness.knotloose&amp;referrer=utm_source%3Dearly-access-email%26utm_medium%3Demail" style="color:#2f5bd9;font-weight:600">Get it on Google Play</a></td></tr></table>` : ""}
 <p style="margin:0 0 8px;font-weight:600;color:#1c1246">What happens next</p>
 <ul style="margin:0 0 16px;padding-left:20px">
 <li style="margin-bottom:6px">When a game opens for early access or a public test, we'll email you an invitation with a link.</li>
