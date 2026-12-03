@@ -1,0 +1,5 @@
+<en-US>
+• In Europe, the UK and Switzerland, ad choices now use Google's consent form, and you can change them any time in Settings › Ad privacy choices.
+• The ad break, when there is one, now comes as a level ends, before the win card, so Next level always goes straight on.
+• Small fixes behind the scenes.
+</en-US>

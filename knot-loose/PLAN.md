@@ -163,6 +163,12 @@ An audit against AdMob's program policies (support.google.com/admob/answer/61285
 - ⬜ 🙋 Block gambling and casino ad categories in AdMob, Unity Ads and InMobi (and in LevelPlay where offered).
 - ⬜ Device test with the test-tools APK (consent form, Ad privacy choices, ad break before the win card), then a store bundle.
 
+### M8.2. 1.0.1 (9) (3 Dec)
+- ✅ Version 1.0.1 (9). It carries M8.1, GameAnalytics coin item types (purchase, rope_style, outfit; events were being dropped) and R8 rules for Play's 1.0.0 warnings (EdgeToEdge keeps its real names so the edge-to-edge check can see it; Billing and Play Games internals renamed).
+- ✅ Release notes: `store/play/listings/release_notes_1.0.1.txt`.
+- ✅ New test build: KnotLoose › Build Android APK (test tools, no ads) (`KNOTLOOSE_NO_ADS`): plays as on a TV for ads (no ad SDK, no consent questions, boosters and second chances for coins), for play-testing.
+- ⬜ 🙋 Device test, then upload `Builds/Android/KnotLoose-1.0.1-9.aab` to production.
+
 ### M9. Shared package
 - ⬜ After Dockside's iOS release: move the shared code into one internal Unity package used by both games.
 

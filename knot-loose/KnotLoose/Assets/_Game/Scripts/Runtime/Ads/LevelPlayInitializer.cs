@@ -44,7 +44,7 @@ namespace KnotLoose
             // No ads on a TV (see Monetization): the ad SDK never starts there.
             if (!Monetization.AdsAllowed)
             {
-                Debug.Log("[KnotLoose] TV: ads are off.");
+                Debug.Log(BuildFlags.NoAds ? "[KnotLoose] No-ads test build: ads are off." : "[KnotLoose] TV: ads are off.");
                 yield break;
             }
 

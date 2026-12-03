@@ -12,7 +12,7 @@ namespace KnotLoose
     /// </summary>
     public static class Monetization
     {
-        public static bool AdsAllowed => !ScreenInfo.IsTv;
+        public static bool AdsAllowed => !ScreenInfo.IsTv && !BuildFlags.NoAds;   // no-ads test builds play as on a TV
         public static bool RewardedVideos => AdsAllowed;
         public static bool Interstitials => AdsAllowed && !Premium.Owned;
 

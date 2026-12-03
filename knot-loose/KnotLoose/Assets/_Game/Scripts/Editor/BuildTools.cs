@@ -30,6 +30,11 @@ namespace KnotLoose.EditorTools
         [MenuItem("KnotLoose/Build Android APK (test tools)")]
         public static void BuildAndroidApkTestTools() => Build(false, testTools: true);
 
+        /// <summary>The test tools with ads switched off (KNOTLOOSE_NO_ADS): play-testing without ads or consent questions.
+        /// Batch: -executeMethod KnotLoose.EditorTools.BuildTools.BuildAndroidApkTestToolsNoAds</summary>
+        [MenuItem("KnotLoose/Build Android APK (test tools, no ads)")]
+        public static void BuildAndroidApkTestToolsNoAds() => Build(false, testTools: true, noAds: true);
+
         /// <summary>Signed app bundle for Google Play (upload key; Play App Signing re-signs it for players).</summary>
         [MenuItem("KnotLoose/Build Play Store AAB")]
         public static void BuildPlayStoreAab() => Build(false, store: true);
@@ -139,7 +144,7 @@ namespace KnotLoose.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        private static bool Build(bool adTestSuite, bool exitWhenDone = true, bool testTools = false, bool store = false)
+        private static bool Build(bool adTestSuite, bool exitWhenDone = true, bool testTools = false, bool store = false, bool noAds = false)
         {
             ProjectSetup.ConfigureSplash();
             ProjectSetup.ConfigureMobileRendering();
@@ -159,10 +164,10 @@ namespace KnotLoose.EditorTools
 
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "Android"));
             Directory.CreateDirectory(dir);
-            string apk = Path.Combine(dir, $"KnotLoose-{PlayerSettings.bundleVersion}-{PlayerSettings.Android.bundleVersionCode}{(adTestSuite ? "-adtest" : "")}{(testTools ? "-testtools" : "")}.{(store ? "aab" : "apk")}");
+            string apk = Path.Combine(dir, $"KnotLoose-{PlayerSettings.bundleVersion}-{PlayerSettings.Android.bundleVersionCode}{(adTestSuite ? "-adtest" : "")}{(testTools ? "-testtools" : "")}{(noAds ? "-noads" : "")}.{(store ? "aab" : "apk")}");
             if (store)
             {
-                if (adTestSuite || testTools) { Debug.LogError("[KnotLoose] Store builds can't include the ad test suite or test tools."); return Finish(false, exitWhenDone); }
+                if (adTestSuite || testTools || noAds) { Debug.LogError("[KnotLoose] Store builds can't include the ad test suite, test tools or the no-ads switch."); return Finish(false, exitWhenDone); }
                 if (!ApplyUploadKey()) return Finish(false, exitWhenDone);
                 // Native symbol tables inside the bundle, so Play Console can symbolicate crashes and ANRs.
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
@@ -176,7 +181,9 @@ namespace KnotLoose.EditorTools
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
                 options = adTestSuite ? BuildOptions.Development : BuildOptions.None,
-                extraScriptingDefines = testTools ? new[] { "KNOTLOOSE_TEST_TOOLS" } : null,
+                extraScriptingDefines = testTools || noAds
+                    ? (noAds ? (testTools ? new[] { "KNOTLOOSE_TEST_TOOLS", "KNOTLOOSE_NO_ADS" } : new[] { "KNOTLOOSE_NO_ADS" }) : new[] { "KNOTLOOSE_TEST_TOOLS" })
+                    : null,
             };
             BuildReport report;
             try { report = BuildPipeline.BuildPlayer(options); }
